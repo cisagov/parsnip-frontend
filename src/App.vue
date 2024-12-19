@@ -1,40 +1,63 @@
 <template>
-  <div class="app">
-    <header>
-      <h1>{{ title }}</h1>
-      <nav>
-        <router-link to="/">Home</router-link> |
-        <router-link to="/about">About</router-link>
-      </nav>
-    </header>
-    <router-view></router-view>
-  </div>
+  <nav class="nav-container">
+    <RouterLink to="/" custom v-slot="{ navigate }">
+      <button class="nav-button" @click="navigate">
+        🏠 Home
+      </button>
+    </RouterLink>
+    
+    <RouterLink to="/about" custom v-slot="{ navigate }">
+      <button class="nav-button" @click="navigate">
+        ℹ️ About
+      </button>
+    </RouterLink>
+    
+    <RouterLink to="/protocol-builder" custom v-slot="{ navigate }">
+      <button class="nav-button main-button" @click="navigate">
+        🔧 Protocol Builder
+      </button>
+    </RouterLink>
+  </nav>
+  <RouterView />
 </template>
 
 <script setup>
-import { ref } from 'vue'
-
-const title = ref('My Bun + Vue App')
+import { RouterLink, RouterView } from 'vue-router'
 </script>
 
-<style scoped>
-.app {
-  max-width: 1200px;
-  margin: 0 auto;
+<style>
+.nav-container {
   padding: 20px;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  background-color: #f5f5f5;
+  border-bottom: 1px solid #e0e0e0;
 }
 
-nav {
-  padding: 20px 0;
+.nav-button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #333;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-nav a {
-  margin: 0 10px;
-  text-decoration: none;
-  color: #42b883;
+.nav-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
 }
 
-nav a.router-link-active {
-  color: #35495e;
+.main-button {
+  background-color: #42b883;
+  color: white;
+}
+
+.main-button:hover {
+  background-color: #3aa876;
 }
 </style>
