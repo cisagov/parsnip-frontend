@@ -1,0 +1,50 @@
+services:
+  # Frontend Angular Application
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "4200:4200"
+    environment:
+      - API_URL=http://localhost:5000
+    networks:
+      - parsnip-network
+
+  # # Backend Flask API (placeholder - add your actual backend configuration)
+  # backend:
+  #   # Replace with your actual backend image/build configuration
+  #   image: your-backend-image:latest  # Update this with your actual backend image
+  #   ports:
+  #     - "5000:5000"
+  #   environment:
+  #     - DATABASE_URL=postgresql://postgres:password@db:5432/parsnip
+  #   depends_on:
+  #     - db
+  #   networks:
+  #     - parsnip-network
+  #   # Uncomment and modify if you have a backend directory
+  #   # build:
+  #   #   context: ./backend
+  #   #   dockerfile: Dockerfile
+
+  # # PostgreSQL Database
+  # db:
+  #   image: postgres:15-alpine
+  #   environment:
+  #     - POSTGRES_DB=parsnip
+  #     - POSTGRES_USER=postgres
+  #     - POSTGRES_PASSWORD=password
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - parsnip-network
+
+volumes:
+  postgres_data:
+
+networks:
+  parsnip-network:
+    driver: bridge 
