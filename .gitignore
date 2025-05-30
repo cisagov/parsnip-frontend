@@ -5,6 +5,8 @@ node_modules
 # Build output
 dist
 dist-ssr
+.angular/
+.angular/cache/
 
 # Local env files
 *.local
@@ -31,15 +33,43 @@ lerna-debug.log*
 *.sln
 *.sw?
 
-# Vue specific
+# Angular specific
+.angular/
+*.tgz
+*.tar.gz
+
+# Testing
+/coverage
+/nyc_output
+e2e/reports
+e2e/screenshots
+
+# Vue specific (keeping for potential mixed usage)
 *.vue.js
 *.vue.jsx
 *.vue.ts
 *.vue.tsx
 
-# Coverage directory
-coverage
-
 # Optional: Cache directories
 .temp
 .cache
+
+# Docker
+docker-compose.override.yml
+.dockerignore
+
+# Browser downloads (from export functionality)
+downloads/
+exports/
+
+# Project outline
+.cursor_outline/
+
+# OS generated files
+Thumbs.db
+.DS_Store?
+ehthumbs.db
+Icon?
+
+# TypeScript cache
+*.tsbuildinfo
