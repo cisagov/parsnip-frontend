@@ -73,3 +73,4 @@ Icon?
 
 # TypeScript cache
 *.tsbuildinfo
+Dockerfile
