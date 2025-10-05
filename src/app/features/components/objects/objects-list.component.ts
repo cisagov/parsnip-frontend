@@ -1,6 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ObjectService } from '../../../services/object.service';
+import { ParserContextService } from '../../../services/parser-context.service';
 
 @Component({
   selector: 'app-objects-list',
@@ -126,6 +127,7 @@ import { ObjectService } from '../../../services/object.service';
 })
 export class ObjectsListComponent implements OnInit {
   private readonly objectService = inject(ObjectService);
+  private readonly parserContext = inject(ParserContextService);
   
   readonly objects = this.objectService.objects;
   readonly loading = this.objectService.loading;
@@ -159,13 +161,27 @@ export class ObjectsListComponent implements OnInit {
   }
 
   onDownload() {
-    this.objectService.downloadObjects().subscribe(blob => {
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'objects.zip';
-      a.click();
-      window.URL.revokeObjectURL(url);
+    const parserName = this.parserContext.getParserName();
+    if (!parserName) {
+      alert('Please select a parser first.');
+      return;
+    }
+
+    this.objectService.downloadObjects().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${parserName}_objects.zip`;  // Include parser name in filename
+        document.body.appendChild(a);  // Append to body for better browser compatibility
+        a.click();
+        document.body.removeChild(a);  // Clean up
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Download failed:', err);
+        alert('Failed to download objects. Please try again.');
+      }
     });
   }
 }

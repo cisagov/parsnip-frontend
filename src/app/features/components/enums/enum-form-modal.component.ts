@@ -200,9 +200,13 @@ export class EnumFormModalComponent implements OnInit {
     const data: Partial<Enum> = {
       name: this.formData.name,
       reference: this.formData.reference,
-      note: this.formData.note || null,
       size: Number(this.formData.size) as 8 | 16 | 32 | 64
     };
+
+    // Only include note if it has a value
+    if (this.formData.note && this.formData.note.trim()) {
+      data.note = this.formData.note;
+    }
 
     if (this.enumToEdit()) {
       data.id = this.enumToEdit()!.id;

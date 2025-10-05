@@ -217,10 +217,14 @@ export class BitfieldFormModalComponent implements OnInit {
     const data: Partial<Bitfield> = {
       bitfield_name: this.formData.bitfield_name,
       bitfield_reference: this.formData.bitfield_reference,
-      bitfield_note: this.formData.bitfield_note || null,
       bitfield_size: Number(this.formData.bitfield_size) as 8 | 16 | 32 | 64,
       endianness: this.formData.endianness
     };
+
+    // Only include note if it has a value
+    if (this.formData.bitfield_note && this.formData.bitfield_note.trim()) {
+      data.bitfield_note = this.formData.bitfield_note;
+    }
 
     if (this.bitfieldToEdit()) {
       data.id = this.bitfieldToEdit()!.id;

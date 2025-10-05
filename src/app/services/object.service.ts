@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, throwError } from 'rxjs';
 import { ApiService } from './api.service';
+import { ParserContextService } from './parser-context.service';
 import { ObjectEntity, ObjectField, ObjectDependency } from '../models/object.model';
 import { Switch, SwitchDependency, SwitchOption } from '../models/switch.model';
 
@@ -9,14 +10,21 @@ import { Switch, SwitchDependency, SwitchOption } from '../models/switch.model';
 })
 export class ObjectService {
   private readonly api = inject(ApiService);
+  private readonly parserContext = inject(ParserContextService);
   
   // Signals for reactive state
   readonly objects = signal<string[]>([]);
   readonly loading = signal(false);
 
-  getObjects(): Observable<string[]> {
+  getObjects(parserName?: string): Observable<string[]> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot get objects');
+      return throwError(() => new Error('No parser selected'));
+    }
+
     this.loading.set(true);
-    return this.api.get<string[]>('/objects').pipe(
+    return this.api.get<string[]>(`/configurations/${parser}/objects`).pipe(
       tap(objects => {
         this.objects.set(objects);
         this.loading.set(false);
@@ -28,26 +36,47 @@ export class ObjectService {
     return this.api.get<ObjectEntity>(`/objects/${name}`);
   }
 
-  createObject(data: ObjectEntity): Observable<any> {
-    return this.api.post('/objects', data).pipe(
-      tap(() => this.getObjects().subscribe())
+  createObject(data: ObjectEntity, parserName?: string): Observable<any> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot create object');
+      return throwError(() => new Error('No parser selected'));
+    }
+
+    return this.api.post(`/configurations/${parser}/objects`, data).pipe(
+      tap(() => this.getObjects(parser).subscribe())
     );
   }
 
   updateObject(name: string, data: ObjectEntity): Observable<any> {
     return this.api.put(`/objects/${name}`, data).pipe(
-      tap(() => this.getObjects().subscribe())
+      tap(() => {
+        const parser = this.parserContext.getParserName();
+        if (parser) {
+          this.getObjects(parser).subscribe();
+        }
+      })
     );
   }
 
   deleteObject(name: string): Observable<any> {
     return this.api.delete(`/objects/${name}`).pipe(
-      tap(() => this.getObjects().subscribe())
+      tap(() => {
+        const parser = this.parserContext.getParserName();
+        if (parser) {
+          this.getObjects(parser).subscribe();
+        }
+      })
     );
   }
 
-  downloadObjects(): Observable<Blob> {
-    return this.api.downloadFile('/objects/download');
+  downloadObjects(parserName?: string): Observable<Blob> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot download objects');
+      return throwError(() => new Error('No parser selected'));
+    }
+    return this.api.downloadFile(`/configurations/${parser}/objects/download`);
   }
 
   // Object Fields

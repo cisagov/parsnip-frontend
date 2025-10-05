@@ -1,6 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EnumService } from '../../../services/enum.service';
+import { ParserContextService } from '../../../services/parser-context.service';
 import { Enum } from '../../../models/enum.model';
 import { EnumFormModalComponent } from './enum-form-modal.component';
 import { EnumExpandedViewComponent } from './enum-expanded-view.component';
@@ -188,6 +189,7 @@ import { EnumExpandedViewComponent } from './enum-expanded-view.component';
 })
 export class EnumsListComponent implements OnInit {
   private readonly enumService = inject(EnumService);
+  private readonly parserContext = inject(ParserContextService);
   
   readonly enums = this.enumService.enums;
   readonly loading = this.enumService.loading;
@@ -252,13 +254,27 @@ export class EnumsListComponent implements OnInit {
   }
 
   onDownload() {
-    this.enumService.downloadEnums().subscribe(blob => {
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'enums.zip';
-      a.click();
-      window.URL.revokeObjectURL(url);
+    const parserName = this.parserContext.getParserName();
+    if (!parserName) {
+      alert('Please select a parser first.');
+      return;
+    }
+
+    this.enumService.downloadEnums().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${parserName}_enums.zip`;  // Include parser name in filename
+        document.body.appendChild(a);  // Append to body for better browser compatibility
+        a.click();
+        document.body.removeChild(a);  // Clean up
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Download failed:', err);
+        alert('Failed to download enums. Please try again.');
+      }
     });
   }
 }

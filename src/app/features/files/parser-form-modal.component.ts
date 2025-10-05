@@ -38,6 +38,7 @@ import { Configuration } from '../../models/configuration.model';
                 name="uses_tcp_ip"
                 [value]="false"
                 [(ngModel)]="formData.uses_tcp_ip"
+                (change)="onTcpIpChange()"
                 required>
               No
             </label>
@@ -47,6 +48,7 @@ import { Configuration } from '../../models/configuration.model';
                 name="uses_tcp_ip"
                 [value]="true"
                 [(ngModel)]="formData.uses_tcp_ip"
+                (change)="onTcpIpChange()"
                 required>
               Yes
             </label>
@@ -108,6 +110,7 @@ import { Configuration } from '../../models/configuration.model';
                 name="uses_layer_2"
                 [value]="false"
                 [(ngModel)]="formData.uses_layer_2"
+                (change)="onLayer2Change()"
                 required>
               No
             </label>
@@ -117,11 +120,30 @@ import { Configuration } from '../../models/configuration.model';
                 name="uses_layer_2"
                 [value]="true"
                 [(ngModel)]="formData.uses_layer_2"
+                (change)="onLayer2Change()"
                 required>
               Yes
             </label>
           </div>
+          @if (formData.uses_tcp_ip && formData.uses_layer_2) {
+            <small class="help-text error">TCP/IP and Layer 2 cannot both be enabled</small>
+          }
         </div>
+
+        @if (formData.uses_layer_2 && !formData.uses_tcp_ip) {
+          <div class="form-group">
+            <label for="ethernet_protocol_number">Ethernet Protocol Number *</label>
+            <input 
+              type="number" 
+              id="ethernet_protocol_number"
+              name="ethernet_protocol_number"
+              [(ngModel)]="formData.ethernet_protocol_number"
+              required
+              class="form-control"
+              placeholder="Enter ethernet protocol number (e.g., 0x0800)">
+            <small class="help-text">Required when Layer 2 is enabled</small>
+          </div>
+        }
 
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" (click)="onCancel()">
@@ -176,6 +198,11 @@ import { Configuration } from '../../models/configuration.model';
       margin-top: 4px;
       font-size: 12px;
       color: var(--text-light);
+    }
+
+    .help-text.error {
+      color: #d32f2f;
+      font-weight: 500;
     }
 
     .radio-group {
@@ -289,7 +316,8 @@ export class ParserFormModalComponent implements OnInit {
     uses_udp: false,
     uses_layer_2: false,
     tcp_ports: '',
-    udp_port: null
+    udp_port: null,
+    ethernet_protocol_number: null
   };
 
   ngOnInit() {
@@ -310,7 +338,8 @@ export class ParserFormModalComponent implements OnInit {
         uses_udp: parser.uses_udp ?? false,
         uses_layer_2: parser.uses_layer_2 ?? false,
         tcp_ports: '',
-        udp_port: null
+        udp_port: null,
+        ethernet_protocol_number: parser.ethernet_protocol_number || null
       };
     } else {
       this.formData = {
@@ -320,8 +349,30 @@ export class ParserFormModalComponent implements OnInit {
         uses_udp: false,
         uses_layer_2: false,
         tcp_ports: '',
-        udp_port: null
+        udp_port: null,
+        ethernet_protocol_number: null
       };
+    }
+  }
+
+  onTcpIpChange() {
+    // If TCP/IP is enabled, disable Layer 2
+    if (this.formData.uses_tcp_ip) {
+      this.formData.uses_layer_2 = false;
+      this.formData.ethernet_protocol_number = null;
+    }
+  }
+
+  onLayer2Change() {
+    // If Layer 2 is enabled, disable TCP/IP
+    if (this.formData.uses_layer_2) {
+      this.formData.uses_tcp_ip = false;
+      this.formData.uses_tcp = false;
+      this.formData.uses_udp = false;
+      this.formData.tcp_ports = '';
+      this.formData.udp_port = null;
+    } else {
+      this.formData.ethernet_protocol_number = null;
     }
   }
 
@@ -334,6 +385,11 @@ export class ParserFormModalComponent implements OnInit {
       entry_point: '',
       scope: ['general']
     };
+
+    // Add ethernet_protocol_number if Layer 2 is enabled
+    if (this.formData.uses_layer_2 && this.formData.ethernet_protocol_number) {
+      data.ethernet_protocol_number = this.formData.ethernet_protocol_number;
+    }
 
     this.save.emit(data);
   }

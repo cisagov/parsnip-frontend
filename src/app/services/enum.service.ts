@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, throwError } from 'rxjs';
 import { ApiService } from './api.service';
+import { ParserContextService } from './parser-context.service';
 import { Enum, EnumValue } from '../models/enum.model';
 
 @Injectable({
@@ -8,14 +9,21 @@ import { Enum, EnumValue } from '../models/enum.model';
 })
 export class EnumService {
   private readonly api = inject(ApiService);
+  private readonly parserContext = inject(ParserContextService);
   
   // Signals for reactive state
   readonly enums = signal<Enum[]>([]);
   readonly loading = signal(false);
 
-  getEnums(): Observable<Enum[]> {
+  getEnums(parserName?: string): Observable<Enum[]> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot get enums');
+      return throwError(() => new Error('No parser selected'));
+    }
+
     this.loading.set(true);
-    return this.api.get<Enum[]>('/enums').pipe(
+    return this.api.get<Enum[]>(`/configurations/${parser}/enums`).pipe(
       tap(enums => {
         this.enums.set(enums);
         this.loading.set(false);
@@ -27,26 +35,47 @@ export class EnumService {
     return this.api.get<Enum>(`/enums/${id}`);
   }
 
-  createEnum(data: Partial<Enum>): Observable<any> {
-    return this.api.post('/enums', data).pipe(
-      tap(() => this.getEnums().subscribe())
+  createEnum(data: Partial<Enum>, parserName?: string): Observable<any> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot create enum');
+      return throwError(() => new Error('No parser selected'));
+    }
+
+    return this.api.post(`/configurations/${parser}/enums`, data).pipe(
+      tap(() => this.getEnums(parser).subscribe())
     );
   }
 
   updateEnum(id: number, data: Partial<Enum>): Observable<any> {
     return this.api.put(`/enums/${id}`, data).pipe(
-      tap(() => this.getEnums().subscribe())
+      tap(() => {
+        const parser = this.parserContext.getParserName();
+        if (parser) {
+          this.getEnums(parser).subscribe();
+        }
+      })
     );
   }
 
   deleteEnum(id: number): Observable<any> {
     return this.api.delete(`/enums/${id}`).pipe(
-      tap(() => this.getEnums().subscribe())
+      tap(() => {
+        const parser = this.parserContext.getParserName();
+        if (parser) {
+          this.getEnums(parser).subscribe();
+        }
+      })
     );
   }
 
-  downloadEnums(): Observable<Blob> {
-    return this.api.downloadFile('/enums/download');
+  downloadEnums(parserName?: string): Observable<Blob> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot download enums');
+      return throwError(() => new Error('No parser selected'));
+    }
+    return this.api.downloadFile(`/configurations/${parser}/enums/download`);
   }
 
   // Enum Values

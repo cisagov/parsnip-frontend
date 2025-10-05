@@ -17,6 +17,11 @@ export const routes: Routes = [
       .then(m => m.FilesComponent)
   },
   {
+    path: 'files/:name',
+    loadComponent: () => import('./features/files/parser-detail.component')
+      .then(m => m.ParserDetailComponent)
+  },
+  {
     path: 'components',
     loadComponent: () => import('./features/components/components.component')
       .then(m => m.ComponentsComponent)

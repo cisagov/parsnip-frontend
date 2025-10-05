@@ -1,6 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BitfieldService } from '../../../services/bitfield.service';
+import { ParserContextService } from '../../../services/parser-context.service';
 import { Bitfield } from '../../../models/bitfield.model';
 import { BitfieldFormModalComponent } from './bitfield-form-modal.component';
 import { BitfieldExpandedViewComponent } from './bitfield-expanded-view.component';
@@ -188,6 +189,7 @@ import { BitfieldExpandedViewComponent } from './bitfield-expanded-view.componen
 })
 export class BitfieldsListComponent implements OnInit {
   private readonly bitfieldService = inject(BitfieldService);
+  private readonly parserContext = inject(ParserContextService);
   
   readonly bitfields = this.bitfieldService.bitfields;
   readonly loading = this.bitfieldService.loading;
@@ -252,13 +254,27 @@ export class BitfieldsListComponent implements OnInit {
   }
 
   onDownload() {
-    this.bitfieldService.downloadBitfields().subscribe(blob => {
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'bitfields.zip';
-      a.click();
-      window.URL.revokeObjectURL(url);
+    const parserName = this.parserContext.getParserName();
+    if (!parserName) {
+      alert('Please select a parser first.');
+      return;
+    }
+
+    this.bitfieldService.downloadBitfields().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${parserName}_bitfields.zip`;  // Include parser name in filename
+        document.body.appendChild(a);  // Append to body for better browser compatibility
+        a.click();
+        document.body.removeChild(a);  // Clean up
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Download failed:', err);
+        alert('Failed to download bitfields. Please try again.');
+      }
     });
   }
 }

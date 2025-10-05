@@ -1,5 +1,6 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { ConfigurationService } from '../../services/configuration.service';
 import { Configuration } from '../../models/configuration.model';
 import { ParserFormModalComponent } from './parser-form-modal.component';
@@ -179,6 +180,7 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
 })
 export class FilesComponent implements OnInit {
   private readonly configService = inject(ConfigurationService);
+  private readonly router = inject(Router);
   
   readonly configurations = this.configService.configurations;
   readonly loading = this.configService.loading;
@@ -199,8 +201,8 @@ export class FilesComponent implements OnInit {
   }
 
   onEdit(config: Configuration) {
-    this.editingParser.set(config);
-    this.showFormModal.set(true);
+    // Navigate to parser detail view
+    this.router.navigate(['/files', config.parser_name]);
   }
 
   onSaveParser(data: Partial<Configuration>) {

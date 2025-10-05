@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, throwError } from 'rxjs';
 import { ApiService } from './api.service';
+import { ParserContextService } from './parser-context.service';
 import { Bitfield, BitfieldField } from '../models/bitfield.model';
 
 @Injectable({
@@ -8,14 +9,21 @@ import { Bitfield, BitfieldField } from '../models/bitfield.model';
 })
 export class BitfieldService {
   private readonly api = inject(ApiService);
+  private readonly parserContext = inject(ParserContextService);
   
   // Signals for reactive state
   readonly bitfields = signal<Bitfield[]>([]);
   readonly loading = signal(false);
 
-  getBitfields(): Observable<Bitfield[]> {
+  getBitfields(parserName?: string): Observable<Bitfield[]> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot get bitfields');
+      return throwError(() => new Error('No parser selected'));
+    }
+
     this.loading.set(true);
-    return this.api.get<Bitfield[]>('/bitfields').pipe(
+    return this.api.get<Bitfield[]>(`/configurations/${parser}/bitfields`).pipe(
       tap(bitfields => {
         this.bitfields.set(bitfields);
         this.loading.set(false);
@@ -27,26 +35,47 @@ export class BitfieldService {
     return this.api.get<Bitfield>(`/bitfields/${id}`);
   }
 
-  createBitfield(data: Partial<Bitfield>): Observable<any> {
-    return this.api.post('/bitfields', data).pipe(
-      tap(() => this.getBitfields().subscribe())
+  createBitfield(data: Partial<Bitfield>, parserName?: string): Observable<any> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot create bitfield');
+      return throwError(() => new Error('No parser selected'));
+    }
+
+    return this.api.post(`/configurations/${parser}/bitfields`, data).pipe(
+      tap(() => this.getBitfields(parser).subscribe())
     );
   }
 
   updateBitfield(id: number, data: Partial<Bitfield>): Observable<any> {
     return this.api.put(`/bitfields/${id}`, data).pipe(
-      tap(() => this.getBitfields().subscribe())
+      tap(() => {
+        const parser = this.parserContext.getParserName();
+        if (parser) {
+          this.getBitfields(parser).subscribe();
+        }
+      })
     );
   }
 
   deleteBitfield(id: number): Observable<any> {
     return this.api.delete(`/bitfields/${id}`).pipe(
-      tap(() => this.getBitfields().subscribe())
+      tap(() => {
+        const parser = this.parserContext.getParserName();
+        if (parser) {
+          this.getBitfields(parser).subscribe();
+        }
+      })
     );
   }
 
-  downloadBitfields(): Observable<Blob> {
-    return this.api.downloadFile('/bitfields/download');
+  downloadBitfields(parserName?: string): Observable<Blob> {
+    const parser = parserName || this.parserContext.getParserName();
+    if (!parser) {
+      console.error('No parser selected - cannot download bitfields');
+      return throwError(() => new Error('No parser selected'));
+    }
+    return this.api.downloadFile(`/configurations/${parser}/bitfields/download`);
   }
 
   // Bitfield Fields
