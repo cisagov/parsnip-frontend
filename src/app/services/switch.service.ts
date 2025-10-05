@@ -127,7 +127,7 @@ export class SwitchService {
 
   // Helper method to get enum values
   getEnumValues(enumId: number): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/enums/${enumId}/values`);
+    return this.http.get<any[]>(`${environment.apiUrl}/enums/${enumId}/values`);
   }
 }
 
