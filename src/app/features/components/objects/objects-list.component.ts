@@ -2,14 +2,17 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ObjectService } from '../../../services/object.service';
 import { ParserContextService } from '../../../services/parser-context.service';
+import { ObjectEntity } from '../../../models/object.model';
+import { ObjectFormModalComponent } from './object-form-modal.component';
+import { ObjectExpandedViewComponent } from './object-expanded-view.component';
 
 @Component({
   selector: 'app-objects-list',
-  imports: [CommonModule],
+  imports: [CommonModule, ObjectFormModalComponent, ObjectExpandedViewComponent],
   template: `
     <div class="objects-container">
       <div class="list-header">
-        <h2>Objects ({{ objects().length }})</h2>
+        <h2>Objects ({{ objectNames().length }})</h2>
         <div class="actions">
           <button class="btn btn-secondary" (click)="onDownload()">Download All</button>
           <button class="btn btn-primary" (click)="onAdd()">+ Add Object</button>
@@ -20,20 +23,31 @@ import { ParserContextService } from '../../../services/parser-context.service';
         <div class="spinner"></div>
       }
 
-      @if (!loading() && objects().length === 0) {
+      @if (!loading() && objectNames().length === 0) {
         <div class="card">
           <p class="empty-state">No objects yet. Click "Add Object" to create one.</p>
         </div>
       }
 
-      @for (objectName of objects(); track objectName) {
+      @for (objectName of objectNames(); track objectName) {
         <div class="card object-item">
           <div class="object-header">
             <div class="object-info">
+              <div class="object-label">Object</div>
               <h3>{{ objectName }}</h3>
+              <button 
+                class="add-component-btn" 
+                (click)="onAddComponent(objectName)"
+                title="Add component to object">
+                ⊕
+              </button>
             </div>
             <div class="object-actions">
-              <button class="btn-icon" (click)="onExpand(objectName)" title="Expand">
+              <button 
+                class="btn-icon" 
+                [class.active]="expandedObjectName() === objectName"
+                (click)="onExpand(objectName)" 
+                title="Expand">
                 <span>↗</span>
               </button>
               <button class="btn-icon" (click)="onEdit(objectName)" title="Edit">
@@ -47,6 +61,17 @@ import { ParserContextService } from '../../../services/parser-context.service';
         </div>
       }
     </div>
+
+    <app-object-form-modal
+      [isOpen]="showFormModal()"
+      [objectToEdit]="editingObject()"
+      (save)="onSaveObject($event)"
+      (cancel)="onCancelForm()" />
+
+    <app-object-expanded-view
+      [isOpen]="!!expandedObject()"
+      [object]="expandedObject()"
+      (close)="onCloseExpanded()" />
   `,
   styles: [`
     .list-header {
@@ -84,11 +109,44 @@ import { ParserContextService } from '../../../services/parser-context.service';
 
     .object-info {
       flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .object-label {
+      font-size: 11px;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 500;
     }
 
     .object-info h3 {
       font-size: 18px;
       color: var(--text-dark);
+      margin: 0;
+    }
+
+    .add-component-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--primary-color);
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      margin-left: 8px;
+    }
+
+    .add-component-btn:hover {
+      background-color: #e88a2e;
+      transform: scale(1.1);
     }
 
     .object-actions {
@@ -113,6 +171,11 @@ import { ParserContextService } from '../../../services/parser-context.service';
       background-color: rgba(0, 0, 0, 0.05);
     }
 
+    .btn-icon.active {
+      background-color: var(--primary-color);
+      color: white;
+    }
+
     .btn-icon.danger:hover {
       background-color: rgba(244, 67, 54, 0.1);
       color: var(--error-color);
@@ -123,14 +186,33 @@ import { ParserContextService } from '../../../services/parser-context.service';
       color: var(--text-light);
       padding: 40px;
     }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid var(--primary-color);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 40px auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
   `]
 })
 export class ObjectsListComponent implements OnInit {
   private readonly objectService = inject(ObjectService);
   private readonly parserContext = inject(ParserContextService);
   
-  readonly objects = this.objectService.objects;
+  readonly objectNames = this.objectService.objects;
   readonly loading = this.objectService.loading;
+  readonly showFormModal = signal(false);
+  readonly editingObject = signal<ObjectEntity | null>(null);
+  readonly expandedObject = signal<ObjectEntity | null>(null);
+  readonly expandedObjectName = signal<string | null>(null);
 
   ngOnInit() {
     this.loadObjects();
@@ -141,23 +223,112 @@ export class ObjectsListComponent implements OnInit {
   }
 
   onAdd() {
-    console.log('Add object');
+    this.editingObject.set(null);
+    this.showFormModal.set(true);
+  }
+
+  onAddComponent(objectName: string) {
+    console.log('Add component to object:', objectName);
+    // TODO: Open modal to add fields/switches to this object
   }
 
   onEdit(objectName: string) {
-    console.log('Edit object:', objectName);
+    // Fetch full object details
+    this.objectService.getObject(objectName).subscribe({
+      next: (object) => {
+        this.editingObject.set(object);
+        this.showFormModal.set(true);
+      },
+      error: (err) => {
+        console.error('Error fetching object:', err);
+        alert('Failed to load object details');
+      }
+    });
   }
 
   onExpand(objectName: string) {
-    console.log('Expand object:', objectName);
+    if (this.expandedObjectName() === objectName) {
+      // Close if already expanded
+      this.expandedObject.set(null);
+      this.expandedObjectName.set(null);
+    } else {
+      // Fetch and expand
+      this.objectService.getObject(objectName).subscribe({
+        next: (object) => {
+          this.expandedObject.set(object);
+          this.expandedObjectName.set(objectName);
+        },
+        error: (err) => {
+          console.error('Error fetching object:', err);
+          alert('Failed to load object details');
+        }
+      });
+    }
   }
 
   onDelete(objectName: string) {
     if (confirm(`Are you sure you want to delete "${objectName}"?`)) {
-      this.objectService.deleteObject(objectName).subscribe(() => {
-        console.log('Object deleted');
+      this.objectService.deleteObject(objectName).subscribe({
+        next: () => {
+          this.loadObjects();
+          // Close expanded view if deleting the expanded object
+          if (this.expandedObjectName() === objectName) {
+            this.expandedObject.set(null);
+            this.expandedObjectName.set(null);
+          }
+        },
+        error: (err) => {
+          console.error('Error deleting object:', err);
+          alert('Failed to delete object');
+        }
       });
     }
+  }
+
+  onSaveObject(event: { type: 'object' | 'direct-field', data: any }) {
+    if (event.type === 'object') {
+      if (this.editingObject()) {
+        // Update existing object
+        this.objectService.updateObject(this.editingObject()!.name, event.data).subscribe({
+          next: () => {
+            this.showFormModal.set(false);
+            this.editingObject.set(null);
+            this.loadObjects();
+          },
+          error: (err) => {
+            console.error('Error updating object:', err);
+            alert('Failed to update object');
+          }
+        });
+      } else {
+        // Create new object
+        this.objectService.createObject(event.data).subscribe({
+          next: () => {
+            this.showFormModal.set(false);
+            this.loadObjects();
+          },
+          error: (err) => {
+            console.error('Error creating object:', err);
+            alert('Failed to create object');
+          }
+        });
+      }
+    } else {
+      // Handle direct field creation
+      console.log('Create direct field:', event.data);
+      // TODO: Implement direct field creation
+      this.showFormModal.set(false);
+    }
+  }
+
+  onCancelForm() {
+    this.showFormModal.set(false);
+    this.editingObject.set(null);
+  }
+
+  onCloseExpanded() {
+    this.expandedObject.set(null);
+    this.expandedObjectName.set(null);
   }
 
   onDownload() {

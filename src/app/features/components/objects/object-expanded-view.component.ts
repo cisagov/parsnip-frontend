@@ -1,0 +1,400 @@
+import { Component, input, output, effect, signal, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ObjectEntity, ObjectField } from '../../../models/object.model';
+import { ObjectService } from '../../../services/object.service';
+
+@Component({
+  selector: 'app-object-expanded-view',
+  imports: [CommonModule],
+  template: `
+    @if (isOpen() && object()) {
+      <div class="expanded-overlay">
+        <div class="expanded-content">
+          <div class="expanded-header">
+            <h2>{{ object()!.name }}</h2>
+            <button class="close-btn" (click)="onClose()" title="Close">
+              <span>↙</span> Collapse
+            </button>
+          </div>
+
+          <div class="expanded-body">
+            <div class="object-info">
+              <div class="info-item">
+                <strong>Reference:</strong> 
+                <span>{{ object()!.reference || 'N/A' }}</span>
+              </div>
+              @if (object()!.note) {
+                <div class="info-item">
+                  <strong>Note:</strong> 
+                  <span>{{ object()!.note }}</span>
+                </div>
+              }
+              <div class="info-item">
+                <strong>Scope:</strong> 
+                <span>{{ object()!.scope }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Log Independently:</strong> 
+                <span>{{ object()!.log_independently ? 'Yes' : 'No' }}</span>
+              </div>
+              <div class="info-item">
+                <strong>Log With Parent:</strong> 
+                <span>{{ object()!.log_with_parent ? 'Yes' : 'No' }}</span>
+              </div>
+              @if (object()!.endianness) {
+                <div class="info-item">
+                  <strong>Endianness:</strong> 
+                  <span>{{ object()!.endianness === 'big' ? 'Big Endian' : 'Little Endian' }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="fields-section">
+              <div class="section-header">
+                <h3>Object Fields ({{ fields().length }})</h3>
+                <button class="btn btn-sm btn-primary" (click)="onAddField()">
+                  + Add Field
+                </button>
+              </div>
+
+              @if (loadingFields()) {
+                <div class="spinner"></div>
+              } @else if (fields().length === 0) {
+                <p class="empty-state">No fields defined yet. Click "Add Field" to create one.</p>
+              } @else {
+                <div class="table-container">
+                  <table class="fields-table">
+                    <thead>
+                      <tr>
+                        <th>Offset</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Type</th>
+                        <th>Size</th>
+                        <th>Ref Type Scope</th>
+                        <th>Element Type</th>
+                        <th>Reference Type</th>
+                        <th>Notes</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (field of fields(); track field.id) {
+                        <tr>
+                          <td>{{ field.offset }}</td>
+                          <td>{{ field.name }}</td>
+                          <td>{{ field.description || '-' }}</td>
+                          <td>{{ field.type }}</td>
+                          <td>{{ field.size || '-' }}</td>
+                          <td>{{ field.reference_scope || '-' }}</td>
+                          <td>{{ field.element_type || '-' }}</td>
+                          <td>{{ field.reference_type || '-' }}</td>
+                          <td>{{ field.notes || '-' }}</td>
+                          <td>
+                            <div class="action-buttons">
+                              <button 
+                                class="btn-icon" 
+                                (click)="onEditField(field)"
+                                title="Edit">
+                                <span>✎</span>
+                              </button>
+                              <button 
+                                class="btn-icon danger" 
+                                (click)="onDeleteField(field)"
+                                title="Delete">
+                                <span>🗑</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  `,
+  styles: [`
+    .expanded-overlay {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60vh;
+      background-color: white;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .expanded-content {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .expanded-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 2px solid var(--border-color);
+      background-color: #f9f9f9;
+    }
+
+    .expanded-header h2 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--text-dark);
+    }
+
+    .close-btn {
+      background-color: white;
+      border: 2px solid var(--border-color);
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-dark);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .close-btn:hover {
+      background-color: #f5f5f5;
+      border-color: var(--primary-color);
+    }
+
+    .expanded-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .object-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+      padding: 20px;
+      background-color: #f9f9f9;
+      border-radius: 8px;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .info-item strong {
+      font-size: 12px;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .info-item span {
+      font-size: 14px;
+      color: var(--text-dark);
+    }
+
+    .fields-section {
+      margin-top: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .section-header h3 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--text-dark);
+    }
+
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+
+    .fields-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+    }
+
+    .fields-table thead {
+      background-color: #f9f9f9;
+    }
+
+    .fields-table th {
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text-dark);
+      border-bottom: 2px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    .fields-table td {
+      padding: 12px;
+      font-size: 13px;
+      color: var(--text-dark);
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .fields-table tbody tr:hover {
+      background-color: #f9f9f9;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+      font-size: 14px;
+    }
+
+    .btn-icon:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-icon.danger:hover {
+      background-color: rgba(244, 67, 54, 0.1);
+      color: var(--error-color);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-light);
+      padding: 40px;
+      font-style: italic;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid var(--primary-color);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 40px auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+      border: none;
+    }
+
+    .btn-primary {
+      background-color: var(--primary-color);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: #e88a2e;
+    }
+  `]
+})
+export class ObjectExpandedViewComponent implements OnInit {
+  private readonly objectService = inject(ObjectService);
+
+  readonly isOpen = input.required<boolean>();
+  readonly object = input<ObjectEntity | null>(null);
+  readonly close = output<void>();
+
+  readonly fields = signal<ObjectField[]>([]);
+  readonly loadingFields = signal(false);
+
+  constructor() {
+    effect(() => {
+      if (this.isOpen() && this.object()) {
+        this.loadFields();
+      }
+    });
+  }
+
+  ngOnInit() {
+    if (this.object()) {
+      this.loadFields();
+    }
+  }
+
+  loadFields() {
+    const obj = this.object();
+    if (!obj || !obj.id) return;
+
+    // For now, use the fields from the object if available
+    if (obj.fields) {
+      this.fields.set(obj.fields);
+    } else {
+      this.fields.set([]);
+    }
+  }
+
+  onClose() {
+    this.close.emit();
+  }
+
+  onAddField() {
+    console.log('Add field to object');
+    // TODO: Implement field addition
+  }
+
+  onEditField(field: ObjectField) {
+    console.log('Edit field:', field);
+    // TODO: Implement field editing
+  }
+
+  onDeleteField(field: ObjectField) {
+    if (confirm(`Are you sure you want to delete field "${field.name}"?`)) {
+      console.log('Delete field:', field);
+      // TODO: Implement field deletion
+    }
+  }
+}
+
