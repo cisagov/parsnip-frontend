@@ -71,6 +71,7 @@ import { ObjectExpandedViewComponent } from './object-expanded-view.component';
     <app-object-expanded-view
       [isOpen]="!!expandedObject()"
       [object]="expandedObject()"
+      [parserName]="currentParser()"
       (close)="onCloseExpanded()" />
   `,
   styles: [`

@@ -2,11 +2,13 @@ import { Component, input, output, effect, signal, OnInit, inject } from '@angul
 import { CommonModule } from '@angular/common';
 import { ObjectEntity, ObjectField } from '../../../models/object.model';
 import { ObjectService } from '../../../services/object.service';
+import { SwitchService, Switch } from '../../../services/switch.service';
 import { ObjectFieldFormModalComponent } from './object-field-form-modal.component';
+import { SwitchFormModalComponent } from './switch-form-modal.component';
 
 @Component({
   selector: 'app-object-expanded-view',
-  imports: [CommonModule, ObjectFieldFormModalComponent],
+  imports: [CommonModule, ObjectFieldFormModalComponent, SwitchFormModalComponent],
   template: `
     @if (isOpen() && object()) {
       <div class="expanded-overlay">
@@ -118,6 +120,83 @@ import { ObjectFieldFormModalComponent } from './object-field-form-modal.compone
                       }
                     </tbody>
                   </table>
+                </div>
+              }
+            </div>
+
+            <!-- Switches Section -->
+            <div class="switches-section">
+              <div class="section-header">
+                <h3>Switches ({{ switches().length }})</h3>
+                <button class="btn btn-sm btn-primary" (click)="onAddSwitch()">
+                  + Add Switch
+                </button>
+              </div>
+
+              <app-switch-form-modal
+                [isOpen]="showSwitchModal()"
+                [switchToEdit]="editingSwitch()"
+                [parserName]="parserName()"
+                [objectId]="object()?.id || 0"
+                (save)="onSaveSwitch($event)"
+                (cancel)="onCancelSwitchForm()" />
+
+              @if (loadingSwitches()) {
+                <div class="spinner"></div>
+              } @else if (switches().length === 0) {
+                <p class="empty-state">No switches defined yet. Switches enable conditional parsing based on enum values.</p>
+              } @else {
+                <div class="switches-list">
+                  @for (sw of switches(); track sw.id) {
+                    <div class="switch-card">
+                      <div class="switch-header">
+                        <div class="switch-title">
+                          <span class="switch-icon">🔀</span>
+                          <strong>{{ sw.name }}</strong>
+                        </div>
+                        <div class="switch-actions">
+                          <button 
+                            class="btn-icon" 
+                            (click)="onEditSwitch(sw)"
+                            title="Edit">
+                            <span>✎</span>
+                          </button>
+                          <button 
+                            class="btn-icon danger" 
+                            (click)="onDeleteSwitch(sw)"
+                            title="Delete">
+                            <span>🗑</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="switch-body">
+                        <div class="switch-info">
+                          <span class="label">Dependencies:</span>
+                          @if (sw.dependencies && sw.dependencies.length > 0) {
+                            <span class="value">{{ sw.dependencies.length }} dependency(ies)</span>
+                          } @else {
+                            <span class="value text-muted">None</span>
+                          }
+                        </div>
+                        <div class="switch-info">
+                          <span class="label">Options:</span>
+                          @if (sw.options && sw.options.length > 0) {
+                            <span class="value">{{ sw.options.length }} option(s)</span>
+                          } @else {
+                            <span class="value text-muted">None</span>
+                          }
+                        </div>
+                        <div class="switch-info">
+                          <span class="label">Default Action:</span>
+                          @if (sw.default_action) {
+                            <span class="value">{{ sw.default_action.type }} - {{ sw.default_action.name }}</span>
+                          } @else {
+                            <span class="value text-muted">None</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  }
                 </div>
               }
             </div>
@@ -320,6 +399,82 @@ import { ObjectFieldFormModalComponent } from './object-field-form-modal.compone
       margin: 40px auto;
     }
 
+    .switches-section {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 2px solid #e0e0e0;
+    }
+
+    .switches-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .switch-card {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      background: white;
+      transition: box-shadow 0.2s;
+    }
+
+    .switch-card:hover {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .switch-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      background: #f9f9f9;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .switch-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+    }
+
+    .switch-icon {
+      font-size: 20px;
+    }
+
+    .switch-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .switch-body {
+      padding: 16px;
+      display: flex;
+      gap: 24px;
+    }
+
+    .switch-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .switch-info .label {
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .switch-info .value {
+      color: var(--text-light);
+    }
+
+    .switch-info .text-muted {
+      font-style: italic;
+      opacity: 0.7;
+    }
+
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
@@ -350,9 +505,11 @@ import { ObjectFieldFormModalComponent } from './object-field-form-modal.compone
 })
 export class ObjectExpandedViewComponent implements OnInit {
   private readonly objectService = inject(ObjectService);
+  private readonly switchService = inject(SwitchService);
 
   readonly isOpen = input.required<boolean>();
   readonly object = input<ObjectEntity | null>(null);
+  readonly parserName = input.required<string>();
   readonly close = output<void>();
 
   readonly fields = signal<ObjectField[]>([]);
@@ -360,10 +517,16 @@ export class ObjectExpandedViewComponent implements OnInit {
   readonly showFieldModal = signal(false);
   readonly editingField = signal<ObjectField | null>(null);
 
+  readonly switches = signal<Switch[]>([]);
+  readonly loadingSwitches = signal(false);
+  readonly showSwitchModal = signal(false);
+  readonly editingSwitch = signal<Switch | null>(null);
+
   constructor() {
     effect(() => {
       if (this.isOpen() && this.object()) {
         this.loadFields();
+        this.loadSwitches();
       }
     });
   }
@@ -371,6 +534,7 @@ export class ObjectExpandedViewComponent implements OnInit {
   ngOnInit() {
     if (this.object()) {
       this.loadFields();
+      this.loadSwitches();
     }
   }
 
@@ -485,6 +649,147 @@ export class ObjectExpandedViewComponent implements OnInit {
         }
       });
     }
+  }
+
+  // Switch Management Methods
+  loadSwitches() {
+    const obj = this.object();
+    if (!obj || !obj.id) return;
+
+    this.loadingSwitches.set(true);
+    this.switchService.getSwitchesForObject(obj.id).subscribe({
+      next: (switches) => {
+        this.switches.set(switches);
+        this.loadingSwitches.set(false);
+      },
+      error: (err) => {
+        console.error('Error loading switches:', err);
+        this.loadingSwitches.set(false);
+      }
+    });
+  }
+
+  onAddSwitch() {
+    this.editingSwitch.set(null);
+    this.showSwitchModal.set(true);
+  }
+
+  onEditSwitch(sw: Switch) {
+    this.editingSwitch.set(sw);
+    this.showSwitchModal.set(true);
+  }
+
+  onDeleteSwitch(sw: Switch) {
+    if (!sw.id) return;
+    
+    if (confirm(`Are you sure you want to delete switch "${sw.name}"?`)) {
+      this.switchService.deleteSwitch(sw.id).subscribe({
+        next: () => {
+          console.log('Switch deleted successfully');
+          this.loadSwitches();
+        },
+        error: (err) => {
+          console.error('Error deleting switch:', err);
+          alert('Failed to delete switch. Please try again.');
+        }
+      });
+    }
+  }
+
+  onSaveSwitch(switchData: any) {
+    const currentObj = this.object();
+    if (!currentObj || !currentObj.id) {
+      alert('Cannot save switch: missing object ID');
+      return;
+    }
+
+    // The switchData already includes dependency, options, and default_action
+    // Backend expects: { name, until_condition, dependency: {...}, options: [...], default_action: {...} }
+    // But the backend POST expects them separately, so we need to adapt
+
+    if (this.editingSwitch()) {
+      // Update existing switch
+      const switchId = this.editingSwitch()!.id;
+      if (!switchId) {
+        alert('Cannot update switch: missing switch ID');
+        return;
+      }
+
+      this.switchService.updateSwitch(switchId, switchData).subscribe({
+        next: () => {
+          console.log('Switch updated successfully');
+          this.showSwitchModal.set(false);
+          this.editingSwitch.set(null);
+          this.loadSwitches();
+        },
+        error: (err) => {
+          console.error('Error updating switch:', err);
+          alert('Failed to update switch. Please try again.');
+        }
+      });
+    } else {
+      // Create new switch - need to call backend differently
+      // First create the switch, then add dependencies and options
+      const basicSwitchData = {
+        name: switchData.name,
+        until_condition: switchData.until_condition
+      };
+
+      this.switchService.createSwitch(currentObj.id, basicSwitchData).subscribe({
+        next: (response) => {
+          console.log('Switch created successfully');
+          const newSwitchId = response.id;
+
+          // Now add dependency if exists
+          if (switchData.dependency && newSwitchId) {
+            this.switchService.createSwitchDependency(newSwitchId, switchData.dependency).subscribe({
+              next: () => {
+                console.log('Switch dependency created');
+
+                // Add options
+                if (switchData.options && switchData.options.length > 0) {
+                  let optionsCreated = 0;
+                  switchData.options.forEach((option: any) => {
+                    this.switchService.createSwitchOption(newSwitchId, option).subscribe({
+                      next: () => {
+                        optionsCreated++;
+                        if (optionsCreated === switchData.options.length) {
+                          console.log('All switch options created');
+                          this.showSwitchModal.set(false);
+                          this.loadSwitches();
+                        }
+                      },
+                      error: (err) => {
+                        console.error('Error creating switch option:', err);
+                      }
+                    });
+                  });
+                } else {
+                  this.showSwitchModal.set(false);
+                  this.loadSwitches();
+                }
+              },
+              error: (err) => {
+                console.error('Error creating switch dependency:', err);
+                alert('Failed to create switch dependency.');
+              }
+            });
+          } else {
+            this.showSwitchModal.set(false);
+            this.loadSwitches();
+          }
+        },
+        error: (err) => {
+          console.error('Error creating switch:', err);
+          alert('Failed to create switch. Please try again.');
+        }
+      });
+    }
+  }
+
+  onCancelSwitchForm() {
+    this.showSwitchModal.set(false);
+    this.editingSwitch.set(null);
   }
 }
 
