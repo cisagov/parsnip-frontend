@@ -14,7 +14,6 @@ import { BitfieldService } from '../../../services/bitfield.service';
     <app-modal 
       [isOpen]="isOpen()" 
       [title]="switchToEdit() ? 'Edit Switch' : 'Add Switch'"
-      [size]="'large'"
       (close)="onCancel()">
       
       <div class="switch-form">
@@ -598,25 +597,35 @@ export class SwitchFormModalComponent implements OnInit {
     if (this.selectedDependencyEnum) {
       this.dependencyName = this.selectedDependencyEnum + '_field';
       
-      // Load enum values
+      // Load enum values - need to fetch them from the backend
       const selectedEnum = this.availableEnums().find(e => e.name === this.selectedDependencyEnum);
-      if (selectedEnum && selectedEnum.values) {
-        const values = selectedEnum.values.map((v: any) => v.name || v.value || v);
-        this.enumValues.set(values);
-        
-        // Initialize options for each enum value
-        values.forEach((val: string) => {
-          if (!this.options.has(val)) {
-            this.options.set(val, {
-              value: val,
-              action_type: '',
-              action_name: '',
-              action_description: '',
-              action_size: null,
-              reference_type: '',
-              element_type: '',
-              reference_scope: ''
+      if (selectedEnum && selectedEnum.id) {
+        // Fetch enum values from the backend
+        this.switchService.getEnumValues(selectedEnum.id).subscribe({
+          next: (values: any[]) => {
+            // Extract field_name from enum values
+            const enumValueNames = values.map((v: any) => v.field_name);
+            this.enumValues.set(enumValueNames);
+            
+            // Initialize options for each enum value
+            enumValueNames.forEach((val: string) => {
+              if (!this.options.has(val)) {
+                this.options.set(val, {
+                  value: val,
+                  action_type: '',
+                  action_name: '',
+                  action_description: '',
+                  action_size: null,
+                  reference_type: '',
+                  element_type: '',
+                  reference_scope: ''
+                });
+              }
             });
+          },
+          error: (err) => {
+            console.error('Failed to load enum values:', err);
+            this.enumValues.set([]);
           }
         });
       }

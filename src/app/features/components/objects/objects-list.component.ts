@@ -71,7 +71,7 @@ import { ObjectExpandedViewComponent } from './object-expanded-view.component';
     <app-object-expanded-view
       [isOpen]="!!expandedObject()"
       [object]="expandedObject()"
-      [parserName]="currentParser()"
+      [parserName]="parserContext.getParserName() || ''"
       (close)="onCloseExpanded()" />
   `,
   styles: [`
@@ -206,7 +206,7 @@ import { ObjectExpandedViewComponent } from './object-expanded-view.component';
 })
 export class ObjectsListComponent implements OnInit {
   private readonly objectService = inject(ObjectService);
-  private readonly parserContext = inject(ParserContextService);
+  readonly parserContext = inject(ParserContextService);
   
   readonly objectNames = this.objectService.objects;
   readonly loading = this.objectService.loading;

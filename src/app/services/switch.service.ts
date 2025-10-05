@@ -9,6 +9,8 @@ export interface Switch {
   object_id: number;
   default_action?: SwitchDefaultAction;
   until_condition?: any;
+  dependencies?: SwitchDependency[];
+  options?: SwitchOption[];
 }
 
 export interface SwitchDefaultAction {
@@ -121,6 +123,11 @@ export class SwitchService {
     return this.http.get(`${this.apiUrl}/switches/download`, {
       responseType: 'blob'
     });
+  }
+
+  // Helper method to get enum values
+  getEnumValues(enumId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/enums/${enumId}/values`);
   }
 }
 
