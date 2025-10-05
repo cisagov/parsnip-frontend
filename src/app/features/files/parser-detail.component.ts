@@ -581,3 +581,4 @@ export class ParserDetailComponent implements OnInit {
     return ports && ports.length > 0 ? ports.join(', ') : 'Not configured';
   }
 }
+
