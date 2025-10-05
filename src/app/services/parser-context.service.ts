@@ -26,13 +26,30 @@ export class ParserContextService {
 
   // Get parser name (convenience method)
   getParserName(): string | null {
-    return this.selectedParser()?.parser_name || null;
+    // Try to get from signal first
+    const parserName = this.selectedParser()?.parser_name;
+    if (parserName) {
+      return parserName;
+    }
+    // Fall back to session storage
+    return sessionStorage.getItem('selectedParserName');
+  }
+
+  // Set parser by name (convenience method)
+  setParserName(parserName: string | null) {
+    if (!parserName) {
+      this.clearParser();
+      return;
+    }
+    // Store just the parser name in session storage
+    sessionStorage.setItem('selectedParserName', parserName);
   }
 
   // Clear selection
   clearParser() {
     this.selectedParser.set(null);
     sessionStorage.removeItem('selectedParser');
+    sessionStorage.removeItem('selectedParserName');
   }
 
   // Restore parser from sessionStorage on init

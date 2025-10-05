@@ -8,7 +8,7 @@ import { environment } from '../../../environments/environment';
   template: `
     <header class="app-header">
       <div class="app-logo">
-        <span class="app-name">{{ appName }}</span>
+        <a routerLink="/" class="app-name">{{ appName }}</a>
       </div>
       
       <nav class="nav-links">
@@ -51,6 +51,16 @@ import { environment } from '../../../environments/environment';
       font-size: 20px;
       font-weight: 500;
       letter-spacing: 2px;
+      color: white;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+
+    .app-name:hover {
+      background-color: rgba(255, 255, 255, 0.1);
     }
     
     .nav-links {

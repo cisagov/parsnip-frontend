@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ConfigurationService } from '../../services/configuration.service';
 import { Configuration } from '../../models/configuration.model';
 
 @Component({
   selector: 'app-parser-detail',
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   template: `
     <div class="parser-detail">
       @if (loading()) {
@@ -18,15 +19,27 @@ import { Configuration } from '../../models/configuration.model';
           </button>
           <h1>{{ parser()!.parser_name }}</h1>
           <div class="actions">
-            <button class="btn-icon" (click)="downloadParser()" title="Download">
-              <span>⬇</span>
-            </button>
-            <button class="btn-icon" (click)="copyParser()" title="Copy">
-              <span>📋</span>
-            </button>
-            <button class="btn-icon btn-delete" (click)="deleteParser()" title="Delete">
-              <span>🗑</span>
-            </button>
+            @if (!editMode()) {
+              <button class="btn-icon btn-edit" (click)="enterEditMode()" title="Edit Configuration">
+                <span>✎</span>
+              </button>
+              <button class="btn-icon" (click)="downloadParser()" title="Download">
+                <span>⬇</span>
+              </button>
+              <button class="btn-icon" (click)="copyParser()" title="Copy">
+                <span>📋</span>
+              </button>
+              <button class="btn-icon btn-delete" (click)="deleteParser()" title="Delete">
+                <span>🗑</span>
+              </button>
+            } @else {
+              <button class="btn-save" (click)="saveChanges()" title="Save Changes">
+                <span>✓</span> Save
+              </button>
+              <button class="btn-cancel" (click)="cancelEdit()" title="Cancel">
+                <span>✕</span> Cancel
+              </button>
+            }
           </div>
         </div>
 
@@ -34,55 +47,142 @@ import { Configuration } from '../../models/configuration.model';
           <!-- Protocol Configuration Section -->
           <div class="section">
             <h2>Protocol Configuration</h2>
-            <div class="config-grid">
-              <div class="config-item">
-                <label>Protocol Name</label>
-                <div class="value">{{ parser()!.parser_name }}</div>
-              </div>
-              
-              <div class="config-item">
-                <label>Uses TCP/IP?</label>
-                <div class="value">
-                  <span class="radio-indicator" [class.active]="!parser()!.uses_tcp_ip">No</span>
-                  <span class="radio-indicator" [class.active]="parser()!.uses_tcp_ip">Yes</span>
-                </div>
-              </div>
-
-              @if (parser()!.uses_tcp_ip) {
+            @if (!editMode()) {
+              <!-- Read-only view -->
+              <div class="config-grid">
                 <div class="config-item">
-                  <label>Uses TCP</label>
+                  <label>Protocol Name</label>
+                  <div class="value">{{ parser()!.parser_name }}</div>
+                </div>
+
+                <div class="config-item">
+                  <label>Entry Point</label>
+                  <div class="value">{{ parser()!.entry_point || 'Not set' }}</div>
+                </div>
+                
+                <div class="config-item">
+                  <label>Uses TCP/IP?</label>
                   <div class="value">
-                    <input type="checkbox" [checked]="hasPortTuples('tcp')" disabled>
-                    <span>Port: {{ getTcpPorts() }}</span>
+                    <span class="radio-indicator" [class.active]="!parser()!.uses_tcp_ip">No</span>
+                    <span class="radio-indicator" [class.active]="parser()!.uses_tcp_ip">Yes</span>
                   </div>
                 </div>
 
+                @if (parser()!.uses_tcp_ip) {
+                  <div class="config-item">
+                    <label>Uses TCP</label>
+                    <div class="value">
+                      <input type="checkbox" [checked]="hasPortTuples('tcp')" disabled>
+                      <span>Port: {{ getTcpPorts() }}</span>
+                    </div>
+                  </div>
+
+                  <div class="config-item">
+                    <label>Uses UDP</label>
+                    <div class="value">
+                      <input type="checkbox" [checked]="parser()!.uses_udp" disabled>
+                      @if (parser()!.uses_udp) {
+                        <span>Port: {{ getUdpPorts() }}</span>
+                      }
+                    </div>
+                  </div>
+                }
+
                 <div class="config-item">
-                  <label>Uses UDP</label>
+                  <label>Uses Layer 2?</label>
                   <div class="value">
-                    <input type="checkbox" [checked]="parser()!.uses_udp" disabled>
-                    @if (parser()!.uses_udp) {
-                      <span>Port: {{ getUdpPorts() }}</span>
+                    <span class="radio-indicator" [class.active]="!parser()!.uses_layer_2">No</span>
+                    <span class="radio-indicator" [class.active]="parser()!.uses_layer_2">Yes</span>
+                  </div>
+                </div>
+
+                @if (parser()!.uses_layer_2 && parser()!.ethernet_protocol_number) {
+                  <div class="config-item">
+                    <label>Ethernet Protocol Number</label>
+                    <div class="value">{{ parser()!.ethernet_protocol_number }}</div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <!-- Edit mode -->
+              <div class="edit-form">
+                <div class="form-group">
+                  <label>Entry Point <span class="required">*</span></label>
+                  <input type="text" [(ngModel)]="editData.entry_point" placeholder="e.g., parse_protocol" class="form-control">
+                </div>
+
+                <div class="form-section">
+                  <h3>Protocol Type</h3>
+                  <div class="radio-group">
+                    <label class="radio-label">
+                      <input type="radio" name="protocol_type" [checked]="editData.uses_tcp_ip" (change)="onProtocolTypeChange(true)">
+                      <span>TCP/IP</span>
+                    </label>
+                    <label class="radio-label">
+                      <input type="radio" name="protocol_type" [checked]="editData.uses_layer_2" (change)="onProtocolTypeChange(false)">
+                      <span>Layer 2</span>
+                    </label>
+                  </div>
+                </div>
+
+                @if (editData.uses_tcp_ip) {
+                  <div class="form-section">
+                    <h3>TCP/IP Configuration</h3>
+                    
+                    <div class="checkbox-group">
+                      <label class="checkbox-label">
+                        <input type="checkbox" [(ngModel)]="editData.uses_tcp">
+                        <span>Use TCP</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" [(ngModel)]="editData.uses_udp">
+                        <span>Use UDP</span>
+                      </label>
+                    </div>
+
+                    @if (editData.uses_tcp) {
+                      <div class="port-config">
+                        <label>TCP Ports</label>
+                        <div class="port-list">
+                          @for (port of getTcpPortsList(); track port; let i = $index) {
+                            <div class="port-item">
+                              <input type="number" [(ngModel)]="editData.port_tuples[i].port" class="port-input" min="1" max="65535">
+                              <button type="button" class="btn-remove-port" (click)="removePort(i)">✕</button>
+                            </div>
+                          }
+                          <button type="button" class="btn-add-port" (click)="addTcpPort()">+ Add TCP Port</button>
+                        </div>
+                      </div>
+                    }
+
+                    @if (editData.uses_udp) {
+                      <div class="port-config">
+                        <label>UDP Ports</label>
+                        <div class="port-list">
+                          @for (port of getUdpPortsList(); track port; let i = $index) {
+                            <div class="port-item">
+                              <input type="number" [(ngModel)]="editData.port_tuples[getTcpPortsList().length + i].port" class="port-input" min="1" max="65535">
+                              <button type="button" class="btn-remove-port" (click)="removePort(getTcpPortsList().length + i)">✕</button>
+                            </div>
+                          }
+                          <button type="button" class="btn-add-port" (click)="addUdpPort()">+ Add UDP Port</button>
+                        </div>
+                      </div>
                     }
                   </div>
-                </div>
-              }
+                }
 
-              <div class="config-item">
-                <label>Uses Layer 2?</label>
-                <div class="value">
-                  <span class="radio-indicator" [class.active]="!parser()!.uses_layer_2">No</span>
-                  <span class="radio-indicator" [class.active]="parser()!.uses_layer_2">Yes</span>
-                </div>
+                @if (editData.uses_layer_2) {
+                  <div class="form-section">
+                    <h3>Layer 2 Configuration</h3>
+                    <div class="form-group">
+                      <label>Ethernet Protocol Number</label>
+                      <input type="number" [(ngModel)]="editData.ethernet_protocol_number" class="form-control" min="0" max="65535" placeholder="e.g., 0x0800">
+                    </div>
+                  </div>
+                }
               </div>
-
-              @if (parser()!.uses_layer_2 && parser()!.ethernet_protocol_number) {
-                <div class="config-item">
-                  <label>Ethernet Protocol Number</label>
-                  <div class="value">{{ parser()!.ethernet_protocol_number }}</div>
-                </div>
-              }
-            </div>
+            }
           </div>
 
           <!-- Scope Section -->
@@ -240,10 +340,217 @@ import { Configuration } from '../../models/configuration.model';
       border-color: #ef5350;
     }
 
+    .btn-icon.btn-edit {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+
+    .btn-icon.btn-edit:hover {
+      background: #e88a2e;
+    }
+
+    .btn-save {
+      padding: 8px 16px;
+      border-radius: 4px;
+      border: none;
+      background: #4caf50;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-save:hover {
+      background: #45a049;
+    }
+
+    .btn-cancel {
+      padding: 8px 16px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: white;
+      color: var(--text-dark);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-cancel:hover {
+      background: #f5f5f5;
+    }
+
     .content {
       display: flex;
       flex-direction: column;
       gap: 30px;
+    }
+
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-group label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-dark);
+    }
+
+    .required {
+      color: #ef5350;
+    }
+
+    .form-control {
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+    }
+
+    .form-section {
+      padding: 16px;
+      background: #f9f9f9;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    .form-section h3 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      color: var(--text-dark);
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 16px;
+    }
+
+    .radio-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-dark);
+    }
+
+    .radio-label input[type="radio"] {
+      cursor: pointer;
+    }
+
+    .checkbox-group {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-dark);
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      cursor: pointer;
+    }
+
+    .port-config {
+      margin-top: 16px;
+    }
+
+    .port-config > label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-dark);
+      margin-bottom: 8px;
+    }
+
+    .port-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .port-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .port-input {
+      width: 150px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .port-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+
+    .btn-remove-port {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: none;
+      background: #ef5350;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .btn-remove-port:hover {
+      background: #e53935;
+    }
+
+    .btn-add-port {
+      padding: 8px 16px;
+      border-radius: 4px;
+      border: 1px dashed var(--primary-color);
+      background: white;
+      color: var(--primary-color);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-add-port:hover {
+      background: #fff7ed;
+      border-color: #e88a2e;
     }
 
     .section {
@@ -446,12 +753,100 @@ export class ParserDetailComponent implements OnInit {
 
   readonly parser = signal<Configuration | null>(null);
   readonly loading = signal(true);
+  readonly editMode = signal(false);
+  
+  editData: any = {};
 
   ngOnInit() {
     const parserName = this.route.snapshot.paramMap.get('name');
     if (parserName) {
       this.loadParser(parserName);
     }
+  }
+
+  enterEditMode() {
+    const current = this.parser();
+    if (current) {
+      this.editData = {
+        entry_point: current.entry_point || '',
+        uses_tcp_ip: current.uses_tcp_ip || false,
+        uses_layer_2: current.uses_layer_2 || false,
+        uses_tcp: this.hasPortTuples('tcp'),
+        uses_udp: current.uses_udp || false,
+        port_tuples: [...(current.port_tuples || [])],
+        ethernet_protocol_number: current.ethernet_protocol_number || null
+      };
+      this.editMode.set(true);
+    }
+  }
+
+  cancelEdit() {
+    this.editMode.set(false);
+    this.editData = {};
+  }
+
+  onProtocolTypeChange(isTcpIp: boolean) {
+    this.editData.uses_tcp_ip = isTcpIp;
+    this.editData.uses_layer_2 = !isTcpIp;
+    if (isTcpIp) {
+      this.editData.ethernet_protocol_number = null;
+    } else {
+      this.editData.uses_tcp = false;
+      this.editData.uses_udp = false;
+      this.editData.port_tuples = [];
+    }
+  }
+
+  getTcpPortsList() {
+    return this.editData.port_tuples?.filter((pt: any) => pt.protocol === 'tcp') || [];
+  }
+
+  getUdpPortsList() {
+    return this.editData.port_tuples?.filter((pt: any) => pt.protocol === 'udp') || [];
+  }
+
+  addTcpPort() {
+    if (!this.editData.port_tuples) {
+      this.editData.port_tuples = [];
+    }
+    this.editData.port_tuples.push({ protocol: 'tcp', port: 8080 });
+  }
+
+  addUdpPort() {
+    if (!this.editData.port_tuples) {
+      this.editData.port_tuples = [];
+    }
+    this.editData.port_tuples.push({ protocol: 'udp', port: 8080 });
+  }
+
+  removePort(index: number) {
+    this.editData.port_tuples.splice(index, 1);
+  }
+
+  saveChanges() {
+    const currentParser = this.parser();
+    if (!currentParser) return;
+
+    // Clean up port_tuples based on TCP/UDP selection
+    let cleanedPortTuples = this.editData.port_tuples || [];
+    if (!this.editData.uses_tcp) {
+      cleanedPortTuples = cleanedPortTuples.filter((pt: any) => pt.protocol !== 'tcp');
+    }
+    if (!this.editData.uses_udp) {
+      cleanedPortTuples = cleanedPortTuples.filter((pt: any) => pt.protocol !== 'udp');
+    }
+
+    const updates: Partial<Configuration> = {
+      entry_point: this.editData.entry_point,
+      uses_tcp_ip: this.editData.uses_tcp_ip,
+      uses_layer_2: this.editData.uses_layer_2,
+      uses_udp: this.editData.uses_udp,
+      port_tuples: cleanedPortTuples,
+      ethernet_protocol_number: this.editData.ethernet_protocol_number
+    };
+
+    this.updateParser(updates);
+    this.editMode.set(false);
   }
 
   loadParser(name: string) {
