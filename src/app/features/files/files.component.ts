@@ -176,7 +176,7 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
       color: var(--text-light);
       padding: 40px;
     }
-  `]
+  `],
 })
 export class FilesComponent implements OnInit {
   private readonly configService = inject(ConfigurationService);
@@ -233,7 +233,7 @@ export class FilesComponent implements OnInit {
         next: () => {
           this.loadConfigurations();
         },
-        error: (err) => {
+        error: (err: unknown) => {
           alert('Delete endpoint not yet implemented in backend');
           console.error(err);
         }
@@ -242,7 +242,7 @@ export class FilesComponent implements OnInit {
   }
 
   onDownload(config: Configuration) {
-    this.configService.downloadConfiguration(config.parser_name).subscribe(blob => {
+    this.configService.downloadConfiguration(config.parser_name).subscribe((blob: Blob) => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

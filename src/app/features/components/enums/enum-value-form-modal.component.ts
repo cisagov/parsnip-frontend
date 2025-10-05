@@ -22,7 +22,8 @@ import { EnumValue } from '../../../models/enum.model';
             [(ngModel)]="formData.field_value"
             required
             class="form-control"
-            placeholder="Enter field value">
+            placeholder="e.g., 1, 0x01, 255, 0xFF">
+          <small class="help-text">The actual numeric/hex value read from the protocol packet</small>
         </div>
 
         <div class="form-group">
@@ -34,7 +35,8 @@ import { EnumValue } from '../../../models/enum.model';
             [(ngModel)]="formData.field_name"
             required
             class="form-control"
-            placeholder="Enter field name">
+            placeholder="e.g., REQUEST, RESPONSE, SYN, ACK">
+          <small class="help-text">Constant name used in generated code (typically UPPERCASE)</small>
         </div>
 
         <div class="form-group">
@@ -46,7 +48,8 @@ import { EnumValue } from '../../../models/enum.model';
             [(ngModel)]="formData.log_value"
             required
             class="form-control"
-            placeholder="Enter log value">
+            placeholder="e.g., Request Message, Response, Synchronize">
+          <small class="help-text">Human-readable text displayed in logs and UI output</small>
         </div>
 
         <div class="form-group">
@@ -57,7 +60,8 @@ import { EnumValue } from '../../../models/enum.model';
             name="field_note"
             [(ngModel)]="formData.field_note"
             class="form-control"
-            placeholder="Enter field note (optional)">
+            placeholder="e.g., Sent by client to initiate connection">
+          <small class="help-text">Optional documentation explaining when/why this value is used</small>
         </div>
 
         <div class="form-actions">
@@ -101,6 +105,14 @@ import { EnumValue } from '../../../models/enum.model';
 
     .form-control::placeholder {
       color: var(--text-light);
+    }
+
+    .help-text {
+      display: block;
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--text-light);
+      font-style: italic;
     }
 
     .form-actions {

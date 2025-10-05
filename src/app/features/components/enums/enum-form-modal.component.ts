@@ -34,7 +34,8 @@ import { Enum } from '../../../models/enum.model';
             [(ngModel)]="formData.reference"
             required
             class="form-control"
-            placeholder="String">
+            placeholder="e.g., msg_type, status_code (short identifier for code generation)">
+          <small class="help-text">Short identifier used in generated code (e.g., msg_type for MessageType)</small>
         </div>
 
         <div class="form-group">
@@ -105,6 +106,14 @@ import { Enum } from '../../../models/enum.model';
 
     .form-control::placeholder {
       color: var(--text-light);
+    }
+
+    .help-text {
+      display: block;
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--text-light);
+      font-style: italic;
     }
 
     .form-actions {
