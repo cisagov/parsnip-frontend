@@ -153,22 +153,25 @@ import { BitfieldFieldFormModalComponent } from './bitfield-field-form-modal.com
 
     .table-header {
       display: grid;
-      grid-template-columns: 80px 80px 1fr 1.2fr 80px 100px 100px;
+      grid-template-columns: 70px 70px minmax(120px, 1.2fr) minmax(150px, 2fr) 80px 100px 90px;
       background-color: #f5f5f5;
-      padding: 12px;
+      padding: 12px 8px;
       font-weight: 600;
       color: var(--text-dark);
-      font-size: 13px;
+      font-size: 12px;
       border-bottom: 1px solid var(--border-color);
+      gap: 8px;
     }
 
     .table-row {
       display: grid;
-      grid-template-columns: 80px 80px 1fr 1.2fr 80px 100px 100px;
-      padding: 12px;
+      grid-template-columns: 70px 70px minmax(120px, 1.2fr) minmax(150px, 2fr) 80px 100px 90px;
+      padding: 12px 8px;
       border-bottom: 1px solid var(--border-color);
-      font-size: 14px;
+      font-size: 13px;
       color: var(--text-dark);
+      gap: 8px;
+      align-items: center;
     }
 
     .table-row:last-child {
@@ -182,15 +185,16 @@ import { BitfieldFieldFormModalComponent } from './bitfield-field-form-modal.com
     .col {
       display: flex;
       align-items: center;
-      padding: 0 8px;
       word-break: break-word;
+      overflow-wrap: break-word;
+      line-height: 1.4;
     }
 
     .col-actions {
       display: flex;
       gap: 4px;
       justify-content: flex-end;
-      padding: 0 8px;
+      align-items: center;
     }
 
     .btn-icon {

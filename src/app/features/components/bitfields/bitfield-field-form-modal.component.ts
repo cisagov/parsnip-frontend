@@ -24,7 +24,8 @@ import { BitfieldField } from '../../../models/bitfield.model';
               required
               min="0"
               class="form-control"
-              placeholder="Integer">
+              placeholder="e.g., 0, 4, 7">
+            <small class="help-text">First bit position (0-indexed, bit 0 is rightmost/LSB)</small>
           </div>
 
           <div class="form-group">
@@ -37,7 +38,8 @@ import { BitfieldField } from '../../../models/bitfield.model';
               required
               min="0"
               class="form-control"
-              placeholder="Integer">
+              placeholder="e.g., 3, 6, 15">
+            <small class="help-text">Last bit position (inclusive)</small>
           </div>
         </div>
 
@@ -50,7 +52,8 @@ import { BitfieldField } from '../../../models/bitfield.model';
             [(ngModel)]="formData.field_name"
             required
             class="form-control"
-            placeholder="Enter field name">
+            placeholder="e.g., enabled, priority, mode">
+          <small class="help-text">Name of this bit field within the bitfield structure</small>
         </div>
 
         <div class="form-group">
@@ -61,7 +64,8 @@ import { BitfieldField } from '../../../models/bitfield.model';
             name="field_description"
             [(ngModel)]="formData.field_description"
             class="form-control"
-            placeholder="Enter field description">
+            placeholder="e.g., Enable/disable flag for this feature">
+          <small class="help-text">Short description of what this field represents</small>
         </div>
 
         <div class="form-group">
@@ -72,7 +76,8 @@ import { BitfieldField } from '../../../models/bitfield.model';
             name="field_note"
             [(ngModel)]="formData.field_note"
             class="form-control"
-            placeholder="Enter field note">
+            placeholder="e.g., Set to 1 to enable, 0 to disable">
+          <small class="help-text">Additional notes or usage instructions</small>
         </div>
 
         <div class="form-group">
@@ -102,7 +107,8 @@ import { BitfieldField } from '../../../models/bitfield.model';
               [(ngModel)]="formData.reference_type"
               [required]="formData.field_type === 'enum'"
               class="form-control"
-              placeholder="Enter enum reference">
+              placeholder="e.g., MessageType, StatusCode">
+            <small class="help-text">Name of the enum this field references</small>
           </div>
         }
 
@@ -153,6 +159,14 @@ import { BitfieldField } from '../../../models/bitfield.model';
 
     .form-control::placeholder {
       color: var(--text-light);
+    }
+
+    .help-text {
+      display: block;
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--text-light);
+      font-style: italic;
     }
 
     .form-actions {

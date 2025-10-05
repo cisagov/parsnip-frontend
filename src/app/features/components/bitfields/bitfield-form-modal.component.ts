@@ -34,7 +34,8 @@ import { Bitfield } from '../../../models/bitfield.model';
             [(ngModel)]="formData.bitfield_reference"
             required
             class="form-control"
-            placeholder="String">
+            placeholder="e.g., flags, status_bits, ctrl_bits">
+          <small class="help-text">Short identifier for code generation (e.g., flags for ProtocolFlags)</small>
         </div>
 
         <div class="form-group">
@@ -45,7 +46,8 @@ import { Bitfield } from '../../../models/bitfield.model';
             name="bitfield_note"
             [(ngModel)]="formData.bitfield_note"
             class="form-control"
-            placeholder="String">
+            placeholder="e.g., Control and status flags for the protocol header">
+          <small class="help-text">Optional description of this bitfield's purpose</small>
         </div>
 
         <div class="form-group">
@@ -76,6 +78,7 @@ import { Bitfield } from '../../../models/bitfield.model';
             <option value="big">Big Endian</option>
             <option value="little">Little Endian</option>
           </select>
+          <small class="help-text">Byte order for multi-byte bitfields (Big = most significant byte first, Little = least significant byte first)</small>
         </div>
 
         <div class="form-actions">
@@ -119,6 +122,14 @@ import { Bitfield } from '../../../models/bitfield.model';
 
     .form-control::placeholder {
       color: var(--text-light);
+    }
+
+    .help-text {
+      display: block;
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--text-light);
+      font-style: italic;
     }
 
     .form-actions {
