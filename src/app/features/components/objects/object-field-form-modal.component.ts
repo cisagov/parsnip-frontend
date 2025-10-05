@@ -265,57 +265,230 @@ import { ParserContextService } from '../../../services/parser-context.service';
         </div>
 
         <!-- Advanced Section (Collapsible) -->
-        <details class="advanced-section">
-          <summary>⚙️ Advanced Options (Optional)</summary>
+        <details class="advanced-section" [open]="showAdvanced()">
+          <summary (click)="toggleAdvanced($event)">⚙️ Advanced Options (Optional)</summary>
           <div class="details-content">
           
           <div class="form-section">
-            <div class="form-group">
-              <label for="inputs">Inputs (JSON)</label>
-              <textarea 
-                id="inputs" 
-                name="inputs" 
-                [(ngModel)]="formData.inputs_str" 
-                class="form-control monospace"
-                placeholder='["input1", "input2"]'
-                rows="2"></textarea>
-              <small class="help-text">Array of input parameters (JSON format)</small>
+            <!-- Field Dependencies / Inputs -->
+            <div class="subsection">
+              <h4>Field Dependencies</h4>
+              <div class="input-list">
+                @for (input of inputsList(); track $index) {
+                  <div class="input-item">
+                    <input 
+                      type="text" 
+                      [(ngModel)]="inputsList()[$index]" 
+                      name="input_{{$index}}"
+                      class="form-control"
+                      placeholder="Input parameter name">
+                    <button type="button" class="btn-icon danger" (click)="removeInput($index)" title="Remove">
+                      <span>🗑</span>
+                    </button>
+                  </div>
+                }
+                <button type="button" class="btn btn-sm btn-secondary" (click)="addInput()">
+                  + Add Input
+                </button>
+              </div>
+              <small class="help-text">Fields this field depends on or requires as input</small>
             </div>
 
-            <div class="form-group">
-              <label for="additional_inputs">Additional Inputs (JSON)</label>
-              <textarea 
-                id="additional_inputs" 
-                name="additional_inputs" 
-                [(ngModel)]="formData.additional_inputs_str" 
-                class="form-control monospace"
-                placeholder='["param1", "param2"]'
-                rows="2"></textarea>
-              <small class="help-text">Additional input parameters (JSON format)</small>
+            <div class="subsection">
+              <h4>Additional Inputs</h4>
+              <div class="input-list">
+                @for (input of additionalInputsList(); track $index) {
+                  <div class="input-item">
+                    <input 
+                      type="text" 
+                      [(ngModel)]="additionalInputsList()[$index]" 
+                      name="additional_input_{{$index}}"
+                      class="form-control"
+                      placeholder="Additional parameter">
+                    <button type="button" class="btn-icon danger" (click)="removeAdditionalInput($index)" title="Remove">
+                      <span>🗑</span>
+                    </button>
+                  </div>
+                }
+                <button type="button" class="btn btn-sm btn-secondary" (click)="addAdditionalInput()">
+                  + Add Additional Input
+                </button>
+              </div>
+              <small class="help-text">Extra parameters for complex field processing</small>
             </div>
 
-            <div class="form-group">
-              <label for="conditional_fields">Conditional Fields (JSON)</label>
-              <textarea 
-                id="conditional_fields" 
-                name="conditional_fields" 
-                [(ngModel)]="formData.conditional_fields_str" 
-                class="form-control monospace"
-                placeholder='[{"indicator": "value", "operator": "==", "value": 1}]'
-                rows="3"></textarea>
-              <small class="help-text">Conditional field logic (JSON format)</small>
+            <!-- Until Condition -->
+            <div class="subsection">
+              <h4>Until Condition</h4>
+              <div class="checkbox-group">
+                <input 
+                  type="checkbox" 
+                  id="has_until" 
+                  [(ngModel)]="hasUntilCondition" 
+                  name="has_until"
+                  (change)="onUntilConditionToggle()">
+                <label for="has_until">Stop parsing when condition is met</label>
+              </div>
+
+              @if (hasUntilCondition) {
+                <div class="until-condition-form">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="until_type">Condition Type *</label>
+                      <select 
+                        id="until_type" 
+                        name="until_type" 
+                        [(ngModel)]="untilConditionData.type" 
+                        class="form-control">
+                        <option value="">-- Select Type --</option>
+                        <option value="byte_count">Byte Count</option>
+                        <option value="field_value">Field Value</option>
+                        <option value="delimiter">Delimiter</option>
+                        <option value="end_of_data">End of Data</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="until_indicator">Indicator</label>
+                      <input 
+                        type="text" 
+                        id="until_indicator" 
+                        name="until_indicator" 
+                        [(ngModel)]="untilConditionData.indicator" 
+                        class="form-control"
+                        placeholder="e.g., length, count">
+                    </div>
+                  </div>
+
+                  @if (untilConditionData.type === 'field_value') {
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="until_operator">Operator *</label>
+                        <select 
+                          id="until_operator" 
+                          name="until_operator" 
+                          [(ngModel)]="untilConditionData.operator" 
+                          class="form-control">
+                          <option value="">-- Select Operator --</option>
+                          <option value="==">Equals (==)</option>
+                          <option value="!=">Not Equals (!=)</option>
+                          <option value=">">Greater Than (>)</option>
+                          <option value="<">Less Than (<)</option>
+                          <option value=">=">Greater or Equal (>=)</option>
+                          <option value="<=">Less or Equal (<=)</option>
+                        </select>
+                      </div>
+
+                      <div class="form-group">
+                        <label for="until_value">Value *</label>
+                        <input 
+                          type="text" 
+                          id="until_value" 
+                          name="until_value" 
+                          [(ngModel)]="untilConditionData.value" 
+                          class="form-control"
+                          placeholder="Comparison value">
+                      </div>
+                    </div>
+                  }
+
+                  @if (untilConditionData.type === 'byte_count') {
+                    <div class="form-group">
+                      <label for="until_minus">Subtract From Count</label>
+                      <input 
+                        type="text" 
+                        id="until_minus" 
+                        name="until_minus" 
+                        [(ngModel)]="untilConditionData.minus" 
+                        class="form-control"
+                        placeholder="e.g., header, offset">
+                      <small class="help-text">Field name to subtract from byte count</small>
+                    </div>
+                  }
+                </div>
+              }
             </div>
 
-            <div class="form-group">
-              <label for="until_condition">Until Condition (JSON)</label>
-              <textarea 
-                id="until_condition" 
-                name="until_condition" 
-                [(ngModel)]="formData.until_condition_str" 
-                class="form-control monospace"
-                placeholder='{"type": "byte_count", "indicator": "length", "minus": "header"}'
-                rows="3"></textarea>
-              <small class="help-text">Loop termination condition (JSON format)</small>
+            <!-- Conditional Fields -->
+            <div class="subsection">
+              <h4>Conditional Fields</h4>
+              <div class="checkbox-group">
+                <input 
+                  type="checkbox" 
+                  id="has_conditional" 
+                  [(ngModel)]="hasConditionalFields" 
+                  name="has_conditional"
+                  (change)="onConditionalFieldsToggle()">
+                <label for="has_conditional">This field is conditional</label>
+              </div>
+
+              @if (hasConditionalFields) {
+                <div class="conditional-form">
+                  <div class="form-group">
+                    <label>Logic Type</label>
+                    <div class="radio-group-inline">
+                      <div class="radio-option">
+                        <input 
+                          type="radio" 
+                          id="logic_and" 
+                          name="conditional_logic" 
+                          value="AND" 
+                          [(ngModel)]="conditionalLogic">
+                        <label for="logic_and">AND (All conditions must be true)</label>
+                      </div>
+                      <div class="radio-option">
+                        <input 
+                          type="radio" 
+                          id="logic_or" 
+                          name="conditional_logic" 
+                          value="OR" 
+                          [(ngModel)]="conditionalLogic">
+                        <label for="logic_or">OR (Any condition can be true)</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="conditions-list">
+                    <label>Conditions</label>
+                    @for (condition of conditionalFieldsList(); track $index) {
+                      <div class="condition-item">
+                        <div class="condition-row">
+                          <input 
+                            type="text" 
+                            [(ngModel)]="conditionalFieldsList()[$index].indicator" 
+                            name="cond_indicator_{{$index}}"
+                            class="form-control"
+                            placeholder="Field name">
+                          <select 
+                            [(ngModel)]="conditionalFieldsList()[$index].operator" 
+                            name="cond_operator_{{$index}}"
+                            class="form-control">
+                            <option value="">-- Operator --</option>
+                            <option value="==">==</option>
+                            <option value="!=">!=</option>
+                            <option value=">">></option>
+                            <option value="<"><</option>
+                            <option value=">=">>=</option>
+                            <option value="<="><=</option>
+                          </select>
+                          <input 
+                            type="text" 
+                            [(ngModel)]="conditionalFieldsList()[$index].value" 
+                            name="cond_value_{{$index}}"
+                            class="form-control"
+                            placeholder="Value">
+                          <button type="button" class="btn-icon danger" (click)="removeCondition($index)" title="Remove">
+                            <span>🗑</span>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                    <button type="button" class="btn btn-sm btn-secondary" (click)="addCondition()">
+                      + Add Condition
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
           </div>
           </div>
@@ -538,6 +711,150 @@ import { ParserContextService } from '../../../services/parser-context.service';
     .btn-secondary:hover {
       background-color: #e0e0e0;
     }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+    }
+
+    .btn-icon:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-icon.danger:hover {
+      background-color: rgba(244, 67, 54, 0.1);
+      color: var(--error-color);
+    }
+
+    /* Advanced features styling */
+    .subsection {
+      margin-bottom: 24px;
+      padding: 16px;
+      background-color: white;
+      border-radius: 6px;
+      border: 1px solid #e8e8e8;
+    }
+
+    .subsection h4 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .input-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-item {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input-item .form-control {
+      flex: 1;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .checkbox-group label {
+      margin: 0;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--text-dark);
+    }
+
+    .until-condition-form {
+      margin-top: 16px;
+      padding: 16px;
+      background-color: #f9f9f9;
+      border-radius: 6px;
+      border: 1px solid #e0e0e0;
+    }
+
+    .conditional-form {
+      margin-top: 16px;
+      padding: 16px;
+      background-color: #f9f9f9;
+      border-radius: 6px;
+      border: 1px solid #e0e0e0;
+    }
+
+    .radio-group-inline {
+      display: flex;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .radio-option input[type="radio"] {
+      width: auto;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .radio-option label {
+      margin: 0;
+      cursor: pointer;
+      font-weight: normal;
+      font-size: 14px;
+    }
+
+    .conditions-list {
+      margin-top: 16px;
+    }
+
+    .conditions-list > label {
+      display: block;
+      margin-bottom: 12px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .condition-item {
+      margin-bottom: 8px;
+    }
+
+    .condition-row {
+      display: grid;
+      grid-template-columns: 1fr 120px 1fr 40px;
+      gap: 8px;
+      align-items: center;
+    }
   `]
 })
 export class ObjectFieldFormModalComponent implements OnInit, OnChanges {
@@ -574,6 +891,24 @@ export class ObjectFieldFormModalComponent implements OnInit, OnChanges {
     conditional_fields_str: '',
     until_condition_str: ''
   };
+
+  // Advanced features signals
+  readonly showAdvanced = signal(false);
+  readonly inputsList = signal<string[]>([]);
+  readonly additionalInputsList = signal<string[]>([]);
+  readonly conditionalFieldsList = signal<any[]>([]);
+  
+  hasUntilCondition = false;
+  untilConditionData: any = {
+    type: '',
+    indicator: '',
+    operator: '',
+    value: '',
+    minus: ''
+  };
+
+  hasConditionalFields = false;
+  conditionalLogic = 'AND';
 
   ngOnInit() {
     this.loadAvailableReferences();
@@ -640,7 +975,51 @@ export class ObjectFieldFormModalComponent implements OnInit, OnChanges {
         conditional_fields_str: field.conditional_fields ? JSON.stringify(field.conditional_fields) : '',
         until_condition_str: field.until_condition ? JSON.stringify(field.until_condition) : ''
       };
+
+      // Load advanced features from existing field
+      if (field.inputs && Array.isArray(field.inputs)) {
+        this.inputsList.set(field.inputs);
+      } else {
+        this.inputsList.set([]);
+      }
+
+      if (field.additional_inputs && Array.isArray(field.additional_inputs)) {
+        this.additionalInputsList.set(field.additional_inputs);
+      } else {
+        this.additionalInputsList.set([]);
+      }
+
+      if (field.conditional_fields) {
+        this.hasConditionalFields = true;
+        if (typeof field.conditional_fields === 'object') {
+          this.conditionalLogic = field.conditional_fields.logic || 'AND';
+          this.conditionalFieldsList.set(field.conditional_fields.conditions || []);
+        } else {
+          this.conditionalFieldsList.set([]);
+        }
+        this.showAdvanced.set(true);
+      } else {
+        this.hasConditionalFields = false;
+        this.conditionalFieldsList.set([]);
+        this.conditionalLogic = 'AND';
+      }
+
+      if (field.until_condition) {
+        this.hasUntilCondition = true;
+        this.untilConditionData = { ...field.until_condition };
+        this.showAdvanced.set(true);
+      } else {
+        this.hasUntilCondition = false;
+        this.untilConditionData = {
+          type: '',
+          indicator: '',
+          operator: '',
+          value: '',
+          minus: ''
+        };
+      }
     } else {
+      // Creating new field
       this.formData = {
         name: '',
         offset: 0,
@@ -656,6 +1035,22 @@ export class ObjectFieldFormModalComponent implements OnInit, OnChanges {
         conditional_fields_str: '',
         until_condition_str: ''
       };
+
+      // Reset advanced features
+      this.inputsList.set([]);
+      this.additionalInputsList.set([]);
+      this.conditionalFieldsList.set([]);
+      this.hasUntilCondition = false;
+      this.hasConditionalFields = false;
+      this.conditionalLogic = 'AND';
+      this.untilConditionData = {
+        type: '',
+        indicator: '',
+        operator: '',
+        value: '',
+        minus: ''
+      };
+      this.showAdvanced.set(false);
     }
   }
 
@@ -728,6 +1123,79 @@ export class ObjectFieldFormModalComponent implements OnInit, OnChanges {
     }
   }
 
+  // Advanced features methods
+  toggleAdvanced(event: Event) {
+    event.preventDefault();
+    this.showAdvanced.set(!this.showAdvanced());
+  }
+
+  // Input management
+  addInput() {
+    const currentInputs = [...this.inputsList()];
+    currentInputs.push('');
+    this.inputsList.set(currentInputs);
+  }
+
+  removeInput(index: number) {
+    const currentInputs = [...this.inputsList()];
+    currentInputs.splice(index, 1);
+    this.inputsList.set(currentInputs);
+  }
+
+  addAdditionalInput() {
+    const currentInputs = [...this.additionalInputsList()];
+    currentInputs.push('');
+    this.additionalInputsList.set(currentInputs);
+  }
+
+  removeAdditionalInput(index: number) {
+    const currentInputs = [...this.additionalInputsList()];
+    currentInputs.splice(index, 1);
+    this.additionalInputsList.set(currentInputs);
+  }
+
+  // Until condition management
+  onUntilConditionToggle() {
+    if (!this.hasUntilCondition) {
+      // Clear the data when disabled
+      this.untilConditionData = {
+        type: '',
+        indicator: '',
+        operator: '',
+        value: '',
+        minus: ''
+      };
+    }
+  }
+
+  // Conditional fields management
+  onConditionalFieldsToggle() {
+    if (!this.hasConditionalFields) {
+      // Clear the data when disabled
+      this.conditionalFieldsList.set([]);
+      this.conditionalLogic = 'AND';
+    } else if (this.conditionalFieldsList().length === 0) {
+      // Add first condition
+      this.addCondition();
+    }
+  }
+
+  addCondition() {
+    const currentConditions = [...this.conditionalFieldsList()];
+    currentConditions.push({
+      indicator: '',
+      operator: '',
+      value: ''
+    });
+    this.conditionalFieldsList.set(currentConditions);
+  }
+
+  removeCondition(index: number) {
+    const currentConditions = [...this.conditionalFieldsList()];
+    currentConditions.splice(index, 1);
+    this.conditionalFieldsList.set(currentConditions);
+  }
+
   onSubmit() {
     // Build the field data object
     const data: Partial<ObjectField> = {
@@ -763,25 +1231,26 @@ export class ObjectFieldFormModalComponent implements OnInit, OnChanges {
       data.reference_scope = this.formData.reference_scope;
     }
 
-    // Parse and add JSON fields
-    const inputs = this.parseJSON(this.formData.inputs_str);
-    if (inputs) {
-      data.inputs = inputs;
+    // Add advanced features from structured data
+    const filteredInputs = this.inputsList().filter(input => input.trim() !== '');
+    if (filteredInputs.length > 0) {
+      data.inputs = filteredInputs;
     }
 
-    const additionalInputs = this.parseJSON(this.formData.additional_inputs_str);
-    if (additionalInputs) {
-      data.additional_inputs = additionalInputs;
+    const filteredAdditionalInputs = this.additionalInputsList().filter(input => input.trim() !== '');
+    if (filteredAdditionalInputs.length > 0) {
+      data.additional_inputs = filteredAdditionalInputs;
     }
 
-    const conditionalFields = this.parseJSON(this.formData.conditional_fields_str);
-    if (conditionalFields) {
-      data.conditional_fields = conditionalFields;
+    if (this.hasConditionalFields && this.conditionalFieldsList().length > 0) {
+      data.conditional_fields = {
+        logic: this.conditionalLogic,
+        conditions: this.conditionalFieldsList()
+      };
     }
 
-    const untilCondition = this.parseJSON(this.formData.until_condition_str);
-    if (untilCondition) {
-      data.until_condition = untilCondition;
+    if (this.hasUntilCondition && this.untilConditionData.type) {
+      data.until_condition = { ...this.untilConditionData };
     }
 
     // Include ID if editing

@@ -15,7 +15,7 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
         <div class="header-actions">
           <span class="parser-count">Parser count: {{ configurations().length }}</span>
           <button class="btn btn-add" (click)="onAddConfiguration()">
-            <span>⊕</span> Add an New Item
+            <span>⊕</span> Add A New Item
           </button>
         </div>
       </div>
@@ -26,7 +26,7 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
 
       @if (!loading() && configurations().length === 0) {
         <div class="card">
-          <p class="empty-state">No configurations yet. Click "Add an New Item" to create one.</p>
+          <p class="empty-state">No configurations yet. Click "Add A New Item" to create one.</p>
         </div>
       }
 

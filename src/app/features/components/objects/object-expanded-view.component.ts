@@ -659,8 +659,62 @@ export class ObjectExpandedViewComponent implements OnInit {
     this.loadingSwitches.set(true);
     this.switchService.getSwitchesForObject(obj.id).subscribe({
       next: (switches) => {
-        this.switches.set(switches);
-        this.loadingSwitches.set(false);
+        // For each switch, fetch its dependencies and options
+        if (switches.length === 0) {
+          this.switches.set(switches);
+          this.loadingSwitches.set(false);
+          return;
+        }
+
+        let switchesLoaded = 0;
+        const switchesWithDetails = switches.map(sw => ({ ...sw }));
+
+        switchesWithDetails.forEach((sw, index) => {
+          if (!sw.id) {
+            switchesLoaded++;
+            if (switchesLoaded === switchesWithDetails.length) {
+              this.switches.set(switchesWithDetails);
+              this.loadingSwitches.set(false);
+            }
+            return;
+          }
+
+          // Load dependencies
+          this.switchService.getSwitchDependencies(sw.id).subscribe({
+            next: (deps) => {
+              switchesWithDetails[index].dependencies = deps;
+              
+              // Load options
+              this.switchService.getSwitchOptions(sw.id!).subscribe({
+                next: (opts) => {
+                  switchesWithDetails[index].options = opts;
+                  switchesLoaded++;
+                  
+                  if (switchesLoaded === switchesWithDetails.length) {
+                    this.switches.set(switchesWithDetails);
+                    this.loadingSwitches.set(false);
+                  }
+                },
+                error: (err) => {
+                  console.error('Error loading switch options:', err);
+                  switchesLoaded++;
+                  if (switchesLoaded === switchesWithDetails.length) {
+                    this.switches.set(switchesWithDetails);
+                    this.loadingSwitches.set(false);
+                  }
+                }
+              });
+            },
+            error: (err) => {
+              console.error('Error loading switch dependencies:', err);
+              switchesLoaded++;
+              if (switchesLoaded === switchesWithDetails.length) {
+                this.switches.set(switchesWithDetails);
+                this.loadingSwitches.set(false);
+              }
+            }
+          });
+        });
       },
       error: (err) => {
         console.error('Error loading switches:', err);
