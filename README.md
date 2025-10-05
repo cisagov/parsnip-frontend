@@ -1,12 +1,24 @@
-# Parsnip
+# Parsnip Frontend
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.4.
 
-## Development server
+## 🐳 Recommended: Docker Development
 
-To start a local development server, run:
+The easiest way to run the frontend with backend and database:
 
 ```bash
+# From project root
+docker-compose -f docker-compose.dev.yml up --build
+```
+
+Then open http://localhost:4200
+
+## Alternative: Local Development Server
+
+To start a local development server (requires backend running separately), run:
+
+```bash
+npm install
 ng serve
 ```
 

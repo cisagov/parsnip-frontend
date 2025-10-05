@@ -1,6 +1,8 @@
 # Start the Parsnip Frontend Application
 
-## Prerequisites Check
+⚠️ **RECOMMENDED**: Use Docker instead! See `../DOCKER_SETUP_COMPLETE.md` for easier setup.
+
+## Prerequisites Check (Manual Method)
 
 Before starting, ensure:
 1. ✅ Backend is running on http://localhost:5000

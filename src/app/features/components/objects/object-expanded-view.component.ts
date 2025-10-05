@@ -2,10 +2,11 @@ import { Component, input, output, effect, signal, OnInit, inject } from '@angul
 import { CommonModule } from '@angular/common';
 import { ObjectEntity, ObjectField } from '../../../models/object.model';
 import { ObjectService } from '../../../services/object.service';
+import { ObjectFieldFormModalComponent } from './object-field-form-modal.component';
 
 @Component({
   selector: 'app-object-expanded-view',
-  imports: [CommonModule],
+  imports: [CommonModule, ObjectFieldFormModalComponent],
   template: `
     @if (isOpen() && object()) {
       <div class="expanded-overlay">
@@ -56,6 +57,13 @@ import { ObjectService } from '../../../services/object.service';
                   + Add Field
                 </button>
               </div>
+
+              <app-object-field-form-modal
+                [isOpen]="showFieldModal()"
+                [fieldToEdit]="editingField()"
+                [currentObjectName]="object()?.name || ''"
+                (save)="onSaveField($event)"
+                (cancel)="onCancelFieldForm()" />
 
               @if (loadingFields()) {
                 <div class="spinner"></div>
@@ -349,6 +357,8 @@ export class ObjectExpandedViewComponent implements OnInit {
 
   readonly fields = signal<ObjectField[]>([]);
   readonly loadingFields = signal(false);
+  readonly showFieldModal = signal(false);
+  readonly editingField = signal<ObjectField | null>(null);
 
   constructor() {
     effect(() => {
@@ -381,19 +391,99 @@ export class ObjectExpandedViewComponent implements OnInit {
   }
 
   onAddField() {
-    console.log('Add field to object');
-    // TODO: Implement field addition
+    this.editingField.set(null);
+    this.showFieldModal.set(true);
   }
 
   onEditField(field: ObjectField) {
-    console.log('Edit field:', field);
-    // TODO: Implement field editing
+    this.editingField.set(field);
+    this.showFieldModal.set(true);
   }
 
   onDeleteField(field: ObjectField) {
-    if (confirm(`Are you sure you want to delete field "${field.name}"?`)) {
-      console.log('Delete field:', field);
-      // TODO: Implement field deletion
+    if (!confirm(`Are you sure you want to delete field "${field.name}"?`)) {
+      return;
+    }
+
+    if (!field.id) {
+      alert('Cannot delete field: missing ID');
+      return;
+    }
+
+    this.objectService.deleteObjectField(field.id).subscribe({
+      next: () => {
+        console.log('Field deleted successfully');
+        this.reloadObject();
+      },
+      error: (err) => {
+        console.error('Error deleting field:', err);
+        alert('Failed to delete field. Please try again.');
+      }
+    });
+  }
+
+  onSaveField(fieldData: Partial<ObjectField>) {
+    const currentObj = this.object();
+    if (!currentObj || !currentObj.id) {
+      alert('Cannot save field: missing object ID');
+      return;
+    }
+
+    if (this.editingField()) {
+      // Update existing field
+      const fieldId = this.editingField()!.id;
+      if (!fieldId) {
+        alert('Cannot update field: missing field ID');
+        return;
+      }
+
+      this.objectService.updateObjectField(fieldId, fieldData).subscribe({
+        next: () => {
+          console.log('Field updated successfully');
+          this.showFieldModal.set(false);
+          this.editingField.set(null);
+          this.reloadObject();
+        },
+        error: (err) => {
+          console.error('Error updating field:', err);
+          alert('Failed to update field. Please try again.');
+        }
+      });
+    } else {
+      // Create new field
+      this.objectService.createObjectField(currentObj.id, fieldData).subscribe({
+        next: () => {
+          console.log('Field created successfully');
+          this.showFieldModal.set(false);
+          this.reloadObject();
+        },
+        error: (err) => {
+          console.error('Error creating field:', err);
+          alert('Failed to create field. Please try again.');
+        }
+      });
+    }
+  }
+
+  onCancelFieldForm() {
+    this.showFieldModal.set(false);
+    this.editingField.set(null);
+  }
+
+  private reloadObject() {
+    const objName = this.object()?.name;
+    if (objName) {
+      this.objectService.getObject(objName).subscribe({
+        next: (obj) => {
+          // Update fields signal
+          if (obj.fields) {
+            this.fields.set(obj.fields);
+          }
+        },
+        error: (err) => {
+          console.error('Error reloading object:', err);
+        }
+      });
     }
   }
 }

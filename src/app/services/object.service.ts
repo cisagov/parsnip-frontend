@@ -80,8 +80,16 @@ export class ObjectService {
   }
 
   // Object Fields
-  createObjectField(objectId: number, data: ObjectField): Observable<any> {
+  createObjectField(objectId: number, data: Partial<ObjectField>): Observable<any> {
     return this.api.post(`/objects/${objectId}/fields`, data);
+  }
+
+  updateObjectField(fieldId: number, data: Partial<ObjectField>): Observable<any> {
+    return this.api.put(`/object-fields/${fieldId}`, data);
+  }
+
+  deleteObjectField(fieldId: number): Observable<any> {
+    return this.api.delete(`/object-fields/${fieldId}`);
   }
 
   // Object Dependencies
