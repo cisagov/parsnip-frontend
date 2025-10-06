@@ -5,31 +5,53 @@ import { ParserContextService } from '../../../services/parser-context.service';
 import { ObjectEntity } from '../../../models/object.model';
 import { ObjectFormModalComponent } from './object-form-modal.component';
 import { ObjectExpandedViewComponent } from './object-expanded-view.component';
+import { ObjectsGraphViewComponent } from './objects-graph-view.component';
 
 @Component({
   selector: 'app-objects-list',
-  imports: [CommonModule, ObjectFormModalComponent, ObjectExpandedViewComponent],
+  imports: [CommonModule, ObjectFormModalComponent, ObjectExpandedViewComponent, ObjectsGraphViewComponent],
   template: `
     <div class="objects-container">
       <div class="list-header">
         <h2>Objects ({{ objectNames().length }})</h2>
         <div class="actions">
+          <div class="view-toggle">
+            <button 
+              class="btn-toggle" 
+              [class.active]="viewMode() === 'list'"
+              (click)="viewMode.set('list')"
+              title="List View">
+              📋 List
+            </button>
+            <button 
+              class="btn-toggle" 
+              [class.active]="viewMode() === 'graph'"
+              (click)="viewMode.set('graph')"
+              title="Graph View">
+              🔗 Connections
+            </button>
+          </div>
           <button class="btn btn-secondary" (click)="onDownload()">Download All</button>
           <button class="btn btn-primary" (click)="onAdd()">+ Add Object</button>
         </div>
       </div>
 
-      @if (loading()) {
-        <div class="spinner"></div>
-      }
+      @if (viewMode() === 'graph') {
+        <!-- Graph View -->
+        <app-objects-graph-view />
+      } @else {
+        <!-- List View -->
+        @if (loading()) {
+          <div class="spinner"></div>
+        }
 
-      @if (!loading() && objectNames().length === 0) {
-        <div class="card">
-          <p class="empty-state">No objects yet. Click "Add Object" to create one.</p>
-        </div>
-      }
+        @if (!loading() && objectNames().length === 0) {
+          <div class="card">
+            <p class="empty-state">No objects yet. Click "Add Object" to create one.</p>
+          </div>
+        }
 
-      @for (objectName of objectNames(); track objectName) {
+        @for (objectName of objectNames(); track objectName) {
         <div class="card object-item">
           <div class="object-header">
             <div class="object-info">
@@ -60,6 +82,7 @@ import { ObjectExpandedViewComponent } from './object-expanded-view.component';
           </div>
         </div>
       }
+      }
     </div>
 
     <app-object-form-modal
@@ -89,7 +112,41 @@ import { ObjectExpandedViewComponent } from './object-expanded-view.component';
 
     .actions {
       display: flex;
-      gap: 8px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .view-toggle {
+      display: flex;
+      gap: 0;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .btn-toggle {
+      padding: 8px 16px;
+      border: none;
+      background: white;
+      color: var(--text-dark);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-right: 1px solid #ddd;
+    }
+
+    .btn-toggle:last-child {
+      border-right: none;
+    }
+
+    .btn-toggle:hover {
+      background: #f5f5f5;
+    }
+
+    .btn-toggle.active {
+      background: var(--primary-color);
+      color: white;
     }
 
     .object-item {
@@ -214,6 +271,7 @@ export class ObjectsListComponent implements OnInit {
   readonly editingObject = signal<ObjectEntity | null>(null);
   readonly expandedObject = signal<ObjectEntity | null>(null);
   readonly expandedObjectName = signal<string | null>(null);
+  readonly viewMode = signal<'list' | 'graph'>('list');
 
   ngOnInit() {
     this.loadObjects();
