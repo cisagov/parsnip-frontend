@@ -167,6 +167,29 @@ import { Configuration } from '../../models/configuration.model';
           </div>
         }
 
+        <!-- Scope Management -->
+        <div class="form-group">
+          <label>Scopes</label>
+          <small class="help-text">Define scopes to organize objects. Each object can be assigned to one scope.</small>
+          <div class="scope-list">
+            @for (scope of getScopes(); track $index; let i = $index) {
+              <div class="scope-input-group">
+                <input 
+                  type="text" 
+                  [(ngModel)]="formData.scopes[i]"
+                  [name]="'scope_' + i"
+                  class="form-control"
+                  placeholder="e.g., general, protocol, application"
+                  required>
+                @if (formData.scopes.length > 1) {
+                  <button type="button" class="btn-remove-mini" (click)="removeScope(i)">✕</button>
+                }
+              </div>
+            }
+            <button type="button" class="btn-add-mini" (click)="addScope()">+ Add Scope</button>
+          </div>
+        </div>
+
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" (click)="onCancel()">
             <span>✕</span> No
@@ -326,6 +349,23 @@ import { Configuration } from '../../models/configuration.model';
       color: #d32f2f;
     }
 
+    .scope-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .scope-input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scope-input-group .form-control {
+      flex: 1;
+    }
+
     .form-actions {
       display: flex;
       gap: 12px;
@@ -389,7 +429,8 @@ export class ParserFormModalComponent implements OnInit {
     uses_layer_2: false,
     tcp_ports: [8080],
     udp_ports: [8080],
-    ethernet_protocol_number: null
+    ethernet_protocol_number: null,
+    scopes: ['general']
   };
 
   ngOnInit() {
@@ -415,7 +456,8 @@ export class ParserFormModalComponent implements OnInit {
         uses_layer_2: parser.uses_layer_2 ?? false,
         tcp_ports: tcpPorts.length > 0 ? tcpPorts : [8080],
         udp_ports: udpPorts.length > 0 ? udpPorts : [8080],
-        ethernet_protocol_number: parser.ethernet_protocol_number || null
+        ethernet_protocol_number: parser.ethernet_protocol_number || null,
+        scopes: parser.scope && parser.scope.length > 0 ? parser.scope : ['general']
       };
     } else {
       this.formData = {
@@ -426,7 +468,8 @@ export class ParserFormModalComponent implements OnInit {
         uses_layer_2: false,
         tcp_ports: [8080],
         udp_ports: [8080],
-        ethernet_protocol_number: null
+        ethernet_protocol_number: null,
+        scopes: ['general']
       };
     }
   }
@@ -453,13 +496,16 @@ export class ParserFormModalComponent implements OnInit {
   }
 
   onSubmit() {
+    // Filter out empty scopes
+    const filteredScopes = this.formData.scopes.filter((s: string) => s.trim() !== '');
+    
     const data: Partial<Configuration> = {
       parser_name: this.formData.parser_name,
       uses_tcp_ip: this.formData.uses_tcp_ip,
       uses_udp: this.formData.uses_udp,
       uses_layer_2: this.formData.uses_layer_2,
       entry_point: '',
-      scope: ['general']
+      scope: filteredScopes.length > 0 ? filteredScopes : ['general']
     };
 
     // Build port_tuples from TCP and UDP ports
@@ -524,5 +570,21 @@ export class ParserFormModalComponent implements OnInit {
 
   removeUdpPort(index: number) {
     this.formData.udp_ports.splice(index, 1);
+  }
+
+  // Scope management helper methods
+  getScopes() {
+    return this.formData.scopes || ['general'];
+  }
+
+  addScope() {
+    if (!this.formData.scopes) {
+      this.formData.scopes = [];
+    }
+    this.formData.scopes.push('');
+  }
+
+  removeScope(index: number) {
+    this.formData.scopes.splice(index, 1);
   }
 }

@@ -1,7 +1,8 @@
-import { Component, input, output, effect, signal, OnInit } from '@angular/core';
+import { Component, input, output, effect, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ObjectEntity } from '../../../models/object.model';
+import { ParserContextService } from '../../../services/parser-context.service';
 
 @Component({
   selector: 'app-object-form-modal',
@@ -75,11 +76,14 @@ import { ObjectEntity } from '../../../models/object.model';
                     required
                     class="form-control">
                     <option value="">Select scope</option>
-                    <option value="general">General</option>
-                    <option value="protocol">Protocol</option>
-                    <option value="application">Application</option>
-                    <option value="transport">Transport</option>
+                    @for (scope of getAvailableScopes(); track scope) {
+                      <option [value]="scope">{{ scope }}</option>
+                    }
+                    @if (getAvailableScopes().length === 0) {
+                      <option disabled>No scopes defined in parser</option>
+                    }
                   </select>
+                  <small class="help-text">Scope for organizing related objects. Manage scopes in the parser settings.</small>
                 </div>
 
                 <div class="form-group">
@@ -365,6 +369,7 @@ export class ObjectFormModalComponent implements OnInit {
   readonly save = output<{ type: 'object' | 'direct-field', data: any }>();
   readonly cancel = output<void>();
 
+  private readonly parserContext = inject(ParserContextService);
   readonly activeTab = signal<'object' | 'direct-field'>('object');
 
   formData: any = {
@@ -464,6 +469,11 @@ export class ObjectFormModalComponent implements OnInit {
 
   onCancel() {
     this.cancel.emit();
+  }
+
+  getAvailableScopes(): string[] {
+    const parser = this.parserContext.getParser();
+    return parser?.scope && parser.scope.length > 0 ? parser.scope : ['general'];
   }
 }
 
