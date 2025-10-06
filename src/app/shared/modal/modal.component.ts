@@ -49,7 +49,8 @@ import { CommonModule } from '@angular/common';
     }
 
     .modal-content.wide {
-      max-width: 1200px;
+      max-width: 95vw;
+      width: 95vw;
     }
 
     @keyframes modalSlideIn {

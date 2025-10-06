@@ -12,6 +12,7 @@ import { BitfieldFieldFormModalComponent } from './bitfield-field-form-modal.com
     <app-modal 
       [isOpen]="isOpen()" 
       [title]="bitfield()?.bitfield_name || 'BitField Details'"
+      [wide]="true"
       (close)="close.emit()">
       @if (bitfield()) {
         <div class="expanded-content">
@@ -53,34 +54,40 @@ import { BitfieldFieldFormModalComponent } from './bitfield-field-form-modal.com
             }
 
             @if (fields().length > 0) {
-              <div class="fields-table">
-                <div class="table-header">
-                  <div class="col">Start Bit</div>
-                  <div class="col">End Bit</div>
-                  <div class="col">Field Name</div>
-                  <div class="col">Description</div>
-                  <div class="col">Type</div>
-                  <div class="col">Ref Type</div>
-                  <div class="col-actions">Actions</div>
-                </div>
-                @for (field of fields(); track field.id) {
-                  <div class="table-row">
-                    <div class="col">{{ field.starting_bit }}</div>
-                    <div class="col">{{ field.ending_bit }}</div>
-                    <div class="col">{{ field.field_name }}</div>
-                    <div class="col">{{ field.field_description || '-' }}</div>
-                    <div class="col">{{ field.field_type }}</div>
-                    <div class="col">{{ field.reference_type || '-' }}</div>
-                    <div class="col-actions">
-                      <button class="btn-icon" (click)="onEditField(field)" title="Edit">
-                        <span>✎</span>
-                      </button>
-                      <button class="btn-icon danger" (click)="onDeleteField(field)" title="Delete">
-                        <span>🗑</span>
-                      </button>
-                    </div>
-                  </div>
-                }
+              <div class="table-container">
+                <table class="fields-table">
+                  <thead>
+                    <tr>
+                      <th>Start Bit</th>
+                      <th>End Bit</th>
+                      <th>Field Name</th>
+                      <th>Description</th>
+                      <th>Type</th>
+                      <th>Ref Type</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (field of fields(); track field.id) {
+                      <tr>
+                        <td>{{ field.starting_bit }}</td>
+                        <td>{{ field.ending_bit }}</td>
+                        <td>{{ field.field_name }}</td>
+                        <td>{{ field.field_description || '-' }}</td>
+                        <td>{{ field.field_type }}</td>
+                        <td>{{ field.reference_type || '-' }}</td>
+                        <td class="actions-cell">
+                          <button class="btn-icon" (click)="onEditField(field)" title="Edit">
+                            <span>✎</span>
+                          </button>
+                          <button class="btn-icon danger" (click)="onDeleteField(field)" title="Delete">
+                            <span>🗑</span>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
               </div>
             }
           </div>
@@ -145,56 +152,75 @@ import { BitfieldFieldFormModalComponent } from './bitfield-field-form-modal.com
       margin: 0;
     }
 
-    .fields-table {
+    .table-container {
       border: 1px solid var(--border-color);
       border-radius: 6px;
       overflow: hidden;
+      overflow-x: auto;
     }
 
-    .table-header {
-      display: grid;
-      grid-template-columns: 70px 70px minmax(120px, 1.2fr) minmax(150px, 2fr) 80px 100px 90px;
+    .fields-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+      table-layout: auto;
+      min-width: 1400px;
+    }
+
+    .fields-table thead {
       background-color: #f5f5f5;
+    }
+
+    .fields-table th {
       padding: 12px 8px;
+      text-align: left;
       font-weight: 600;
       color: var(--text-dark);
       font-size: 12px;
-      border-bottom: 1px solid var(--border-color);
-      gap: 8px;
+      border-bottom: 2px solid var(--border-color);
+      white-space: nowrap;
     }
 
-    .table-row {
-      display: grid;
-      grid-template-columns: 70px 70px minmax(120px, 1.2fr) minmax(150px, 2fr) 80px 100px 90px;
+    .fields-table td {
       padding: 12px 8px;
-      border-bottom: 1px solid var(--border-color);
       font-size: 13px;
       color: var(--text-dark);
-      gap: 8px;
-      align-items: center;
+      border-bottom: 1px solid #f0f0f0;
+      word-break: break-word;
     }
 
-    .table-row:last-child {
-      border-bottom: none;
-    }
-
-    .table-row:hover {
+    .fields-table tbody tr:hover {
       background-color: #f9f9f9;
     }
 
-    .col {
-      display: flex;
-      align-items: center;
-      word-break: break-word;
-      overflow-wrap: break-word;
-      line-height: 1.4;
+    .fields-table tbody tr:last-child td {
+      border-bottom: none;
     }
 
-    .col-actions {
-      display: flex;
-      gap: 4px;
-      justify-content: flex-end;
-      align-items: center;
+    .fields-table th:nth-child(1),
+    .fields-table td:nth-child(1) { min-width: 100px; width: 100px; }
+
+    .fields-table th:nth-child(2),
+    .fields-table td:nth-child(2) { min-width: 100px; width: 100px; }
+
+    .fields-table th:nth-child(3),
+    .fields-table td:nth-child(3) { min-width: 200px; }
+
+    .fields-table th:nth-child(4),
+    .fields-table td:nth-child(4) { min-width: 300px; }
+
+    .fields-table th:nth-child(5),
+    .fields-table td:nth-child(5) { min-width: 140px; }
+
+    .fields-table th:nth-child(6),
+    .fields-table td:nth-child(6) { min-width: 160px; }
+
+    .fields-table th:nth-child(7),
+    .fields-table td:nth-child(7) { min-width: 100px; width: 100px; }
+
+    .actions-cell {
+      text-align: right;
+      white-space: nowrap;
     }
 
     .btn-icon {

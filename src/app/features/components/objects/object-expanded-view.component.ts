@@ -354,6 +354,8 @@ import { ObjectFieldBulkImportModalComponent } from './object-field-bulk-import-
       width: 100%;
       border-collapse: collapse;
       background-color: white;
+      table-layout: auto;
+      min-width: 1700px;
     }
 
     .fields-table thead {
@@ -380,6 +382,36 @@ import { ObjectFieldBulkImportModalComponent } from './object-field-bulk-import-
     .fields-table tbody tr:hover {
       background-color: #f9f9f9;
     }
+
+    .fields-table th:nth-child(1),
+    .fields-table td:nth-child(1) { min-width: 80px; width: 80px; }
+
+    .fields-table th:nth-child(2),
+    .fields-table td:nth-child(2) { min-width: 180px; }
+
+    .fields-table th:nth-child(3),
+    .fields-table td:nth-child(3) { min-width: 250px; }
+
+    .fields-table th:nth-child(4),
+    .fields-table td:nth-child(4) { min-width: 130px; }
+
+    .fields-table th:nth-child(5),
+    .fields-table td:nth-child(5) { min-width: 80px; width: 80px; }
+
+    .fields-table th:nth-child(6),
+    .fields-table td:nth-child(6) { min-width: 140px; }
+
+    .fields-table th:nth-child(7),
+    .fields-table td:nth-child(7) { min-width: 140px; }
+
+    .fields-table th:nth-child(8),
+    .fields-table td:nth-child(8) { min-width: 150px; }
+
+    .fields-table th:nth-child(9),
+    .fields-table td:nth-child(9) { min-width: 250px; }
+
+    .fields-table th:nth-child(10),
+    .fields-table td:nth-child(10) { min-width: 100px; width: 100px; }
 
     .action-buttons {
       display: flex;

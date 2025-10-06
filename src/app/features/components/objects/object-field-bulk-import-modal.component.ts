@@ -34,22 +34,22 @@ interface ParsedField {
             <div class="format-option">
               <h4>CSV Format (Recommended)</h4>
               <pre class="example">offset, name, type, size, description, notes
-0, transaction_id, unsigned_integer, 16, Transaction ID, MBAP Header field
-2, protocol_id, unsigned_integer, 16, Protocol ID, Always 0 for Modbus
-4, length, unsigned_integer, 16, Length field, Bytes following</pre>
+0, transaction_id, uint, 16, Transaction ID, MBAP Header field
+2, protocol_id, uint, 16, Protocol ID, Always 0 for Modbus
+4, length, uint, 16, Length field, Bytes following</pre>
             </div>
             
             <div class="format-option">
               <h4>Tab-Separated (TSV)</h4>
-              <pre class="example">0	transaction_id	unsigned_integer	16	Transaction ID	MBAP field
-2	protocol_id	unsigned_integer	16	Protocol ID	Always 0</pre>
+              <pre class="example">0	transaction_id	uint	16	Transaction ID	MBAP field
+2	protocol_id	uint	16	Protocol ID	Always 0</pre>
             </div>
 
             <div class="format-option">
               <h4>JSON Format</h4>
               <pre class="example">[
-  {{"{"}} "offset": 0, "name": "transaction_id", "type": "unsigned_integer", "size": 16, "description": "Transaction ID" {{"}"}},
-  {{"{"}} "offset": 2, "name": "protocol_id", "type": "unsigned_integer", "size": 16, "description": "Protocol ID" {{"}"}}
+  {{"{"}} "offset": 0, "name": "transaction_id", "type": "uint", "size": 16, "description": "Transaction ID" {{"}"}},
+  {{"{"}} "offset": 2, "name": "protocol_id", "type": "uint", "size": 16, "description": "Protocol ID" {{"}"}}
 ]</pre>
             </div>
           </div>
@@ -57,14 +57,17 @@ interface ParsedField {
           <div class="type-reference">
             <h4>Valid Field Types:</h4>
             <ul>
-              <li><code>unsigned_integer</code> - Unsigned integer value</li>
-              <li><code>integer</code> - Signed integer value</li>
+              <li><code>uint</code> - Unsigned integer value</li>
+              <li><code>int</code> - Signed integer value</li>
               <li><code>bytes</code> - Raw byte data</li>
               <li><code>float</code> - Floating point value</li>
-              <li><code>enum</code> - Enum reference (needs reference_type)</li>
+              <li><code>bool</code> - Boolean value</li>
+              <li><code>void</code> - Placeholder/padding</li>
+              <li><code>enum</code> - Enum reference</li>
               <li><code>bitfield</code> - Bitfield reference</li>
               <li><code>object</code> - Nested object</li>
               <li><code>list</code> - Array/List</li>
+              <li><code>switch</code> - Conditional switch</li>
             </ul>
           </div>
         </div>
@@ -423,10 +426,10 @@ export class ObjectFieldBulkImportModalComponent {
   validCount = signal(0);
   invalidCount = signal(0);
 
-  // Valid field types
+  // Valid field types - must match backend validators
   private readonly validTypes = new Set([
-    'unsigned_integer', 'integer', 'bytes', 'float', 'void',
-    'enum', 'bitfield', 'object', 'list'
+    'uint', 'int', 'bytes', 'float', 'void',
+    'enum', 'bitfield', 'object', 'list', 'bool', 'switch'
   ]);
 
   onInputChange() {

@@ -13,6 +13,7 @@ import { EnumBulkImportModalComponent } from './enum-bulk-import-modal.component
     <app-modal 
       [isOpen]="isOpen()" 
       [title]="enum()?.name || 'Enum Details'"
+      [wide]="true"
       (close)="close.emit()">
       @if (enum()) {
         <div class="expanded-content">
@@ -55,30 +56,36 @@ import { EnumBulkImportModalComponent } from './enum-bulk-import-modal.component
             }
 
             @if (values().length > 0) {
-              <div class="values-table">
-                <div class="table-header">
-                  <div class="col">Field Value</div>
-                  <div class="col">Field Name</div>
-                  <div class="col">Log Value</div>
-                  <div class="col">Field Note</div>
-                  <div class="col-actions">Actions</div>
-                </div>
-                @for (value of values(); track value.id) {
-                  <div class="table-row">
-                    <div class="col">{{ value.field_value }}</div>
-                    <div class="col">{{ value.field_name }}</div>
-                    <div class="col">{{ value.log_value }}</div>
-                    <div class="col">{{ value.field_note || '-' }}</div>
-                    <div class="col-actions">
-                      <button class="btn-icon" (click)="onEditValue(value)" title="Edit">
-                        <span>✎</span>
-                      </button>
-                      <button class="btn-icon danger" (click)="onDeleteValue(value)" title="Delete">
-                        <span>🗑</span>
-                      </button>
-                    </div>
-                  </div>
-                }
+              <div class="table-container">
+                <table class="values-table">
+                  <thead>
+                    <tr>
+                      <th>Field Value</th>
+                      <th>Field Name</th>
+                      <th>Log Value</th>
+                      <th>Field Note</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (value of values(); track value.id) {
+                      <tr>
+                        <td>{{ value.field_value }}</td>
+                        <td>{{ value.field_name }}</td>
+                        <td>{{ value.log_value }}</td>
+                        <td>{{ value.field_note || '-' }}</td>
+                        <td class="actions-cell">
+                          <button class="btn-icon" (click)="onEditValue(value)" title="Edit">
+                            <span>✎</span>
+                          </button>
+                          <button class="btn-icon danger" (click)="onDeleteValue(value)" title="Delete">
+                            <span>🗑</span>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
               </div>
             }
           </div>
@@ -153,51 +160,87 @@ import { EnumBulkImportModalComponent } from './enum-bulk-import-modal.component
       gap: 8px;
     }
 
-    .values-table {
+    .table-container {
       border: 1px solid var(--border-color);
       border-radius: 6px;
       overflow: hidden;
+      overflow-x: auto;
     }
 
-    .table-header {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1.5fr 100px;
+    .values-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+      min-width: 1600px;
+    }
+
+    .values-table thead {
       background-color: #f5f5f5;
-      padding: 12px;
+    }
+
+    .values-table th {
+      padding: 12px 20px;
+      text-align: left;
       font-weight: 600;
       color: var(--text-dark);
       font-size: 13px;
-      border-bottom: 1px solid var(--border-color);
+      border-bottom: 2px solid var(--border-color);
+      white-space: nowrap;
     }
 
-    .table-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1.5fr 100px;
-      padding: 12px;
-      border-bottom: 1px solid var(--border-color);
+    .values-table td {
+      padding: 12px 20px;
       font-size: 14px;
       color: var(--text-dark);
+      border-bottom: 1px solid #eee;
+      vertical-align: top;
     }
 
-    .table-row:last-child {
-      border-bottom: none;
-    }
-
-    .table-row:hover {
+    .values-table tbody tr:hover {
       background-color: #f9f9f9;
     }
 
-    .col {
-      display: flex;
-      align-items: center;
-      padding: 0 8px;
+    .values-table tbody tr:last-child td {
+      border-bottom: none;
     }
 
-    .col-actions {
-      display: flex;
-      gap: 4px;
-      justify-content: flex-end;
-      padding: 0 8px;
+    .values-table th:nth-child(1),
+    .values-table td:nth-child(1) {
+      min-width: 100px;
+      width: 100px;
+      white-space: nowrap;
+    }
+
+    .values-table th:nth-child(2),
+    .values-table td:nth-child(2) {
+      min-width: 380px;
+      white-space: nowrap;
+    }
+
+    .values-table th:nth-child(3),
+    .values-table td:nth-child(3) {
+      min-width: 320px;
+    }
+
+    .values-table th:nth-child(4),
+    .values-table td:nth-child(4) {
+      min-width: 550px;
+    }
+
+    .values-table th:nth-child(5),
+    .values-table td:nth-child(5) {
+      min-width: 100px;
+      width: 100px;
+    }
+
+    .actions-cell {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .actions-cell .btn-icon {
+      display: inline-flex;
+      margin-left: 4px;
     }
 
     .btn-icon {
