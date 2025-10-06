@@ -56,7 +56,6 @@ e2e/screenshots
 
 # Docker
 docker-compose.override.yml
-.dockerignore
 
 # Browser downloads (from export functionality)
 downloads/
@@ -73,7 +72,6 @@ Icon?
 
 # TypeScript cache
 *.tsbuildinfo
-Dockerfile
 
 # See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 

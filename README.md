@@ -18,8 +18,8 @@ Then open http://localhost:4200
 To start a local development server (requires backend running separately), run:
 
 ```bash
-npm install
-ng serve
+bun install
+bunx ng serve
 ```
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
