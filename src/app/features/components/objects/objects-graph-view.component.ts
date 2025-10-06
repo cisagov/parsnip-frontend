@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed, inject } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ObjectService } from '../../../services/object.service';
 import { SwitchService } from '../../../services/switch.service';
@@ -42,13 +42,13 @@ interface ConnectionInfo {
               <div class="object-header">
                 <span class="object-label">Object</span>
                 <div class="object-actions">
-                  <button class="btn-icon" title="Expand">
+                  <button class="btn-icon" (click)="onExpandClick(item.object.name!)" title="Expand">
                     <span>↗</span>
                   </button>
-                  <button class="btn-icon" title="Edit">
+                  <button class="btn-icon" (click)="onEditClick(item.object.name!)" title="Edit">
                     <span>✎</span>
                   </button>
-                  <button class="btn-icon danger" title="Delete">
+                  <button class="btn-icon danger" (click)="onDeleteClick(item.object.name!)" title="Delete">
                     <span>🗑</span>
                   </button>
                 </div>
@@ -392,6 +392,10 @@ export class ObjectsGraphViewComponent implements OnInit {
   private readonly switchService = inject(SwitchService);
   private readonly parserContext = inject(ParserContextService);
 
+  @Output() expand = new EventEmitter<string>();
+  @Output() edit = new EventEmitter<string>();
+  @Output() deleteObject = new EventEmitter<string>();
+
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly objectsList = signal<ObjectEntity[]>([]);
@@ -544,5 +548,17 @@ export class ObjectsGraphViewComponent implements OnInit {
     } else {
       this.activeSwitchPopover.set(connection);
     }
+  }
+
+  onExpandClick(objectName: string) {
+    this.expand.emit(objectName);
+  }
+
+  onEditClick(objectName: string) {
+    this.edit.emit(objectName);
+  }
+
+  onDeleteClick(objectName: string) {
+    this.deleteObject.emit(objectName);
   }
 }

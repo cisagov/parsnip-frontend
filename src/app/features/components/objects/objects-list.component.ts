@@ -38,7 +38,10 @@ import { ObjectsGraphViewComponent } from './objects-graph-view.component';
 
       @if (viewMode() === 'graph') {
         <!-- Graph View -->
-        <app-objects-graph-view />
+        <app-objects-graph-view 
+          (expand)="onExpand($event)"
+          (edit)="onEdit($event)"
+          (deleteObject)="onDelete($event)" />
       } @else {
         <!-- List View -->
         @if (loading()) {

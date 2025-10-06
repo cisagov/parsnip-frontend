@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ConfigurationService } from '../../services/configuration.service';
 import { EnumService } from '../../services/enum.service';
 import { BitfieldService } from '../../services/bitfield.service';
@@ -11,7 +11,7 @@ import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-review',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <div class="container">
       <h1>Review Configuration</h1>
