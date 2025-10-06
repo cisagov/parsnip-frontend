@@ -4,10 +4,11 @@ import { ModalComponent } from '../../../shared/modal/modal.component';
 import { Enum, EnumValue } from '../../../models/enum.model';
 import { EnumService } from '../../../services/enum.service';
 import { EnumValueFormModalComponent } from './enum-value-form-modal.component';
+import { EnumBulkImportModalComponent } from './enum-bulk-import-modal.component';
 
 @Component({
   selector: 'app-enum-expanded-view',
-  imports: [CommonModule, ModalComponent, EnumValueFormModalComponent],
+  imports: [CommonModule, ModalComponent, EnumValueFormModalComponent, EnumBulkImportModalComponent],
   template: `
     <app-modal 
       [isOpen]="isOpen()" 
@@ -34,10 +35,15 @@ import { EnumValueFormModalComponent } from './enum-value-form-modal.component';
 
           <div class="values-section">
             <div class="section-header">
-              <h3>Enum Values</h3>
-              <button class="btn btn-primary" (click)="onAddValue()">
-                + Add Value
-              </button>
+              <h3>Enum Values ({{ values().length }})</h3>
+              <div class="header-actions">
+                <button class="btn btn-secondary" (click)="onBulkImport()">
+                  ⬆ Bulk Import
+                </button>
+                <button class="btn btn-primary" (click)="onAddValue()">
+                  + Add Value
+                </button>
+              </div>
             </div>
 
             @if (loading()) {
@@ -86,6 +92,11 @@ import { EnumValueFormModalComponent } from './enum-value-form-modal.component';
       [valueToEdit]="editingValue()"
       (save)="onSaveValue($event)"
       (cancel)="onCancelValueForm()" />
+
+    <app-enum-bulk-import-modal
+      [isOpen]="showBulkImportModal()"
+      (save)="onSaveBulkImport($event)"
+      (cancel)="onCancelBulkImport()" />
   `,
   styles: [`
     .expanded-content {
@@ -135,6 +146,11 @@ import { EnumValueFormModalComponent } from './enum-value-form-modal.component';
       font-weight: 600;
       color: var(--text-dark);
       margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
     }
 
     .values-table {
@@ -246,6 +262,7 @@ export class EnumExpandedViewComponent {
   readonly loading = signal(false);
   readonly showValueFormModal = signal(false);
   readonly editingValue = signal<EnumValue | null>(null);
+  readonly showBulkImportModal = signal(false);
 
   constructor() {
     effect(() => {
@@ -288,12 +305,16 @@ export class EnumExpandedViewComponent {
         this.showValueFormModal.set(false);
         this.editingValue.set(null);
         this.loadValues(enumId);
+        // Reload the parent enum to update the value count
+        this.reloadParentEnum(enumId);
       });
     } else {
       // Create new value
       this.enumService.createEnumValue(enumId, data).subscribe(() => {
         this.showValueFormModal.set(false);
         this.loadValues(enumId);
+        // Reload the parent enum to update the value count
+        this.reloadParentEnum(enumId);
       });
     }
   }
@@ -305,9 +326,65 @@ export class EnumExpandedViewComponent {
 
   onDeleteValue(value: EnumValue) {
     if (confirm(`Are you sure you want to delete this enum value?`)) {
+      const enumId = this.enum()!.id!;
       this.enumService.deleteEnumValue(value.id!).subscribe(() => {
-        this.loadValues(this.enum()!.id!);
+        this.loadValues(enumId);
+        // Reload the parent enum to update the value count
+        this.reloadParentEnum(enumId);
       });
     }
+  }
+
+  onBulkImport() {
+    this.showBulkImportModal.set(true);
+  }
+
+  onSaveBulkImport(values: Partial<EnumValue>[]) {
+    const enumId = this.enum()!.id!;
+    this.loading.set(true);
+    
+    this.enumService.bulkCreateEnumValues(enumId, values).subscribe({
+      next: (response) => {
+        this.showBulkImportModal.set(false);
+        alert(`Successfully imported ${response.count} enum values!`);
+        this.loadValues(enumId);
+        // Reload the parent enum to update the value count
+        this.reloadParentEnum(enumId);
+      },
+      error: (error) => {
+        this.loading.set(false);
+        const errorMsg = error.error?.error || 'Failed to import enum values';
+        const details = error.error?.details;
+        if (details && Array.isArray(details)) {
+          const errorList = details.map((d: any) => `Row ${d.index + 1}: ${JSON.stringify(d.error)}`).join('\n');
+          alert(`Import failed:\n\n${errorMsg}\n\n${errorList}`);
+        } else {
+          alert(`Import failed: ${errorMsg}`);
+        }
+      }
+    });
+  }
+
+  onCancelBulkImport() {
+    this.showBulkImportModal.set(false);
+  }
+
+  private reloadParentEnum(enumId: number) {
+    // Reload the specific enum to update its values count in the parent list
+    this.enumService.getEnum(enumId).subscribe({
+      next: (updatedEnum) => {
+        // Update the enums signal in the service
+        const currentEnums = this.enumService.enums();
+        const index = currentEnums.findIndex(e => e.id === enumId);
+        if (index !== -1) {
+          const updated = [...currentEnums];
+          updated[index] = updatedEnum;
+          this.enumService.enums.set(updated);
+        }
+      },
+      error: (err) => {
+        console.error('Error reloading parent enum:', err);
+      }
+    });
   }
 }

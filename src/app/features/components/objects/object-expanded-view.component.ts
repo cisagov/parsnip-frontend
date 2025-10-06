@@ -6,9 +6,11 @@ import { SwitchService, Switch } from '../../../services/switch.service';
 import { ObjectFieldFormModalComponent } from './object-field-form-modal.component';
 import { SwitchFormModalComponent } from './switch-form-modal.component';
 
+import { ObjectFieldBulkImportModalComponent } from './object-field-bulk-import-modal.component';
+
 @Component({
   selector: 'app-object-expanded-view',
-  imports: [CommonModule, ObjectFieldFormModalComponent, SwitchFormModalComponent],
+  imports: [CommonModule, ObjectFieldFormModalComponent, SwitchFormModalComponent, ObjectFieldBulkImportModalComponent],
   template: `
     @if (isOpen() && object()) {
       <div class="expanded-overlay">
@@ -55,9 +57,14 @@ import { SwitchFormModalComponent } from './switch-form-modal.component';
             <div class="fields-section">
               <div class="section-header">
                 <h3>Object Fields ({{ fields().length }})</h3>
-                <button class="btn btn-sm btn-primary" (click)="onAddField()">
-                  + Add Field
-                </button>
+                <div class="header-actions">
+                  <button class="btn btn-sm btn-secondary" (click)="onBulkImportFields()">
+                    ⬆ Bulk Import
+                  </button>
+                  <button class="btn btn-sm btn-primary" (click)="onAddField()">
+                    + Add Field
+                  </button>
+                </div>
               </div>
 
               <app-object-field-form-modal
@@ -66,6 +73,11 @@ import { SwitchFormModalComponent } from './switch-form-modal.component';
                 [currentObjectName]="object()?.name || ''"
                 (save)="onSaveField($event)"
                 (cancel)="onCancelFieldForm()" />
+
+              <app-object-field-bulk-import-modal
+                [isOpen]="showBulkImportModal()"
+                (save)="onSaveBulkImportFields($event)"
+                (cancel)="onCancelBulkImport()" />
 
               @if (loadingFields()) {
                 <div class="spinner"></div>
@@ -312,9 +324,24 @@ import { SwitchFormModalComponent } from './switch-form-modal.component';
       color: var(--text-dark);
     }
 
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
     .btn-sm {
       padding: 8px 16px;
       font-size: 13px;
+    }
+
+    .btn-secondary {
+      background-color: #f5f5f5;
+      color: var(--text-dark);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: #e0e0e0;
     }
 
     .table-container {
@@ -516,6 +543,7 @@ export class ObjectExpandedViewComponent implements OnInit {
   readonly loadingFields = signal(false);
   readonly showFieldModal = signal(false);
   readonly editingField = signal<ObjectField | null>(null);
+  readonly showBulkImportModal = signal(false);
 
   readonly switches = signal<Switch[]>([]);
   readonly loadingSwitches = signal(false);
@@ -632,6 +660,44 @@ export class ObjectExpandedViewComponent implements OnInit {
   onCancelFieldForm() {
     this.showFieldModal.set(false);
     this.editingField.set(null);
+  }
+
+  onBulkImportFields() {
+    this.showBulkImportModal.set(true);
+  }
+
+  onSaveBulkImportFields(fields: Partial<ObjectField>[]) {
+    const currentObj = this.object();
+    if (!currentObj || !currentObj.id) {
+      alert('Cannot import fields: missing object ID');
+      this.showBulkImportModal.set(false);
+      return;
+    }
+
+    this.loadingFields.set(true);
+
+    this.objectService.bulkCreateObjectFields(currentObj.id, fields).subscribe({
+      next: (response) => {
+        this.showBulkImportModal.set(false);
+        alert(`Successfully imported ${response.count} object fields!`);
+        this.reloadObject();
+      },
+      error: (error) => {
+        this.loadingFields.set(false);
+        const errorMsg = error.error?.error || 'Failed to import object fields';
+        const details = error.error?.details;
+        if (details && Array.isArray(details)) {
+          const errorList = details.map((d: any) => `Row ${d.index + 1}: ${JSON.stringify(d.error)}`).join('\n');
+          alert(`Import failed:\n\n${errorMsg}\n\n${errorList}`);
+        } else {
+          alert(`Import failed: ${errorMsg}`);
+        }
+      }
+    });
+  }
+
+  onCancelBulkImport() {
+    this.showBulkImportModal.set(false);
   }
 
   private reloadObject() {

@@ -84,6 +84,10 @@ export class ObjectService {
     return this.api.post(`/objects/${objectId}/fields`, data);
   }
 
+  bulkCreateObjectFields(objectId: number, fields: Partial<ObjectField>[]): Observable<any> {
+    return this.api.post(`/objects/${objectId}/fields/bulk`, { fields });
+  }
+
   updateObjectField(fieldId: number, data: Partial<ObjectField>): Observable<any> {
     return this.api.put(`/object-fields/${fieldId}`, data);
   }

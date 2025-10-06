@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
   template: `
     @if (isOpen()) {
       <div class="modal-backdrop" (click)="onBackdropClick()">
-        <div class="modal-content" (click)="onContentClick($event)">
+        <div class="modal-content" [class.wide]="wide()" (click)="onContentClick($event)">
           <div class="modal-header">
             <h2>{{ title() }}</h2>
             <button class="close-btn" (click)="close.emit()" type="button">
@@ -46,6 +46,10 @@ import { CommonModule } from '@angular/common';
       display: flex;
       flex-direction: column;
       animation: modalSlideIn 0.2s ease-out;
+    }
+
+    .modal-content.wide {
+      max-width: 1200px;
     }
 
     @keyframes modalSlideIn {
@@ -106,6 +110,7 @@ import { CommonModule } from '@angular/common';
 export class ModalComponent {
   readonly isOpen = input.required<boolean>();
   readonly title = input.required<string>();
+  readonly wide = input<boolean>(false);
   readonly close = output<void>();
 
   onBackdropClick() {

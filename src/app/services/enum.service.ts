@@ -87,6 +87,10 @@ export class EnumService {
     return this.api.post(`/enums/${enumId}/values`, data);
   }
 
+  bulkCreateEnumValues(enumId: number, values: Partial<EnumValue>[]): Observable<any> {
+    return this.api.post(`/enums/${enumId}/values/bulk`, { values });
+  }
+
   updateEnumValue(valueId: number, data: Partial<EnumValue>): Observable<any> {
     return this.api.put(`/enumvalues/${valueId}`, data);
   }
