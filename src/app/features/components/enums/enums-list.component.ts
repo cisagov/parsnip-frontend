@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EnumService } from '../../../services/enum.service';
 import { ParserContextService } from '../../../services/parser-context.service';
@@ -196,6 +196,19 @@ export class EnumsListComponent implements OnInit {
   readonly showFormModal = signal(false);
   readonly editingEnum = signal<Enum | null>(null);
   readonly expandedEnum = signal<Enum | null>(null);
+
+  constructor() {
+    // Reload enums whenever the selected parser changes
+    effect(() => {
+      const parser = this.parserContext.selectedParser();
+      if (parser) {
+        this.loadEnums();
+      } else {
+        // Clear enums when no parser is selected
+        this.enumService.enums.set([]);
+      }
+    });
+  }
 
   ngOnInit() {
     this.loadEnums();

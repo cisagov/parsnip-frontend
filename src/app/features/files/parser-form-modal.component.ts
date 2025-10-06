@@ -167,6 +167,20 @@ import { Configuration } from '../../models/configuration.model';
           </div>
         }
 
+        <!-- Entry Point -->
+        <div class="form-group">
+          <label for="entry_point">Entry Point *</label>
+          <input 
+            type="text" 
+            id="entry_point"
+            name="entry_point"
+            [(ngModel)]="formData.entry_point"
+            required
+            class="form-control"
+            placeholder="e.g., Header, MBAPHeader, PacketHeader">
+          <small class="help-text">Name of the root object where parsing begins. This object must be created in the Components section.</small>
+        </div>
+
         <!-- Scope Management -->
         <div class="form-group">
           <label>Scopes</label>
@@ -423,6 +437,7 @@ export class ParserFormModalComponent implements OnInit {
 
   formData: any = {
     parser_name: '',
+    entry_point: '',
     uses_tcp_ip: true,
     uses_tcp: false,
     uses_udp: false,
@@ -450,6 +465,7 @@ export class ParserFormModalComponent implements OnInit {
       
       this.formData = {
         parser_name: parser.parser_name || '',
+        entry_point: parser.entry_point || '',
         uses_tcp_ip: parser.uses_tcp_ip ?? true,
         uses_tcp: tcpPorts.length > 0,
         uses_udp: parser.uses_udp ?? false,
@@ -462,6 +478,7 @@ export class ParserFormModalComponent implements OnInit {
     } else {
       this.formData = {
         parser_name: '',
+        entry_point: '',
         uses_tcp_ip: true,
         uses_tcp: false,
         uses_udp: false,
@@ -504,7 +521,7 @@ export class ParserFormModalComponent implements OnInit {
       uses_tcp_ip: this.formData.uses_tcp_ip,
       uses_udp: this.formData.uses_udp,
       uses_layer_2: this.formData.uses_layer_2,
-      entry_point: '',
+      entry_point: this.formData.entry_point || '',
       scope: filteredScopes.length > 0 ? filteredScopes : ['general']
     };
 

@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BitfieldService } from '../../../services/bitfield.service';
 import { ParserContextService } from '../../../services/parser-context.service';
@@ -196,6 +196,19 @@ export class BitfieldsListComponent implements OnInit {
   readonly showFormModal = signal(false);
   readonly editingBitfield = signal<Bitfield | null>(null);
   readonly expandedBitfield = signal<Bitfield | null>(null);
+
+  constructor() {
+    // Reload bitfields whenever the selected parser changes
+    effect(() => {
+      const parser = this.parserContext.selectedParser();
+      if (parser) {
+        this.loadBitfields();
+      } else {
+        // Clear bitfields when no parser is selected
+        this.bitfieldService.bitfields.set([]);
+      }
+    });
+  }
 
   ngOnInit() {
     this.loadBitfields();

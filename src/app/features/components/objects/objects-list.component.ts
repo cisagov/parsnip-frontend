@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ObjectService } from '../../../services/object.service';
 import { ParserContextService } from '../../../services/parser-context.service';
@@ -275,6 +275,19 @@ export class ObjectsListComponent implements OnInit {
   readonly expandedObject = signal<ObjectEntity | null>(null);
   readonly expandedObjectName = signal<string | null>(null);
   readonly viewMode = signal<'list' | 'graph'>('list');
+
+  constructor() {
+    // Reload objects whenever the selected parser changes
+    effect(() => {
+      const parser = this.parserContext.selectedParser();
+      if (parser) {
+        this.loadObjects();
+      } else {
+        // Clear objects when no parser is selected
+        this.objectService.objects.set([]);
+      }
+    });
+  }
 
   ngOnInit() {
     this.loadObjects();
