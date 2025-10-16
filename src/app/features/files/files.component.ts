@@ -4,18 +4,19 @@ import { Router } from '@angular/router';
 import { ConfigurationService } from '../../services/configuration.service';
 import { Configuration } from '../../models/configuration.model';
 import { ParserFormModalComponent } from './parser-form-modal.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-files',
-  imports: [CommonModule, ParserFormModalComponent],
+  imports: [CommonModule, IconComponent, ParserFormModalComponent],
   template: `
     <div class="container">
       <div class="page-header">
         <h1>Parser Configuration</h1>
         <div class="header-actions">
           <span class="parser-count">Parser count: {{ configurations().length }}</span>
-          <button class="btn btn-add" (click)="onAddConfiguration()">
-            <span>⊕</span> Add A New Item
+          <button class="btn btn-add" (click)="onAddConfiguration()" title="Add a New Parser">
+           <app-icon name="add" [size]="30"></app-icon>
           </button>
         </div>
       </div>
@@ -36,14 +37,14 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
           <div class="parser-content">
             <div class="parser-name">{{ config.parser_name }}</div>
             <div class="parser-actions">
-              <button class="icon-btn" (click)="onDownload(config)" title="Download">
-                <span>↓</span>
-              </button>
               <button class="icon-btn" (click)="onEdit(config)" title="Edit">
-                <span>✎</span>
+                <app-icon name="pen"></app-icon>
+              </button>
+              <button class="icon-btn" (click)="onDownload(config)" title="Download">
+                <app-icon name="download"></app-icon>
               </button>
               <button class="icon-btn danger" (click)="onDelete(config)" title="Delete">
-                <span>🗑</span>
+                <app-icon name="trash"></app-icon>
               </button>
             </div>
           </div>
@@ -74,7 +75,7 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 10px;
     }
 
     .parser-count {
@@ -83,9 +84,9 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
     }
 
     .btn-add {
-      background-color: var(--primary-color);
-      color: white;
+      color: var(--primary-color);
       border: none;
+      background: transparent;
       padding: 10px 20px;
       border-radius: 20px;
       font-size: 14px;
@@ -98,9 +99,7 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
     }
 
     .btn-add:hover {
-      background-color: #e88a2e;
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(255, 153, 51, 0.3);
+      transform: scale(1.1);
     }
 
     .btn-add span {
@@ -143,16 +142,16 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
 
     .parser-actions {
       display: flex;
-      gap: 8px;
+      gap: 10px;
     }
 
     .icon-btn {
-      width: 32px;
-      height: 32px;
+      width: 35px;
+      height: 35px;
       border: none;
       background: none;
       cursor: pointer;
-      border-radius: 4px;
+      border-radius: 25px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -166,9 +165,12 @@ import { ParserFormModalComponent } from './parser-form-modal.component';
       color: var(--text-dark);
     }
 
+    .icon-btn.danger {
+      color: #ef5350;
+    }
+
     .icon-btn.danger:hover {
-      background-color: rgba(244, 67, 54, 0.1);
-      color: var(--error-color);
+      background-color: #ffeeee;
     }
 
     .empty-state {

@@ -1,0 +1,65 @@
+import { Component, Input } from '@angular/core';
+import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
+import {
+  IconDefinition,
+  faArrowLeft,
+  faCamera,
+  faCheck,
+  faCircleArrowLeft,
+  faCirclePlus,
+  faCopy,
+  faDownload,
+  faPen,
+  faPencil,
+  faTimes,
+  faTrash,
+} from '@fortawesome/free-solid-svg-icons';
+
+@Component({
+  selector: 'app-icon',
+  standalone: true,
+  imports: [FontAwesomeModule],
+  template: `
+    <fa-icon
+      [icon]="resolveIcon(name)"
+      [style.color]="color"
+      [style.fontSize.px]="size"
+      class="app-icon">
+    </fa-icon>
+  `,
+  styles: [`
+    .app-icon {
+      display: inline-flex;
+      vertical-align: middle;
+    }
+  `]
+})
+export class IconComponent {
+  /** pass the icon name, e.g. <app-icon name="camera"> */
+  @Input({ required: true }) name!: string;
+
+  @Input() size = 14;
+  @Input() color = 'currentColor';
+
+  private iconMap: Record<string, IconDefinition> = {
+    arrowLeft: faArrowLeft,
+    camera: faCamera,
+    check: faCheck,
+    back: faCircleArrowLeft,
+    add: faCirclePlus,
+    copy: faCopy,
+    download: faDownload,
+    pen: faPen,
+    pencil: faPencil,
+    times: faTimes,
+    trash: faTrash,
+  };
+
+  resolveIcon(name: string): IconDefinition {
+    const found = this.iconMap[name];
+    if (!found) {
+      console.warn(`<app-icon>: icon "${name}" not found in iconMap`);
+    }
+    return found ?? faTimes; // fallback icon
+  }
+}

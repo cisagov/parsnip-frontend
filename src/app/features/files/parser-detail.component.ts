@@ -4,33 +4,37 @@ import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ConfigurationService } from '../../services/configuration.service';
 import { Configuration } from '../../models/configuration.model';
+import { IconComponent } from '../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-parser-detail',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconComponent],
   template: `
     <div class="parser-detail">
       @if (loading()) {
         <div class="loading">Loading parser...</div>
       } @else if (parser()) {
         <div class="header">
-          <button class="btn-back" (click)="goBack()" title="Back to parser list">
-            <span class="icon">←</span>
-          </button>
+          <!-- <button class="btn-back" (click)="goBack()" title="Back to parser list">
+            <app-icon name="arrowLeft" [size]="30" color="#2C3034"></app-icon>
+          </button> -->
           <h1>{{ parser()!.parser_name }}</h1>
           <div class="actions">
             @if (!editMode()) {
+              <button class="btn-icon" (click)="goBack()" title="Back to parser list">
+                <app-icon name="arrowLeft"></app-icon>
+              </button>
               <button class="btn-icon btn-edit" (click)="enterEditMode()" title="Edit Configuration">
-                <span>✎</span>
+                 <app-icon name="pen"></app-icon>
               </button>
               <button class="btn-icon" (click)="downloadParser()" title="Download">
-                <span>⬇</span>
+                 <app-icon name="download"></app-icon>
               </button>
               <button class="btn-icon" (click)="copyParser()" title="Copy">
-                <span>📋</span>
+                 <app-icon name="copy"></app-icon>
               </button>
               <button class="btn-icon btn-delete" (click)="deleteParser()" title="Delete">
-                <span>🗑</span>
+                 <app-icon name="trash"></app-icon>
               </button>
             } @else {
               <button class="btn-save" (click)="saveChanges()" title="Save Changes">
@@ -190,7 +194,8 @@ import { Configuration } from '../../models/configuration.model';
             <div class="section-header">
               <h2>Scope</h2>
               <button class="btn-add" (click)="addScope()">
-                <span>⊕</span>
+                <!-- <span>⊕</span> -->
+                 <app-icon name="add" [size]="30"></app-icon>
               </button>
             </div>
             
@@ -199,7 +204,7 @@ import { Configuration } from '../../models/configuration.model';
                 <div class="scope-item">
                   <span class="scope-badge">{{ scope }}</span>
                   <button class="btn-icon-small" (click)="removeScope(scope)">
-                    <span>🗑</span>
+                    <app-icon name="trash"></app-icon>
                   </button>
                 </div>
               }
@@ -214,7 +219,8 @@ import { Configuration } from '../../models/configuration.model';
             <div class="section-header">
               <h2>User Types</h2>
               <button class="btn-add" (click)="addUserType()">
-                <span>⊕</span>
+                <!-- <span>⊕</span> -->
+                 <app-icon name="add" [size]="30"></app-icon>
               </button>
             </div>
 
@@ -282,15 +288,16 @@ import { Configuration } from '../../models/configuration.model';
       gap: 20px;
       margin-bottom: 30px;
       padding-bottom: 20px;
-      border-bottom: 2px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
     }
 
     .btn-back {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
+      /* width: 40px; */
+      /* height: 40px; */
+      /* border-radius: 50%; */
       border: none;
-      background: var(--primary-color);
+      background: transparent;
+      /* background: var(--primary-color); */
       color: white;
       font-size: 20px;
       cursor: pointer;
@@ -301,8 +308,8 @@ import { Configuration } from '../../models/configuration.model';
     }
 
     .btn-back:hover {
-      background: #e88a2e;
-      transform: scale(1.05);
+      /* background: #e88a2e; */
+      transform: scale(1.1);
     }
 
     .header h1 {
@@ -312,6 +319,42 @@ import { Configuration } from '../../models/configuration.model';
       color: var(--text-dark);
     }
 
+    /* BUTTONS (TOP ACTIONS) */
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-icon {
+      width: 35px;
+      height: 35px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 25px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+      color: var(--text-light);
+      font-size: 18px;
+    }
+
+    .btn-icon:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+      color: var(--text-dark);
+    }
+
+    .btn-icon.btn-delete {
+      color: #ef5350;
+    }
+
+    .btn-icon.btn-delete:hover {
+      background-color: #ffeeee;
+    }
+
+    /*
     .actions {
       display: flex;
       gap: 10px;
@@ -348,7 +391,7 @@ import { Configuration } from '../../models/configuration.model';
 
     .btn-icon.btn-edit:hover {
       background: #e88a2e;
-    }
+    } */
 
     .btn-save {
       padding: 8px 16px;
@@ -578,12 +621,12 @@ import { Configuration } from '../../models/configuration.model';
     }
 
     .btn-add {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
+      /* width: 32px; */
+      /* height: 32px; */
+      /* border-radius: 50%; */
       border: none;
-      background: var(--primary-color);
-      color: white;
+      background: transparent;
+      color: var(--primary-color);
       font-size: 20px;
       cursor: pointer;
       display: flex;
@@ -593,7 +636,7 @@ import { Configuration } from '../../models/configuration.model';
     }
 
     .btn-add:hover {
-      background: #e88a2e;
+      /* background: #e88a2e; */
       transform: scale(1.1);
     }
 
@@ -634,6 +677,7 @@ import { Configuration } from '../../models/configuration.model';
       font-weight: 500;
     }
 
+    /* SCOPE TAGS */
     .scope-list {
       display: flex;
       flex-wrap: wrap;
@@ -644,16 +688,18 @@ import { Configuration } from '../../models/configuration.model';
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 12px;
-      background: #f5f5f5;
+      background: #fff7ed;
       border-radius: 20px;
+      padding: 6px 12px;
     }
 
     .scope-badge {
+      color: #e88a2e;
       font-size: 14px;
-      color: var(--text-dark);
+      font-weight: 500;
     }
 
+    /* SMALL ICON BUTTON (trash) */
     .btn-icon-small {
       width: 24px;
       height: 24px;
@@ -661,17 +707,18 @@ import { Configuration } from '../../models/configuration.model';
       border: none;
       background: transparent;
       cursor: pointer;
-      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s;
+      color: #e88a2e;
+      transition: background-color 0.2s ease;
     }
 
     .btn-icon-small:hover {
-      background: rgba(255, 153, 51, 0.1);
+      transform: scale(1.1);
     }
 
+    /* TABLE STYLES */
     .data-table {
       width: 100%;
       border-collapse: collapse;
