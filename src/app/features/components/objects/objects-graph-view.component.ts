@@ -4,6 +4,7 @@ import { ObjectService } from '../../../services/object.service';
 import { SwitchService } from '../../../services/switch.service';
 import { ParserContextService } from '../../../services/parser-context.service';
 import { ObjectEntity } from '../../../models/object.model';
+import { IconComponent } from '../../../shared/icon/icon.component';
 
 interface ConnectionInfo {
   from: ObjectEntity;
@@ -17,7 +18,7 @@ interface ConnectionInfo {
 @Component({
   selector: 'app-objects-graph-view',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, IconComponent],
   template: `
     <div class="graph-container">
       <div class="graph-header">
@@ -42,7 +43,7 @@ interface ConnectionInfo {
               <div class="object-header">
                 <span class="object-label">Object</span>
                 <div class="object-actions">
-                  <button class="btn-icon" (click)="onExpandClick(item.object.name!)" title="Expand">
+                  <!-- <button class="btn-icon" (click)="onExpandClick(item.object.name!)" title="Expand">
                     <span>↗</span>
                   </button>
                   <button class="btn-icon" (click)="onEditClick(item.object.name!)" title="Edit">
@@ -50,6 +51,16 @@ interface ConnectionInfo {
                   </button>
                   <button class="btn-icon danger" (click)="onDeleteClick(item.object.name!)" title="Delete">
                     <span>🗑</span>
+                  </button> -->
+
+                  <button class="icon-btn" (click)="onEditClick(item.object.name!)" title="Edit">
+                    <app-icon name="pen"></app-icon>
+                  </button>
+                  <button class="icon-btn" (click)="onExpandClick(item.object.name!)" title="Expand">
+                    <app-icon name="expand"></app-icon>
+                  </button>
+                  <button class="icon-btn danger" (click)="onDeleteClick(item.object.name!)" title="Delete">
+                    <app-icon name="trash"></app-icon>
                   </button>
                 </div>
               </div>
@@ -216,29 +227,55 @@ interface ConnectionInfo {
       background-color: #fff3e0;
     }
 
-    .btn-icon {
-      width: 32px;
-      height: 32px;
+    .btn-add {
+      color: var(--primary-color);
       border: none;
       background: transparent;
-      color: var(--text-muted);
-      font-size: 16px;
+      /* padding: 10px 20px; */
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
       cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: center;
-      border-radius: 4px;
+      gap: 6px;
       transition: all 0.2s;
     }
 
-    .btn-icon:hover {
-      background-color: #f5f5f5;
+    .btn-add:hover {
+      transform: scale(1.1);
+    }
+
+    .btn-add span {
+      font-size: 18px;
+    }
+
+    .icon-btn {
+      width: 35px;
+      height: 35px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 25px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+      color: var(--text-light);
+      font-size: 18px;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(0, 0, 0, 0.05);
       color: var(--text-dark);
     }
 
-    .btn-icon.danger:hover {
-      background-color: #ffebee;
-      color: var(--danger-color);
+    .icon-btn.danger {
+      color: #ef5350;
+    }
+
+    .icon-btn.danger:hover {
+      background-color: #ffeeee;
     }
 
     /* Connection */

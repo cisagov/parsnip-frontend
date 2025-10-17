@@ -6,10 +6,11 @@ import { ObjectEntity } from '../../../models/object.model';
 import { ObjectFormModalComponent } from './object-form-modal.component';
 import { ObjectExpandedViewComponent } from './object-expanded-view.component';
 import { ObjectsGraphViewComponent } from './objects-graph-view.component';
+import { IconComponent } from '../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-objects-list',
-  imports: [CommonModule, ObjectFormModalComponent, ObjectExpandedViewComponent, ObjectsGraphViewComponent],
+  imports: [CommonModule, IconComponent, ObjectFormModalComponent, ObjectExpandedViewComponent, ObjectsGraphViewComponent],
   template: `
     <div class="objects-container">
       <div class="list-header">
@@ -21,18 +22,22 @@ import { ObjectsGraphViewComponent } from './objects-graph-view.component';
               [class.active]="viewMode() === 'list'"
               (click)="viewMode.set('list')"
               title="List View">
-              📋 List
+                List
             </button>
             <button 
               class="btn-toggle" 
               [class.active]="viewMode() === 'graph'"
               (click)="viewMode.set('graph')"
               title="Graph View">
-              🔗 Connections
+                Connections
             </button>
           </div>
-          <button class="btn btn-secondary" (click)="onDownload()">Download All</button>
-          <button class="btn btn-primary" (click)="onAdd()">+ Add Object</button>
+          <button class="icon-btn" (click)="onDownload()" title="Download All">
+            <app-icon name="download"></app-icon>
+          </button>
+          <button class="btn-add" (click)="onAdd()" title="Add a New Object">
+            <app-icon name="add" [size]="30"></app-icon>
+          </button>
         </div>
       </div>
 
@@ -68,18 +73,17 @@ import { ObjectsGraphViewComponent } from './objects-graph-view.component';
               </button>
             </div>
             <div class="object-actions">
-              <button 
-                class="btn-icon" 
+              <button class="icon-btn" (click)="onEdit(objectName)" title="Edit">
+                  <app-icon name="pen"></app-icon>
+              </button>
+              <button class="icon-btn" 
                 [class.active]="expandedObjectName() === objectName"
                 (click)="onExpand(objectName)" 
                 title="Expand">
-                <span>↗</span>
+                  <app-icon name="expand"></app-icon>
               </button>
-              <button class="btn-icon" (click)="onEdit(objectName)" title="Edit">
-                <span>✎</span>
-              </button>
-              <button class="btn-icon danger" (click)="onDelete(objectName)" title="Delete">
-                <span>🗑</span>
+              <button class="icon-btn danger" (click)="onDelete(objectName)" title="Delete">
+                  <app-icon name="trash"></app-icon>
               </button>
             </div>
           </div>
@@ -215,21 +219,55 @@ import { ObjectsGraphViewComponent } from './objects-graph-view.component';
       gap: 4px;
     }
 
-    .btn-icon {
-      width: 32px;
-      height: 32px;
+    .btn-add {
+      color: var(--primary-color);
+      border: none;
+      background: transparent;
+      /* padding: 10px 20px; */
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-add:hover {
+      transform: scale(1.1);
+    }
+
+    .btn-add span {
+      font-size: 18px;
+    }
+
+    .icon-btn {
+      width: 35px;
+      height: 35px;
       border: none;
       background: none;
       cursor: pointer;
-      border-radius: 4px;
+      border-radius: 25px;
       display: flex;
       align-items: center;
       justify-content: center;
       transition: background-color 0.2s;
+      color: var(--text-light);
+      font-size: 18px;
     }
 
-    .btn-icon:hover {
+    .icon-btn:hover {
       background-color: rgba(0, 0, 0, 0.05);
+      color: var(--text-dark);
+    }
+
+    .icon-btn.danger {
+      color: #ef5350;
+    }
+
+    .icon-btn.danger:hover {
+      background-color: #ffeeee;
     }
 
     .btn-icon.active {

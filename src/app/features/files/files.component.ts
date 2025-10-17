@@ -15,7 +15,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
         <h1>Parser Configuration</h1>
         <div class="header-actions">
           <span class="parser-count">Parser count: {{ configurations().length }}</span>
-          <button class="btn btn-add" (click)="onAddConfiguration()" title="Add a New Parser">
+          <button class="btn-add" (click)="onAddConfiguration()" title="Add a New Parser">
            <app-icon name="add" [size]="30"></app-icon>
           </button>
         </div>
@@ -87,7 +87,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
       color: var(--primary-color);
       border: none;
       background: transparent;
-      padding: 10px 20px;
+      /* padding: 10px 20px; */
       border-radius: 20px;
       font-size: 14px;
       font-weight: 500;

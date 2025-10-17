@@ -13,6 +13,7 @@ import {
   faPencil,
   faTimes,
   faTrash,
+  faUpRightAndDownLeftFromCenter,
 } from '@fortawesome/free-solid-svg-icons';
 
 @Component({
@@ -47,6 +48,7 @@ export class IconComponent {
     check: faCheck,
     back: faCircleArrowLeft,
     add: faCirclePlus,
+    expand: faUpRightAndDownLeftFromCenter,
     copy: faCopy,
     download: faDownload,
     pen: faPen,

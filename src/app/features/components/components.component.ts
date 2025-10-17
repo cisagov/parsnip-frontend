@@ -95,9 +95,8 @@ import { Configuration } from '../../models/configuration.model';
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 2px solid var(--border-color);
+      margin-bottom: 25px;
+      padding-bottom: 15px;
     }
 
     h1 {

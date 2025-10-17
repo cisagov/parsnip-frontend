@@ -5,17 +5,22 @@ import { ParserContextService } from '../../../services/parser-context.service';
 import { Bitfield } from '../../../models/bitfield.model';
 import { BitfieldFormModalComponent } from './bitfield-form-modal.component';
 import { BitfieldExpandedViewComponent } from './bitfield-expanded-view.component';
+import { IconComponent } from '../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-bitfields-list',
-  imports: [CommonModule, BitfieldFormModalComponent, BitfieldExpandedViewComponent],
+  imports: [CommonModule, BitfieldFormModalComponent, BitfieldExpandedViewComponent, IconComponent],
   template: `
     <div class="bitfields-container">
       <div class="list-header">
         <h2>BitFields ({{ bitfields().length }})</h2>
         <div class="actions">
-          <button class="btn btn-secondary" (click)="onDownload()">Download All</button>
-          <button class="btn btn-primary" (click)="onAdd()">+ Add BitField</button>
+          <button class="icon-btn" (click)="onDownload()" title="Download All">
+            <app-icon name="download"></app-icon>
+          </button>
+          <button class="btn-add" (click)="onAdd()" title="Add a New BitField">
+            <app-icon name="add" [size]="30"></app-icon>
+          </button>
         </div>
       </div>
 
@@ -43,18 +48,17 @@ import { BitfieldExpandedViewComponent } from './bitfield-expanded-view.componen
               <span class="fields-count">{{ bitfield.fields?.length || 0 }} fields</span>
             </div>
             <div class="bitfield-actions">
-              <button 
-                class="btn-icon" 
+              <button class="icon-btn" (click)="onEdit(bitfield)" title="Edit">
+                <app-icon name="pen"></app-icon>
+              </button>
+              <button  class="icon-btn" 
                 [class.active]="expandedBitfield()?.id === bitfield.id"
                 (click)="onExpand(bitfield)" 
                 title="Expand">
-                <span>↗</span>
+                  <app-icon name="expand"></app-icon>
               </button>
-              <button class="btn-icon" (click)="onEdit(bitfield)" title="Edit">
-                <span>✎</span>
-              </button>
-              <button class="btn-icon danger" (click)="onDelete(bitfield)" title="Delete">
-                <span>🗑</span>
+              <button class="icon-btn danger" (click)="onDelete(bitfield)" title="Delete">
+                <app-icon name="trash"></app-icon>
               </button>
             </div>
           </div>
@@ -150,21 +154,55 @@ import { BitfieldExpandedViewComponent } from './bitfield-expanded-view.componen
       gap: 4px;
     }
 
-    .btn-icon {
-      width: 32px;
-      height: 32px;
+    .btn-add {
+      color: var(--primary-color);
+      border: none;
+      background: transparent;
+      /* padding: 10px 20px; */
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-add:hover {
+      transform: scale(1.1);
+    }
+
+    .btn-add span {
+      font-size: 18px;
+    }
+
+    .icon-btn {
+      width: 35px;
+      height: 35px;
       border: none;
       background: none;
       cursor: pointer;
-      border-radius: 4px;
+      border-radius: 25px;
       display: flex;
       align-items: center;
       justify-content: center;
       transition: background-color 0.2s;
+      color: var(--text-light);
+      font-size: 18px;
     }
 
-    .btn-icon:hover {
+    .icon-btn:hover {
       background-color: rgba(0, 0, 0, 0.05);
+      color: var(--text-dark);
+    }
+
+    .icon-btn.danger {
+      color: #ef5350;
+    }
+
+    .icon-btn.danger:hover {
+      background-color: #ffeeee;
     }
 
     .btn-icon.danger:hover {

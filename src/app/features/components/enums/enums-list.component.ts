@@ -5,17 +5,22 @@ import { ParserContextService } from '../../../services/parser-context.service';
 import { Enum } from '../../../models/enum.model';
 import { EnumFormModalComponent } from './enum-form-modal.component';
 import { EnumExpandedViewComponent } from './enum-expanded-view.component';
+import { IconComponent } from '../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-enums-list',
-  imports: [CommonModule, EnumFormModalComponent, EnumExpandedViewComponent],
+  imports: [CommonModule, EnumFormModalComponent, EnumExpandedViewComponent, IconComponent],
   template: `
     <div class="enums-container">
       <div class="list-header">
         <h2>Enums ({{ enums().length }})</h2>
         <div class="actions">
-          <button class="btn btn-secondary" (click)="onDownload()">Download All</button>
-          <button class="btn btn-primary" (click)="onAdd()">+ Add Enum</button>
+          <button class="icon-btn" (click)="onDownload()" title="Download All">
+            <app-icon name="download"></app-icon>
+          </button>
+          <button class="btn-add" (click)="onAdd()" title="Add a New Enum">
+            <app-icon name="add" [size]="30"></app-icon>
+          </button>
         </div>
       </div>
 
@@ -43,18 +48,17 @@ import { EnumExpandedViewComponent } from './enum-expanded-view.component';
               <span class="values-count">{{ enum.values?.length || 0 }} values</span>
             </div>
             <div class="enum-actions">
-              <button 
-                class="btn-icon" 
+              <button class="icon-btn" (click)="onEdit(enum)" title="Edit">
+                  <app-icon name="pen"></app-icon>
+              </button>
+              <button  class="icon-btn" 
                 [class.active]="expandedEnum()?.id === enum.id"
                 (click)="onExpand(enum)" 
                 title="Expand">
-                <span>↗</span>
+                  <app-icon name="expand"></app-icon>
               </button>
-              <button class="btn-icon" (click)="onEdit(enum)" title="Edit">
-                <span>✎</span>
-              </button>
-              <button class="btn-icon danger" (click)="onDelete(enum)" title="Delete">
-                <span>🗑</span>
+              <button class="icon-btn danger" (click)="onDelete(enum)" title="Delete">
+                  <app-icon name="trash"></app-icon>
               </button>
             </div>
           </div>
@@ -184,6 +188,57 @@ import { EnumExpandedViewComponent } from './enum-expanded-view.component';
       text-align: center;
       color: var(--text-light);
       padding: 40px;
+    }
+
+    .btn-add {
+      color: var(--primary-color);
+      border: none;
+      background: transparent;
+      /* padding: 10px 20px; */
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-add:hover {
+      transform: scale(1.1);
+    }
+
+    .btn-add span {
+      font-size: 18px;
+    }
+
+    .icon-btn {
+      width: 35px;
+      height: 35px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 25px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+      color: var(--text-light);
+      font-size: 18px;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(0, 0, 0, 0.05);
+      color: var(--text-dark);
+    }
+
+    .icon-btn.danger {
+      color: #ef5350;
+    }
+
+    .icon-btn.danger:hover {
+      background-color: #ffeeee;
     }
   `]
 })
