@@ -7,6 +7,7 @@ import { ObjectFormModalComponent } from './object-form-modal.component';
 import { ObjectExpandedViewComponent } from './object-expanded-view.component';
 import { ObjectsGraphViewComponent } from './objects-graph-view.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { DirectFieldService } from '../../../services/direct-field.service';
 
 @Component({
   selector: 'app-objects-list',
@@ -14,7 +15,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
   template: `
     <div class="objects-container">
       <div class="list-header">
-        <h2>Objects ({{ objectNames().length }})</h2>
+        <h2>Objects ({{ objectNames().length }}), Direct Fields ({{ getFieldsForObject().length }})</h2>
         <div class="actions">
           <div class="view-toggle">
             <button 
@@ -42,7 +43,8 @@ import { IconComponent } from '../../../shared/icon/icon.component';
       </div>
 
       @if (viewMode() === 'graph') {
-        <!-- Graph View -->
+     
+   <!-- Graph View -->
         <app-objects-graph-view 
           (expand)="onExpand($event)"
           (edit)="onEdit($event)"
@@ -60,35 +62,63 @@ import { IconComponent } from '../../../shared/icon/icon.component';
         }
 
         @for (objectName of objectNames(); track objectName) {
-        <div class="card object-item">
-          <div class="object-header">
-            <div class="object-info">
-              <div class="object-label">Object</div>
-              <h3>{{ objectName }}</h3>
-              <button 
-                class="add-component-btn" 
-                (click)="onAddComponent(objectName)"
-                title="Add component to object">
-                ⊕
-              </button>
-            </div>
-            <div class="object-actions">
-              <button class="icon-btn" (click)="onEdit(objectName)" title="Edit">
-                  <app-icon name="pen"></app-icon>
-              </button>
-              <button class="icon-btn" 
-                [class.active]="expandedObjectName() === objectName"
-                (click)="onExpand(objectName)" 
-                title="Expand">
-                  <app-icon name="expand"></app-icon>
-              </button>
-              <button class="icon-btn danger" (click)="onDelete(objectName)" title="Delete">
-                  <app-icon name="trash"></app-icon>
-              </button>
+          <div class="card object-item">
+            <div class="object-header">
+              <div class="object-info">
+                <div class="object-label">Object</div>
+                <h3>{{ objectName }}</h3>
+                <button 
+                  class="add-component-btn" 
+                  (click)="onAddComponent(objectName)"
+                  title="Add component to object">
+                  ⊕
+                </button>
+              </div>
+              <div class="object-actions">
+                <button class="icon-btn" (click)="onEdit(objectName)" title="Edit">
+                    <app-icon name="pen"></app-icon>
+                </button>
+                <button class="icon-btn" 
+                  [class.active]="expandedObjectName() === objectName"
+                  (click)="onExpand(objectName)" 
+                  title="Expand">
+                    <app-icon name="expand"></app-icon>
+                </button>
+                <button class="icon-btn danger" (click)="onDelete(objectName)" title="Delete">
+                    <app-icon name="trash"></app-icon>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        }
       }
+
+      <!-- Direct Fields -->
+      @if (getFieldsForObject().length > 0) {
+        @for (field of getFieldsForObject(); track field.reference) {
+          <div class="card direct-field-item">
+            <div class="direct-field-header">
+              <div class="direct-field-info">
+                <div class="direct-field-label">Direct Field</div>
+                <h3>{{ field.reference }}</h3>
+                <button 
+                  class="add-component-btn" 
+                  (click)="onAddComponent(field.reference)"
+                  title="Add component to object">
+                  ⊕
+                </button>
+              </div>
+              <div class="object-actions">
+                <button class="icon-btn" (click)="onEdit(field.reference)" title="Edit">
+                    <app-icon name="pen"></app-icon>
+                </button>
+                <button class="icon-btn danger" (click)="onDelete(field.reference)" title="Delete">
+                    <app-icon name="trash"></app-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        }
       }
     </div>
 
@@ -280,6 +310,46 @@ import { IconComponent } from '../../../shared/icon/icon.component';
       color: var(--error-color);
     }
 
+    /* Direct Field */
+    .direct-field-item {
+      width: 50%;
+      transition: transform 0.2s;
+    }
+
+    .direct-field-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .direct-field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .direct-field-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .direct-field-label {
+      font-size: 11px;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 500;
+    }
+
+    .direct-field-info h3 {
+      font-size: 18px;
+      color: var(--text-dark);
+      margin: 0;
+    }
+    /* -- */
+
     .empty-state {
       text-align: center;
       color: var(--text-light);
@@ -305,6 +375,9 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 export class ObjectsListComponent implements OnInit {
   private readonly objectService = inject(ObjectService);
   readonly parserContext = inject(ParserContextService);
+
+  private readonly directFieldService = inject(DirectFieldService);
+  readonly directFields = this.directFieldService.directFields;
   
   readonly objectNames = this.objectService.objects;
   readonly loading = this.objectService.loading;
@@ -329,10 +402,19 @@ export class ObjectsListComponent implements OnInit {
 
   ngOnInit() {
     this.loadObjects();
+    this.loadDirectFields();
   }
 
   loadObjects() {
     this.objectService.getObjects().subscribe();
+  }
+
+  loadDirectFields() {
+    this.directFieldService.getDirectFields().subscribe();
+  }
+
+  getFieldsForObject() {
+    return this.directFields();
   }
 
   onAdd() {
@@ -429,7 +511,14 @@ export class ObjectsListComponent implements OnInit {
     } else {
       // Handle direct field creation
       console.log('Create direct field:', event.data);
-      // TODO: Implement direct field creation
+      
+      this.directFieldService.createDirectField(event.data).subscribe({
+        next: () => this.loadDirectFields(),
+        error: err => {
+          console.error('Error creating direct field:', err);
+          alert('Failed to create direct field');
+        }
+      });
       this.showFormModal.set(false);
     }
   }

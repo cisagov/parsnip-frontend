@@ -38,6 +38,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
         <div class="card enum-item">
           <div class="enum-header">
             <div class="enum-info">
+              <div class="enum-label">Enum</div>
               <h3>{{ enum.name }}</h3>
               @if (enum.reference) {
                 <p class="reference">{{ enum.reference }}</p>
@@ -116,6 +117,17 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 
     .enum-info {
       flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .enum-label {
+      font-size: 11px;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 500;
     }
 
     .enum-info h3 {

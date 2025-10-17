@@ -9,6 +9,7 @@ import {
   faCirclePlus,
   faCopy,
   faDownload,
+  faHome,
   faPen,
   faPencil,
   faTimes,
@@ -55,6 +56,7 @@ export class IconComponent {
     pencil: faPencil,
     times: faTimes,
     trash: faTrash,
+    home: faHome,
   };
 
   resolveIcon(name: string): IconDefinition {

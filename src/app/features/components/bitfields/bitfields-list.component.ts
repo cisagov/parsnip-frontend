@@ -38,6 +38,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
         <div class="card bitfield-item">
           <div class="bitfield-header">
             <div class="bitfield-info">
+              <div class="bitfield-label">BitField</div>
               <h3>{{ bitfield.bitfield_name }}</h3>
               @if (bitfield.bitfield_reference) {
                 <p class="reference">{{ bitfield.bitfield_reference }}</p>
@@ -116,6 +117,17 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 
     .bitfield-info {
       flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .bitfield-label {
+      font-size: 11px;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 500;
     }
 
     .bitfield-info h3 {
