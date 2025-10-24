@@ -33,9 +33,8 @@ import { IconComponent } from '../../shared/icon/icon.component';
 
       @for (config of configurations(); track config.parser_name) {
         <div class="parser-card">
-          <div class="parser-label">Parser</div>
           <div class="parser-content">
-            <div class="parser-name">{{ config.parser_name }}</div>
+            <div class="parser-label">Parser</div>
             <div class="parser-actions">
               <button class="icon-btn" (click)="onEdit(config)" title="Edit">
                 <app-icon name="pen"></app-icon>
@@ -48,6 +47,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
               </button>
             </div>
           </div>
+          <div class="parser-name">{{ config.parser_name }}</div>
         </div>
       }
     </div>
