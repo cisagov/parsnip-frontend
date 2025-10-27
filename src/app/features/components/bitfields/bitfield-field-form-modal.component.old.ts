@@ -5,7 +5,7 @@ import { ModalComponent } from '../../../shared/modal/modal.component';
 import { BitfieldField } from '../../../models/bitfield.model';
 
 @Component({
-  selector: 'app-bitfield-field-form-modal',
+  selector: 'app-bitfield-field-form-modal-old',
   imports: [CommonModule, FormsModule, ModalComponent],
   template: `
     <app-modal 

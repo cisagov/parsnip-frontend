@@ -1,0 +1,98 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="bitfield()?.bitfield_name || 'BitField Details'"
+  [wide]="true"
+  (close)="close.emit()"
+>
+  @if (bitfield()) {
+    <div class="expanded-content">
+      <div class="bitfield-info">
+        <div class="info-row">
+          <span class="label">Reference:</span>
+          <span class="value">{{ bitfield()!.bitfield_reference }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Size:</span>
+          <span class="value">{{ bitfield()!.bitfield_size }} bit</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Endianness:</span>
+          <span class="value">{{ bitfield()!.endianness }}</span>
+        </div>
+        @if (bitfield()!.bitfield_note) {
+          <div class="info-row">
+            <span class="label">Note:</span>
+            <span class="value">{{ bitfield()!.bitfield_note }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="fields-section">
+        <div class="section-header">
+          <h3>BitField Fields</h3>
+          <button class="btn btn-primary" (click)="onAddField()">+ Add Field</button>
+        </div>
+
+        @if (loading()) {
+          <div class="spinner"></div>
+        }
+
+        @if (!loading() && fields().length === 0) {
+          <p class="empty-state">
+            No bitfield fields yet. Click "Add Field" to create one.
+          </p>
+        }
+
+        @if (fields().length > 0) {
+          <div class="table-container">
+            <table class="fields-table">
+              <thead>
+                <tr>
+                  <th>Start Bit</th>
+                  <th>End Bit</th>
+                  <th>Field Name</th>
+                  <th>Description</th>
+                  <th>Type</th>
+                  <th>Ref Type</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (field of fields(); track field.id) {
+                  <tr>
+                    <td>{{ field.starting_bit }}</td>
+                    <td>{{ field.ending_bit }}</td>
+                    <td>{{ field.field_name }}</td>
+                    <td>{{ field.field_description || '-' }}</td>
+                    <td>{{ field.field_type }}</td>
+                    <td>{{ field.reference_type || '-' }}</td>
+                    <td class="actions-cell">
+                      <button class="btn-icon" (click)="onEditField(field)" title="Edit">
+                        <span>✎</span>
+                      </button>
+                      <button
+                        class="btn-icon danger"
+                        (click)="onDeleteField(field)"
+                        title="Delete"
+                      >
+                        <span>🗑</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</app-modal>
+
+<app-bitfield-field-form-modal
+  [isOpen]="showFieldFormModal()"
+  [bitfieldId]="bitfield()?.id || 0"
+  [fieldToEdit]="editingField()"
+  (save)="onSaveField($event)"
+  (cancel)="onCancelFieldForm()"
+/>

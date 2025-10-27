@@ -3,10 +3,10 @@ import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../shared/modal/modal.component';
 import { Bitfield, BitfieldField } from '../../../models/bitfield.model';
 import { BitfieldService } from '../../../services/bitfield.service';
-import { BitfieldFieldFormModalComponent } from './bitfield-field-form-modal.component';
+import { BitfieldFieldFormModalComponent } from './bitfields-field-form-modal.component/bitfields-field-form-modal.component';
 
 @Component({
-  selector: 'app-bitfield-expanded-view',
+  selector: 'app-bitfield-expanded-view-old',
   imports: [CommonModule, ModalComponent, BitfieldFieldFormModalComponent],
   template: `
     <app-modal 

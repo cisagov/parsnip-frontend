@@ -1,0 +1,86 @@
+import { Component, input, output, inject, signal, effect } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ModalComponent } from '../../../../shared/modal/modal.component';
+import { Bitfield, BitfieldField } from '../../../../models/bitfield.model';
+import { BitfieldService } from '../../../../services/bitfield.service';
+import { BitfieldFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
+
+@Component({
+  selector: 'app-bitfields-expanded-view',
+  standalone: true,
+  imports: [CommonModule, ModalComponent, BitfieldFieldFormModalComponent],
+  templateUrl: './bitfields-expanded-view.component.html',
+  styleUrls: ['./bitfields-expanded-view.component.scss'],
+})
+export class BitfieldExpandedViewComponent {
+  private readonly bitfieldService = inject(BitfieldService);
+
+  readonly isOpen = input.required<boolean>();
+  readonly bitfield = input<Bitfield | null>(null);
+  readonly close = output<void>();
+
+  readonly fields = signal<BitfieldField[]>([]);
+  readonly loading = signal(false);
+  readonly showFieldFormModal = signal(false);
+  readonly editingField = signal<BitfieldField | null>(null);
+
+  constructor() {
+    effect(() => {
+      const bitfield = this.bitfield();
+      if (bitfield && this.isOpen()) {
+        this.loadFields(bitfield.id!);
+      }
+    });
+  }
+
+  private loadFields(bitfieldId: number) {
+    this.loading.set(true);
+    this.bitfieldService.getBitfieldFields(bitfieldId).subscribe({
+      next: (fields) => {
+        this.fields.set(fields);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+
+  onAddField() {
+    this.editingField.set(null);
+    this.showFieldFormModal.set(true);
+  }
+
+  onEditField(field: BitfieldField) {
+    this.editingField.set(field);
+    this.showFieldFormModal.set(true);
+  }
+
+  onSaveField(data: Partial<BitfieldField>) {
+    const bitfieldId = this.bitfield()!.id!;
+
+    if (this.editingField()) {
+      this.bitfieldService.updateBitfieldField(this.editingField()!.id!, data).subscribe(() => {
+        this.showFieldFormModal.set(false);
+        this.editingField.set(null);
+        this.loadFields(bitfieldId);
+      });
+    } else {
+      this.bitfieldService.createBitfieldField(bitfieldId, data).subscribe(() => {
+        this.showFieldFormModal.set(false);
+        this.loadFields(bitfieldId);
+      });
+    }
+  }
+
+  onCancelFieldForm() {
+    this.showFieldFormModal.set(false);
+    this.editingField.set(null);
+  }
+
+  onDeleteField(field: BitfieldField) {
+    if (confirm('Are you sure you want to delete this bitfield field?')) {
+      this.bitfieldService.deleteBitfieldField(field.id!).subscribe(() => {
+        this.loadFields(this.bitfield()!.id!);
+      });
+    }
+  }
+}
