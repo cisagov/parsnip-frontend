@@ -1,0 +1,116 @@
+import { Component, inject, signal, OnInit, effect } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { EnumService } from '../../../../services/enum.service';
+import { ParserContextService } from '../../../../services/parser-context.service';
+import { Enum } from '../../../../models/enum.model';
+import { EnumsFormModalComponent } from '../enums-form-modal.component/enums-form-modal.component';
+import { EnumsExpandedViewComponent } from '../enums-expanded-view.component/enums-expanded-view.component';
+import { IconComponent } from '../../../../shared/icon/icon.component';
+
+@Component({
+  selector: 'app-enums-list',
+  standalone: true,
+  imports: [CommonModule, EnumsFormModalComponent, EnumsExpandedViewComponent, IconComponent],
+  templateUrl: './enums-list.component.html',
+  styleUrls: ['./enums-list.component.scss'],
+})
+export class EnumsListComponent implements OnInit {
+  private readonly enumService = inject(EnumService);
+  private readonly parserContext = inject(ParserContextService);
+
+  readonly enums = this.enumService.enums;
+  readonly loading = this.enumService.loading;
+  readonly showFormModal = signal(false);
+  readonly editingEnum = signal<Enum | null>(null);
+  readonly expandedEnum = signal<Enum | null>(null);
+
+  constructor() {
+    effect(() => {
+      const parser = this.parserContext.selectedParser();
+      if (parser) {
+        this.loadEnums();
+      } else {
+        this.enumService.enums.set([]);
+      }
+    });
+  }
+
+  ngOnInit() {
+    this.loadEnums();
+  }
+
+  loadEnums() {
+    this.enumService.getEnums().subscribe();
+  }
+
+  onAdd() {
+    this.editingEnum.set(null);
+    this.showFormModal.set(true);
+  }
+
+  onEdit(enumItem: Enum) {
+    this.editingEnum.set(enumItem);
+    this.showFormModal.set(true);
+  }
+
+  onExpand(enumItem: Enum) {
+    this.expandedEnum.set(enumItem);
+  }
+
+  onCloseExpanded() {
+    this.expandedEnum.set(null);
+  }
+
+  onSaveEnum(data: Partial<Enum>) {
+    if (this.editingEnum()) {
+      this.enumService.updateEnum(this.editingEnum()!.id!, data).subscribe(() => {
+        this.showFormModal.set(false);
+        this.editingEnum.set(null);
+        this.loadEnums();
+      });
+    } else {
+      this.enumService.createEnum(data).subscribe(() => {
+        this.showFormModal.set(false);
+        this.loadEnums();
+      });
+    }
+  }
+
+  onCancelForm() {
+    this.showFormModal.set(false);
+    this.editingEnum.set(null);
+  }
+
+  onDelete(enumItem: Enum) {
+    if (confirm(`Are you sure you want to delete "${enumItem.name}"?`)) {
+      this.enumService.deleteEnum(enumItem.id!).subscribe(() => {
+        this.loadEnums();
+      });
+    }
+  }
+
+  onDownload() {
+    const parserName = this.parserContext.getParserName();
+    if (!parserName) {
+      alert('Please select a parser first.');
+      return;
+    }
+
+    this.enumService.downloadEnums().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${parserName}_enums.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Download failed:', err);
+        alert('Failed to download enums. Please try again.');
+      },
+    });
+  }
+}

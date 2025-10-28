@@ -3,11 +3,11 @@ import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../shared/modal/modal.component';
 import { Enum, EnumValue } from '../../../models/enum.model';
 import { EnumService } from '../../../services/enum.service';
-import { EnumValueFormModalComponent } from './enum-value-form-modal.component';
-import { EnumBulkImportModalComponent } from './enum-bulk-import-modal.component';
+import { EnumValueFormModalComponent } from './enum-value-form-modal.component-old';
+import { EnumBulkImportModalComponent } from './enum-bulk-import-modal.component-old';
 
 @Component({
-  selector: 'app-enum-expanded-view',
+  selector: 'app-enum-expanded-view-old',
   imports: [CommonModule, ModalComponent, EnumValueFormModalComponent, EnumBulkImportModalComponent],
   template: `
     <app-modal 

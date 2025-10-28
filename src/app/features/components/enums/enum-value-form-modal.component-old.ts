@@ -5,7 +5,7 @@ import { ModalComponent } from '../../../shared/modal/modal.component';
 import { EnumValue } from '../../../models/enum.model';
 
 @Component({
-  selector: 'app-enum-value-form-modal',
+  selector: 'app-enum-value-form-modal-old',
   imports: [CommonModule, FormsModule, ModalComponent],
   template: `
     <app-modal 

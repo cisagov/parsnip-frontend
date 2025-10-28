@@ -1,0 +1,76 @@
+<div class="enums-container">
+  <div class="list-header">
+    <h2>Enums ({{ enums().length }})</h2>
+    <div class="actions">
+      <button class="icon-btn" (click)="onDownload()" title="Download All">
+        <app-icon name="download"></app-icon>
+      </button>
+      <button class="btn-add" (click)="onAdd()" title="Add a New Enum">
+        <app-icon name="add" [size]="30"></app-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="spinner"></div>
+  }
+
+  @if (!loading() && enums().length === 0) {
+    <div class="card">
+      <p class="empty-state">No enums yet. Click "Add Enum" to create one.</p>
+    </div>
+  }
+
+  @for (enum of enums(); track enum.id) {
+    <div class="card enum-item">
+      <div class="enum-header">
+        <div class="enum-info">
+          <div class="enum-label">Enum</div>
+          <h3>{{ enum.name }}</h3>
+          @if (enum.reference) {
+            <p class="reference">{{ enum.reference }}</p>
+          }
+        </div>
+
+        <div class="enum-meta">
+          <span class="size-badge">{{ enum.size }} bit</span>
+          <span class="values-count">{{ enum.values?.length || 0 }} values</span>
+        </div>
+
+        <div class="enum-actions">
+          <button class="icon-btn" (click)="onEdit(enum)" title="Edit">
+            <app-icon name="pen"></app-icon>
+          </button>
+          <button
+            class="icon-btn"
+            [class.active]="expandedEnum()?.id === enum.id"
+            (click)="onExpand(enum)"
+            title="Expand"
+          >
+            <app-icon name="expand"></app-icon>
+          </button>
+          <button class="icon-btn danger" (click)="onDelete(enum)" title="Delete">
+            <app-icon name="trash"></app-icon>
+          </button>
+        </div>
+      </div>
+
+      @if (enum.note) {
+        <p class="enum-note">{{ enum.note }}</p>
+      }
+    </div>
+  }
+</div>
+
+<app-enums-form-modal
+  [isOpen]="showFormModal()"
+  [enumToEdit]="editingEnum()"
+  (save)="onSaveEnum($event)"
+  (cancel)="onCancelForm()"
+/>
+
+<app-enums-expanded-view
+  [isOpen]="!!expandedEnum()"
+  [enum]="expandedEnum()"
+  (close)="onCloseExpanded()"
+/>

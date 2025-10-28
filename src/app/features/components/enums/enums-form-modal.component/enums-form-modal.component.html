@@ -1,0 +1,78 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="enumToEdit() ? 'Edit Enum' : 'Add New Enum'"
+  (close)="onCancel()"
+>
+  <form (ngSubmit)="onSubmit()" #enumForm="ngForm">
+    <div class="form-group">
+      <label for="name">Enum Name *</label>
+      <input
+        type="text"
+        id="name"
+        name="name"
+        [(ngModel)]="formData.name"
+        required
+        class="form-control"
+        placeholder="Enter enum name"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="reference">Enum Reference *</label>
+      <input
+        type="text"
+        id="reference"
+        name="reference"
+        [(ngModel)]="formData.reference"
+        required
+        class="form-control"
+        placeholder="e.g., msg_type, status_code (short identifier for code generation)"
+      />
+      <small class="help-text">
+        Short identifier used in generated code (e.g., msg_type for MessageType)
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="note">Enum Note</label>
+      <input
+        type="text"
+        id="note"
+        name="note"
+        [(ngModel)]="formData.note"
+        class="form-control"
+        placeholder="Optional notes about this enum"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="size">Enum Size *</label>
+      <select
+        id="size"
+        name="size"
+        [(ngModel)]="formData.size"
+        required
+        class="form-control"
+      >
+        <option value="">Select size</option>
+        <option [value]="8">8 bit</option>
+        <option [value]="16">16 bit</option>
+        <option [value]="32">32 bit</option>
+        <option [value]="64">64 bit</option>
+      </select>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        ✕ Cancel
+      </button>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!enumForm.form.valid"
+      >
+        ✓ {{ enumToEdit() ? 'Update' : 'Save' }}
+      </button>
+    </div>
+  </form>
+</app-modal>

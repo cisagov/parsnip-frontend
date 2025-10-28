@@ -14,7 +14,7 @@ interface ParsedValue {
 }
 
 @Component({
-  selector: 'app-enum-bulk-import-modal',
+  selector: 'app-enum-bulk-import-modal-old',
   standalone: true,
   imports: [CommonModule, FormsModule, ModalComponent],
   template: `

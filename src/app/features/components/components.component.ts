@@ -1,7 +1,7 @@
 import { Component, signal, inject, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { EnumsListComponent } from './enums/enums-list.component';
+import { EnumsListComponent } from './enums/enums-list.component/enums-list.component';
 import { BitfieldsListComponent } from './bitfields/bitfields-list.component/bitfields-list.component';
 import { ObjectsListComponent } from './objects/objects-list.component';
 import { ConfigurationService } from '../../services/configuration.service';

@@ -1,0 +1,89 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="enum()?.name || 'Enum Details'"
+  [wide]="true"
+  (close)="close.emit()"
+>
+  @if (enum()) {
+    <div class="expanded-content">
+      <div class="enum-info">
+        <div class="info-row">
+          <span class="label">Reference:</span>
+          <span class="value">{{ enum()!.reference }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Size:</span>
+          <span class="value">{{ enum()!.size }} bit</span>
+        </div>
+        @if (enum()!.note) {
+          <div class="info-row">
+            <span class="label">Note:</span>
+            <span class="value">{{ enum()!.note }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="values-section">
+        <div class="section-header">
+          <h3>Enum Values ({{ values().length }})</h3>
+          <div class="header-actions">
+            <button class="btn btn-secondary" (click)="onBulkImport()">⬆ Bulk Import</button>
+            <button class="btn btn-primary" (click)="onAddValue()">+ Add Value</button>
+          </div>
+        </div>
+
+        @if (loading()) {
+          <div class="spinner"></div>
+        }
+
+        @if (!loading() && values().length === 0) {
+          <p class="empty-state">No enum values yet. Click "Add Value" to create one.</p>
+        }
+
+        @if (values().length > 0) {
+          <div class="table-container">
+            <table class="values-table">
+              <thead>
+                <tr>
+                  <th>Field Value</th>
+                  <th>Field Name</th>
+                  <th>Log Value</th>
+                  <th>Field Note</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (value of values(); track value.id) {
+                  <tr>
+                    <td>{{ value.field_value }}</td>
+                    <td>{{ value.field_name }}</td>
+                    <td>{{ value.log_value }}</td>
+                    <td>{{ value.field_note || '-' }}</td>
+                    <td class="actions-cell">
+                      <button class="btn-icon" (click)="onEditValue(value)" title="Edit">✎</button>
+                      <button class="btn-icon danger" (click)="onDeleteValue(value)" title="Delete">🗑</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</app-modal>
+
+<app-enums-value-form-modal
+  [isOpen]="showValueFormModal()"
+  [enumId]="enum()?.id || 0"
+  [valueToEdit]="editingValue()"
+  (save)="onSaveValue($event)"
+  (cancel)="onCancelValueForm()"
+/>
+
+<app-enums-bulk-import-modal
+  [isOpen]="showBulkImportModal()"
+  (save)="onSaveBulkImport($event)"
+  (cancel)="onCancelBulkImport()"
+/>

@@ -3,12 +3,12 @@ import { CommonModule } from '@angular/common';
 import { EnumService } from '../../../services/enum.service';
 import { ParserContextService } from '../../../services/parser-context.service';
 import { Enum } from '../../../models/enum.model';
-import { EnumFormModalComponent } from './enum-form-modal.component';
-import { EnumExpandedViewComponent } from './enum-expanded-view.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { EnumFormModalComponent } from './enum-form-modal.component-old';
+import { EnumExpandedViewComponent } from './enum-expanded-view.component-old';
 
 @Component({
-  selector: 'app-enums-list',
+  selector: 'app-enums-list-old',
   imports: [CommonModule, EnumFormModalComponent, EnumExpandedViewComponent, IconComponent],
   template: `
     <div class="enums-container">

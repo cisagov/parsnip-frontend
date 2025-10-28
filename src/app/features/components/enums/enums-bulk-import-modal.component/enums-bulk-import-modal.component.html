@@ -1,0 +1,116 @@
+<app-modal 
+    [isOpen]="isOpen()" 
+    [title]="'Bulk Import Enum Values'"
+    (close)="onCancel()"
+    [wide]="true">
+    <div class="bulk-import-container">
+    <div class="instructions">
+        <h3>📋 Import Format</h3>
+        <p>Paste your data in one of the following formats:</p>
+        
+        <div class="format-examples">
+        <div class="format-option">
+            <h4>CSV Format (Recommended)</h4>
+            <pre class="example">field_value, field_name, log_value, field_note
+0x01, READ_COILS, Read Coils, Read coil status
+0x02, READ_DISCRETE_INPUTS, Read Discrete Inputs, Read input status
+0x03, READ_HOLDING_REGISTERS, Read Holding Registers, Read holding registers</pre>
+        </div>
+        
+        <div class="format-option">
+            <h4>Tab-Separated (TSV)</h4>
+            <pre class="example">0x01	READ_COILS	Read Coils	Read coil status
+0x02	READ_DISCRETE_INPUTS	Read Discrete Inputs	Read input status</pre>
+        </div>
+
+        <div class="format-option">
+            <h4>JSON Format</h4>
+            <pre class="example">[
+{{"{"}} "field_value": "0x01", "field_name": "READ_COILS", "log_value": "Read Coils", "field_note": "Read coil status" {{"}"}},
+{{"{"}} "field_value": "0x02", "field_name": "READ_DISCRETE_INPUTS", "log_value": "Read Discrete Inputs", "field_note": "Read input status" {{"}"}}
+]</pre>
+        </div>
+        </div>
+    </div>
+
+    <div class="input-section">
+        <label for="bulkData">Paste Your Data:</label>
+        <textarea 
+        id="bulkData"
+        [(ngModel)]="inputText"
+        (ngModelChange)="onInputChange()"
+        class="bulk-textarea"
+        placeholder="Paste CSV, TSV, or JSON data here..."
+        rows="12"></textarea>
+        
+        <div class="parse-controls">
+        <button type="button" class="btn btn-secondary" (click)="parseInput()">
+            🔍 Parse & Preview
+        </button>
+        @if (parsedValues().length > 0) {
+            <span class="parse-info">
+            Found {{ parsedValues().length }} values 
+            ({{ validCount() }} valid, {{ invalidCount() }} invalid)
+            </span>
+        }
+        </div>
+    </div>
+
+    @if (parseError()) {
+        <div class="error-message">
+        <strong>Parse Error:</strong> {{ parseError() }}
+        </div>
+    }
+
+    @if (parsedValues().length > 0) {
+        <div class="preview-section">
+        <h3>Preview ({{ parsedValues().length }} values)</h3>
+        <div class="preview-table-container">
+            <table class="preview-table">
+            <thead>
+                <tr>
+                <th>#</th>
+                <th>Field Value</th>
+                <th>Field Name</th>
+                <th>Log Value</th>
+                <th>Field Note</th>
+                <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (value of parsedValues(); track $index) {
+                <tr [class.invalid-row]="!value.valid">
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ value.field_value || '-' }}</td>
+                    <td>{{ value.field_name || '-' }}</td>
+                    <td>{{ value.log_value || '-' }}</td>
+                    <td>{{ value.field_note || '-' }}</td>
+                    <td>
+                    @if (value.valid) {
+                        <span class="status-valid">✓ Valid</span>
+                    } @else {
+                        <span class="status-invalid">✗ {{ value.error }}</span>
+                    }
+                    </td>
+                </tr>
+                }
+            </tbody>
+            </table>
+        </div>
+        </div>
+    }
+
+    <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        <span>✕</span> Cancel
+        </button>
+        <button 
+        type="button" 
+        class="btn btn-primary" 
+        [disabled]="!canImport()"
+        (click)="onImport()">
+        <span>⬆</span> Import {{ validCount() }} Values
+        </button>
+    </div>
+    </div>
+</app-modal>

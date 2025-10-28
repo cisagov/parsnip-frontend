@@ -1,0 +1,83 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="valueToEdit() ? 'Edit Enum Value' : 'Add Enum Value'"
+  (close)="onCancel()"
+>
+  <form (ngSubmit)="onSubmit()" #valueForm="ngForm">
+    <div class="form-group">
+      <label for="field_value">Field Value *</label>
+      <input
+        type="text"
+        id="field_value"
+        name="field_value"
+        [(ngModel)]="formData.field_value"
+        required
+        class="form-control"
+        placeholder="e.g., 1, 0x01, 255, 0xFF"
+      />
+      <small class="help-text">
+        The actual numeric/hex value read from the protocol packet
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="field_name">Field Name *</label>
+      <input
+        type="text"
+        id="field_name"
+        name="field_name"
+        [(ngModel)]="formData.field_name"
+        required
+        class="form-control"
+        placeholder="e.g., REQUEST, RESPONSE, SYN, ACK"
+      />
+      <small class="help-text">
+        Constant name used in generated code (typically UPPERCASE)
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="log_value">Log Value *</label>
+      <input
+        type="text"
+        id="log_value"
+        name="log_value"
+        [(ngModel)]="formData.log_value"
+        required
+        class="form-control"
+        placeholder="e.g., Request Message, Response, Synchronize"
+      />
+      <small class="help-text">
+        Human-readable text displayed in logs and UI output
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="field_note">Field Note</label>
+      <input
+        type="text"
+        id="field_note"
+        name="field_note"
+        [(ngModel)]="formData.field_note"
+        class="form-control"
+        placeholder="e.g., Sent by client to initiate connection"
+      />
+      <small class="help-text">
+        Optional documentation explaining when/why this value is used
+      </small>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        ✕ Cancel
+      </button>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!valueForm.form.valid"
+      >
+        ✓ Save
+      </button>
+    </div>
+  </form>
+</app-modal>
