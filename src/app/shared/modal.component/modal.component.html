@@ -1,0 +1,20 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="onBackdropClick()">
+    <div
+      class="modal-content"
+      [class.wide]="wide()"
+      (click)="onContentClick($event)"
+    >
+      <div class="modal-header">
+        <h2>{{ title() }}</h2>
+        <button class="close-btn" (click)="close.emit()" type="button">
+          ×
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <ng-content></ng-content>
+      </div>
+    </div>
+  </div>
+}

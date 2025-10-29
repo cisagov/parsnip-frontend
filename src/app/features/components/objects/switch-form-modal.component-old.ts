@@ -1,7 +1,7 @@
 import { Component, input, output, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ModalComponent } from '../../../shared/modal/modal.component';
+import { ModalComponent } from '../../../shared/modal.component/modal.component';
 import { SwitchService, Switch, SwitchDependency, SwitchOption, SwitchDefaultAction } from '../../../services/switch.service';
 import { EnumService } from '../../../services/enum.service';
 import { ObjectService } from '../../../services/object.service';

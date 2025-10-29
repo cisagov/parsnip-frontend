@@ -1,7 +1,7 @@
 import { Component, input, output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ModalComponent } from '../../../../shared/modal/modal.component';
+import { ModalComponent } from '../../../../shared/modal.component/modal.component';
 import { Bitfield } from '../../../../models/bitfield.model';
 
 @Component({

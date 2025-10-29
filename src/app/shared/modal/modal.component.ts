@@ -2,7 +2,7 @@ import { Component, input, output, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-modal',
+  selector: 'app-modal-old',
   imports: [CommonModule],
   template: `
     @if (isOpen()) {

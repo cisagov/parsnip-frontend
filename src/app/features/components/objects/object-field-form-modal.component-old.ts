@@ -2,7 +2,7 @@ import { Component, input, output, signal, OnInit, OnChanges, SimpleChanges, inj
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ObjectField } from '../../../models/object.model';
-import { ModalComponent } from '../../../shared/modal/modal.component';
+import { ModalComponent } from '../../../shared/modal.component/modal.component';
 import { EnumService } from '../../../services/enum.service';
 import { BitfieldService } from '../../../services/bitfield.service';
 import { ObjectService } from '../../../services/object.service';

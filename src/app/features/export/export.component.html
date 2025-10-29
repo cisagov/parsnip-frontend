@@ -1,0 +1,163 @@
+<div class="container">
+  <h1>Export Configuration</h1>
+  <p class="subtitle">Download your parser configuration files</p>
+
+  <!-- Parser Selection -->
+  <div class="parser-selector">
+    <label for="parser-select">Select Parser to Export:</label>
+    <select
+      id="parser-select"
+      [(ngModel)]="selectedParser"
+      (change)="onParserChange()"
+      class="parser-dropdown"
+    >
+      <option value="">-- Select a Parser --</option>
+      @for (config of allParsers(); track config.parser_name) {
+        <option [value]="config.parser_name">
+          {{ config.parser_name }}
+        </option>
+      }
+    </select>
+  </div>
+
+  @if (!selectedParser) {
+    <div class="card empty-state">
+      <h2>No Parser Selected</h2>
+      <p>
+        Please select a parser from the dropdown above to export its
+        configuration.
+      </p>
+      <p class="hint">
+        Or <a routerLink="/files">create a new parser</a> to get started.
+      </p>
+    </div>
+  } @else {
+    <!-- Export Summary -->
+    <div class="card summary-section">
+      <h2>Export Summary: {{ selectedParser }}</h2>
+      <div class="summary-stats">
+        <div class="stat-item">
+          <span class="stat-label">Enumerations:</span>
+          <span class="stat-value">{{ enumCount() }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">BitFields:</span>
+          <span class="stat-value">{{ bitfieldCount() }}</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Objects:</span>
+          <span class="stat-value">{{ objectCount() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Options -->
+    <div class="export-grid">
+      <div class="card export-card">
+        <div class="export-icon">📄</div>
+        <h3>Parser Configuration</h3>
+        <p>Export parser settings and configuration</p>
+        <button
+          class="btn btn-primary"
+          (click)="exportConfiguration()"
+          [disabled]="exporting()"
+        >
+          {{ exporting() ? 'Exporting...' : 'Download Configuration' }}
+        </button>
+      </div>
+
+      <div class="card export-card">
+        <div class="export-icon">🔢</div>
+        <h3>Enumerations</h3>
+        <p>Export {{ enumCount() }} enum definition(s)</p>
+        <button
+          class="btn btn-primary"
+          (click)="exportEnums()"
+          [disabled]="exporting() || enumCount() === 0"
+        >
+          {{ exporting() ? 'Exporting...' : 'Download Enums' }}
+        </button>
+      </div>
+
+      <div class="card export-card">
+        <div class="export-icon">🔲</div>
+        <h3>BitFields</h3>
+        <p>Export {{ bitfieldCount() }} bitfield definition(s)</p>
+        <button
+          class="btn btn-primary"
+          (click)="exportBitfields()"
+          [disabled]="exporting() || bitfieldCount() === 0"
+        >
+          {{ exporting() ? 'Exporting...' : 'Download BitFields' }}
+        </button>
+      </div>
+
+      <div class="card export-card">
+        <div class="export-icon">📦</div>
+        <h3>Objects</h3>
+        <p>Export {{ objectCount() }} object definition(s)</p>
+        <button
+          class="btn btn-primary"
+          (click)="exportObjects()"
+          [disabled]="exporting() || objectCount() === 0"
+        >
+          {{ exporting() ? 'Exporting...' : 'Download Objects' }}
+        </button>
+      </div>
+
+      <div class="card export-card complete-export">
+        <div class="export-icon">📦</div>
+        <h3>Complete Package</h3>
+        <p>Export all components in one ZIP file</p>
+        <button
+          class="btn btn-primary btn-large"
+          (click)="exportAll()"
+          [disabled]="exporting()"
+        >
+          {{ exporting() ? 'Exporting...' : '⬇ Download All' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Export Info -->
+    <div class="card info-section">
+      <h2>💡 About Exports</h2>
+      <p>
+        Each export creates a ZIP file containing JSON files with your parser
+        configuration. These files can be used for:
+      </p>
+      <ul>
+        <li>
+          <strong>Configuration:</strong> Parser settings, entry points, and
+          protocol details
+        </li>
+        <li>
+          <strong>Enumerations:</strong> All enum definitions with their values
+          and references
+        </li>
+        <li>
+          <strong>BitFields:</strong> Bit field structures with field
+          definitions and ranges
+        </li>
+        <li>
+          <strong>Objects:</strong> Complex object structures with fields,
+          dependencies, and nested objects
+        </li>
+      </ul>
+      <p class="hint">
+        <strong>Tip:</strong> Use "Download All" to get a complete package with
+        all components in one file.
+      </p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="actions-section">
+      <button class="btn btn-secondary" routerLink="/review">
+        ← Back to Review
+      </button>
+      <button class="btn btn-secondary" routerLink="/components">
+        Edit Components
+      </button>
+    </div>
+  }
+</div>

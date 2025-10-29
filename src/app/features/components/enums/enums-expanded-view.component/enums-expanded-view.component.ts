@@ -1,6 +1,6 @@
 import { Component, input, output, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ModalComponent } from '../../../../shared/modal/modal.component';
+import { ModalComponent } from '../../../../shared/modal.component/modal.component';
 import { Enum, EnumValue } from '../../../../models/enum.model';
 import { EnumService } from '../../../../services/enum.service';
 import { EnumsValueFormModalComponent } from '../enums-value-form-modal.component/enums-value-form-modal.component';
