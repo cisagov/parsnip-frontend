@@ -16,7 +16,7 @@ interface ConnectionInfo {
 }
 
 @Component({
-  selector: 'app-objects-graph-view',
+  selector: 'app-objects-graph-view-old',
   standalone: true,
   imports: [CommonModule, IconComponent],
   template: `

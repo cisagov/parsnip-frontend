@@ -1,0 +1,201 @@
+import { Component, inject, signal, OnInit, effect } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ObjectService } from '../../../../services/object.service';
+import { ParserContextService } from '../../../../services/parser-context.service';
+import { ObjectEntity } from '../../../../models/object.model';
+import { ObjectsFormModalComponent } from '../../objects/objects-form-modal.component/objects-form-modal.component';
+import { ObjectsExpandedViewComponent } from '../../objects/objects-expanded-view.component/objects-expanded-view.component';
+import { ObjectsGraphViewComponent } from '../../objects/objects-graph-view.component/objects-graph-view.component';
+import { IconComponent } from '../../../../shared/icon/icon.component';
+import { DirectFieldService } from '../../../../services/direct-field.service';
+
+@Component({
+  selector: 'app-objects-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    IconComponent, 
+    ObjectsExpandedViewComponent,
+    ObjectsFormModalComponent,
+    ObjectsGraphViewComponent,
+  ],
+  templateUrl: './objects-list.component.html',
+  styleUrls: ['./objects-list.component.scss'],
+})
+export class ObjectsListComponent implements OnInit {
+  private readonly objectService = inject(ObjectService);
+  readonly parserContext = inject(ParserContextService);
+  private readonly directFieldService = inject(DirectFieldService);
+
+  readonly directFields = this.directFieldService.directFields;
+  readonly objectNames = this.objectService.objects;
+  readonly loading = this.objectService.loading;
+
+  readonly showFormModal = signal(false);
+  readonly editingObject = signal<ObjectEntity | null>(null);
+  readonly expandedObject = signal<ObjectEntity | null>(null);
+  readonly expandedObjectName = signal<string | null>(null);
+  readonly viewMode = signal<'list' | 'graph'>('list');
+
+  constructor() {
+    effect(() => {
+      const parser = this.parserContext.selectedParser();
+      if (parser) {
+        this.loadObjects();
+      } else {
+        this.objectService.objects.set([]);
+      }
+    });
+  }
+
+  ngOnInit() {
+    this.loadObjects();
+    this.loadDirectFields();
+  }
+
+  loadObjects() {
+    this.objectService.getObjects().subscribe();
+  }
+
+  loadDirectFields() {
+    this.directFieldService.getDirectFields().subscribe();
+  }
+
+  getFieldsForObject() {
+    return this.directFields();
+  }
+
+  onAdd() {
+    this.editingObject.set(null);
+    this.showFormModal.set(true);
+  }
+
+  onAddComponent(objectName: string) {
+    console.log('Add component to object:', objectName);
+    // TODO: Implement modal for adding fields/switches
+  }
+
+  onEdit(objectName: string) {
+    this.objectService.getObject(objectName).subscribe({
+      next: (object) => {
+        this.editingObject.set(object);
+        this.showFormModal.set(true);
+      },
+      error: (err) => {
+        console.error('Error fetching object:', err);
+        alert('Failed to load object details');
+      },
+    });
+  }
+
+  onExpand(objectName: string) {
+    if (this.expandedObjectName() === objectName) {
+      this.expandedObject.set(null);
+      this.expandedObjectName.set(null);
+    } else {
+      this.objectService.getObject(objectName).subscribe({
+        next: (object) => {
+          this.expandedObject.set(object);
+          this.expandedObjectName.set(objectName);
+        },
+        error: (err) => {
+          console.error('Error fetching object:', err);
+          alert('Failed to load object details');
+        },
+      });
+    }
+  }
+
+  onDelete(objectName: string) {
+    if (confirm(`Are you sure you want to delete "${objectName}"?`)) {
+      this.objectService.deleteObject(objectName).subscribe({
+        next: () => {
+          this.loadObjects();
+          if (this.expandedObjectName() === objectName) {
+            this.expandedObject.set(null);
+            this.expandedObjectName.set(null);
+          }
+        },
+        error: (err) => {
+          console.error('Error deleting object:', err);
+          alert('Failed to delete object');
+        },
+      });
+    }
+  }
+
+  onSaveObject(event: { type: 'object' | 'direct-field'; data: any }) {
+    if (event.type === 'object') {
+      if (this.editingObject()) {
+        this.objectService
+          .updateObject(this.editingObject()!.name, event.data)
+          .subscribe({
+            next: () => {
+              this.showFormModal.set(false);
+              this.editingObject.set(null);
+              this.loadObjects();
+            },
+            error: (err) => {
+              console.error('Error updating object:', err);
+              alert('Failed to update object');
+            },
+          });
+      } else {
+        this.objectService.createObject(event.data).subscribe({
+          next: () => {
+            this.showFormModal.set(false);
+            this.loadObjects();
+          },
+          error: (err) => {
+            console.error('Error creating object:', err);
+            alert('Failed to create object');
+          },
+        });
+      }
+    } else {
+      this.directFieldService.createDirectField(event.data).subscribe({
+        next: () => this.loadDirectFields(),
+        error: (err) => {
+          console.error('Error creating direct field:', err);
+          alert('Failed to create direct field');
+        },
+      });
+      this.showFormModal.set(false);
+    }
+  }
+
+  onCancelForm() {
+    this.showFormModal.set(false);
+    this.editingObject.set(null);
+  }
+
+  onCloseExpanded() {
+    this.expandedObject.set(null);
+    this.expandedObjectName.set(null);
+  }
+
+  onDownload() {
+    const parserName = this.parserContext.getParserName();
+    if (!parserName) {
+      alert('Please select a parser first.');
+      return;
+    }
+
+    this.objectService.downloadObjects().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${parserName}_objects.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Download failed:', err);
+        alert('Failed to download objects. Please try again.');
+      },
+    });
+  }
+}

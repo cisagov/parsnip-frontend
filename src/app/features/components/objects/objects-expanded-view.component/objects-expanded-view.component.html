@@ -1,0 +1,231 @@
+@if (isOpen() && object()) {
+  <div class="expanded-overlay">
+    <div class="expanded-content">
+      <div class="expanded-header">
+        <h2>{{ object()!.name }}</h2>
+        <button class="close-btn" (click)="onClose()" title="Close">
+          <span>↙</span> Collapse
+        </button>
+      </div>
+
+      <div class="expanded-body">
+        <!-- Object Info -->
+        <div class="object-info">
+          <div class="info-item">
+            <strong>Reference:</strong>
+            <span>{{ object()!.reference || 'N/A' }}</span>
+          </div>
+
+          @if (object()!.note) {
+            <div class="info-item">
+              <strong>Note:</strong>
+              <span>{{ object()!.note }}</span>
+            </div>
+          }
+
+          <div class="info-item">
+            <strong>Scope:</strong>
+            <span>{{ object()!.scope }}</span>
+          </div>
+          <div class="info-item">
+            <strong>Log Independently:</strong>
+            <span>{{ object()!.log_independently ? 'Yes' : 'No' }}</span>
+          </div>
+          <div class="info-item">
+            <strong>Log With Parent:</strong>
+            <span>{{ object()!.log_with_parent ? 'Yes' : 'No' }}</span>
+          </div>
+
+          @if (object()!.endianness) {
+            <div class="info-item">
+              <strong>Endianness:</strong>
+              <span>
+                {{ object()!.endianness === 'big' ? 'Big Endian' : 'Little Endian' }}
+              </span>
+            </div>
+          }
+        </div>
+
+        <!-- Fields Section -->
+        <div class="fields-section">
+          <div class="section-header">
+            <h3>Object Fields ({{ fields().length }})</h3>
+            <div class="header-actions">
+              <button class="btn btn-sm btn-secondary" (click)="onBulkImportFields()">
+                ⬆ Bulk Import
+              </button>
+              <button class="btn btn-sm btn-primary" (click)="onAddField()">
+                + Add Field
+              </button>
+            </div>
+          </div>
+
+          <app-objects-field-form-modal
+            [isOpen]="showFieldModal()"
+            [fieldToEdit]="editingField()"
+            [currentObjectName]="object()?.name || ''"
+            (save)="onSaveField($event)"
+            (cancel)="onCancelFieldForm()"
+          />
+
+          <app-objects-field-bulk-import-modal
+            [isOpen]="showBulkImportModal()"
+            (save)="onSaveBulkImportFields($event)"
+            (cancel)="onCancelBulkImport()"
+          />
+
+          @if (loadingFields()) {
+            <div class="spinner"></div>
+          } @else if (fields().length === 0) {
+            <p class="empty-state">
+              No fields defined yet. Click "Add Field" to create one.
+            </p>
+          } @else {
+            <div class="table-container">
+              <table class="fields-table">
+                <thead>
+                  <tr>
+                    <th>Offset</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Ref Type Scope</th>
+                    <th>Element Type</th>
+                    <th>Reference Type</th>
+                    <th>Notes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (field of fields(); track field.id) {
+                    <tr>
+                      <td>{{ field.offset }}</td>
+                      <td>{{ field.name }}</td>
+                      <td>{{ field.description || '-' }}</td>
+                      <td>{{ field.type }}</td>
+                      <td>{{ field.size || '-' }}</td>
+                      <td>{{ field.reference_scope || '-' }}</td>
+                      <td>{{ field.element_type || '-' }}</td>
+                      <td>{{ field.reference_type || '-' }}</td>
+                      <td>{{ field.notes || '-' }}</td>
+                      <td>
+                        <div class="action-buttons">
+                          <button
+                            class="btn-icon"
+                            (click)="onEditField(field)"
+                            title="Edit"
+                          >
+                            <span>✎</span>
+                          </button>
+                          <button
+                            class="btn-icon danger"
+                            (click)="onDeleteField(field)"
+                            title="Delete"
+                          >
+                            <span>🗑</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <!-- Switches Section -->
+        <div class="switches-section">
+          <div class="section-header">
+            <h3>Switches ({{ switches().length }})</h3>
+            <button class="btn btn-sm btn-primary" (click)="onAddSwitch()">
+              + Add Switch
+            </button>
+          </div>
+
+          <app-switch-form-modal
+            [isOpen]="showSwitchModal()"
+            [switchToEdit]="editingSwitch()"
+            [parserName]="parserName()"
+            [objectId]="object()?.id || 0"
+            (save)="onSaveSwitch($event)"
+            (cancel)="onCancelSwitchForm()"
+          />
+
+          @if (loadingSwitches()) {
+            <div class="spinner"></div>
+          } @else if (switches().length === 0) {
+            <p class="empty-state">
+              No switches defined yet. Switches enable conditional parsing based on enum values.
+            </p>
+          } @else {
+            <div class="switches-list">
+              @for (sw of switches(); track sw.id) {
+                <div class="switch-card">
+                  <div class="switch-header">
+                    <div class="switch-title">
+                      <span class="switch-icon">🔀</span>
+                      <strong>{{ sw.name }}</strong>
+                    </div>
+                    <div class="switch-actions">
+                      <button
+                        class="btn-icon"
+                        (click)="onEditSwitch(sw)"
+                        title="Edit"
+                      >
+                        <span>✎</span>
+                      </button>
+                      <button
+                        class="btn-icon danger"
+                        (click)="onDeleteSwitch(sw)"
+                        title="Delete"
+                      >
+                        <span>🗑</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="switch-body">
+                    <div class="switch-info">
+                      <span class="label">Dependencies:</span>
+                      @if (sw.dependencies && sw.dependencies.length > 0) {
+                        <span class="value">
+                          {{ sw.dependencies.length }} dependency(ies)
+                        </span>
+                      } @else {
+                        <span class="value text-muted">None</span>
+                      }
+                    </div>
+
+                    <div class="switch-info">
+                      <span class="label">Options:</span>
+                      @if (sw.options && sw.options.length > 0) {
+                        <span class="value">
+                          {{ sw.options.length }} option(s)
+                        </span>
+                      } @else {
+                        <span class="value text-muted">None</span>
+                      }
+                    </div>
+
+                    <div class="switch-info">
+                      <span class="label">Default Action:</span>
+                      @if (sw.default_action) {
+                        <span class="value">
+                          {{ sw.default_action.type }} - {{ sw.default_action.name }}
+                        </span>
+                      } @else {
+                        <span class="value text-muted">None</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -70,13 +70,13 @@ import { EnumExpandedViewComponent } from './enum-expanded-view.component-old';
       }
     </div>
 
-    <app-enum-form-modal
+    <app-enum-form-modal-old
       [isOpen]="showFormModal()"
       [enumToEdit]="editingEnum()"
       (save)="onSaveEnum($event)"
       (cancel)="onCancelForm()" />
 
-    <app-enum-expanded-view
+    <app-enum-expanded-view-old
       [isOpen]="!!expandedEnum()"
       [enum]="expandedEnum()"
       (close)="onCloseExpanded()" />

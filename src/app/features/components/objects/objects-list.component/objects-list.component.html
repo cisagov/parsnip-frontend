@@ -1,0 +1,130 @@
+<div class="objects-container">
+  <div class="list-header">
+    <h2>
+      Objects ({{ objectNames().length }}),
+      Direct Fields ({{ getFieldsForObject().length }})
+    </h2>
+    <div class="actions">
+      <div class="view-toggle">
+        <button
+          class="btn-toggle"
+          [class.active]="viewMode() === 'list'"
+          (click)="viewMode.set('list')"
+          title="List View"
+        >
+          List
+        </button>
+        <button
+          class="btn-toggle"
+          [class.active]="viewMode() === 'graph'"
+          (click)="viewMode.set('graph')"
+          title="Graph View"
+        >
+          Connections
+        </button>
+      </div>
+
+      <button class="icon-btn" (click)="onDownload()" title="Download All">
+        <app-icon name="download"></app-icon>
+      </button>
+
+      <button class="btn-add" (click)="onAdd()" title="Add a New Object">
+        <app-icon name="add" [size]="30"></app-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (viewMode() === 'graph') {
+    <app-objects-graph-view
+      (expand)="onExpand($event)"
+      (edit)="onEdit($event)"
+      (deleteObject)="onDelete($event)"
+    />
+  } @else {
+    @if (loading()) {
+      <div class="spinner"></div>
+    }
+
+    @if (!loading() && objectNames().length === 0) {
+      <div class="card">
+        <p class="empty-state">No objects yet. Click "Add Object" to create one.</p>
+      </div>
+    }
+
+    @for (objectName of objectNames(); track objectName) {
+      <div class="card object-item">
+        <div class="object-header">
+          <div class="object-info">
+            <div class="object-label">Object</div>
+            <h3>{{ objectName }}</h3>
+            <button
+              class="add-component-btn"
+              (click)="onAddComponent(objectName)"
+              title="Add component to object"
+            >
+              ⊕
+            </button>
+          </div>
+          <div class="object-actions">
+            <button class="icon-btn" (click)="onEdit(objectName)" title="Edit">
+              <app-icon name="pen"></app-icon>
+            </button>
+            <button
+              class="icon-btn"
+              [class.active]="expandedObjectName() === objectName"
+              (click)="onExpand(objectName)"
+              title="Expand"
+            >
+              <app-icon name="expand"></app-icon>
+            </button>
+            <button class="icon-btn danger" (click)="onDelete(objectName)" title="Delete">
+              <app-icon name="trash"></app-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  @if (getFieldsForObject().length > 0) {
+    @for (field of getFieldsForObject(); track field.reference) {
+      <div class="card direct-field-item">
+        <div class="direct-field-header">
+          <div class="direct-field-info">
+            <div class="direct-field-label">Direct Field</div>
+            <h3>{{ field.reference }}</h3>
+            <button
+              class="add-component-btn"
+              (click)="onAddComponent(field.reference)"
+              title="Add component to object"
+            >
+              ⊕
+            </button>
+          </div>
+          <div class="object-actions">
+            <button class="icon-btn" (click)="onEdit(field.reference)" title="Edit">
+              <app-icon name="pen"></app-icon>
+            </button>
+            <button class="icon-btn danger" (click)="onDelete(field.reference)" title="Delete">
+              <app-icon name="trash"></app-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<app-objects-form-modal
+  [isOpen]="showFormModal()"
+  [objectToEdit]="editingObject()"
+  (save)="onSaveObject($event)"
+  (cancel)="onCancelForm()"
+/>
+
+<app-objects-expanded-view
+  [isOpen]="!!expandedObject()"
+  [object]="expandedObject()"
+  [parserName]="parserContext.getParserName() || ''"
+  (close)="onCloseExpanded()"
+/>

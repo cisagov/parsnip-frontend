@@ -5,7 +5,7 @@ import { ObjectEntity } from '../../../models/object.model';
 import { ParserContextService } from '../../../services/parser-context.service';
 
 @Component({
-  selector: 'app-object-form-modal',
+  selector: 'app-object-form-modal-old',
   imports: [CommonModule, FormsModule],
   template: `
     @if (isOpen()) {

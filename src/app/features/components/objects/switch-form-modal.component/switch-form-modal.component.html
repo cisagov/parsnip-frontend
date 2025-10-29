@@ -1,0 +1,254 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [title]="switchToEdit() ? 'Edit Switch' : 'Add Switch'"
+  (close)="onCancel()"
+>
+  <div class="switch-form">
+    <!-- Step Indicator -->
+    <div class="step-indicator">
+      <div class="step" [class.active]="currentStep() === 1" [class.completed]="currentStep() > 1">
+        <div class="step-number">1</div>
+        <div class="step-label">Basic Info</div>
+      </div>
+      <div class="step-line"></div>
+      <div class="step" [class.active]="currentStep() === 2" [class.completed]="currentStep() > 2">
+        <div class="step-number">2</div>
+        <div class="step-label">Dependencies</div>
+      </div>
+      <div class="step-line"></div>
+      <div class="step" [class.active]="currentStep() === 3">
+        <div class="step-number">3</div>
+        <div class="step-label">Options</div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    @if (currentStep() === 1) {
+      <div class="form-section">
+        <h3>Switch Information</h3>
+        <div class="form-group">
+          <label for="switch_name">Switch Name *</label>
+          <input
+            id="switch_name"
+            type="text"
+            [(ngModel)]="formData.name"
+            required
+            class="form-control"
+            placeholder="e.g., ProtocolTypeSwitch"
+          />
+          <small class="help-text">A descriptive name for this switch</small>
+        </div>
+
+        <div class="form-group">
+          <label>
+            <input type="checkbox" [(ngModel)]="hasUntilCondition" />
+            Add Until Condition
+          </label>
+          <small class="help-text">Stop parsing when a condition is met</small>
+        </div>
+      </div>
+    }
+
+    <!-- Step 2 -->
+    @if (currentStep() === 2) {
+      <div class="form-section">
+        <h3>Switch Dependency</h3>
+        <p class="section-description">Select the enum that will determine which path to take</p>
+
+        <div class="form-group">
+          <label for="dep_enum">Enum Reference *</label>
+          <select
+            id="dep_enum"
+            [(ngModel)]="selectedDependencyEnum"
+            (change)="onDependencyEnumChange()"
+            class="form-control"
+          >
+            <option value="">-- Select Enum --</option>
+            @for (enum of availableEnums(); track enum.name) {
+              <option [value]="enum.name">{{ enum.name }}</option>
+            }
+          </select>
+        </div>
+
+        @if (selectedDependencyEnum) {
+          <div class="dependency-preview">
+            <h4>Dependency Configuration</h4>
+            <div class="preview-item"><strong>Name:</strong> {{ dependencyName }}</div>
+            <div class="preview-item"><strong>Type:</strong> enum</div>
+            <div class="preview-item"><strong>Reference:</strong> {{ selectedDependencyEnum }}</div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Step 3 -->
+    @if (currentStep() === 3) {
+      <div class="form-section">
+        <h3>Switch Options</h3>
+        <p class="section-description">Define what to parse for each enum value</p>
+
+        @if (selectedDependencyEnum && enumValues().length > 0) {
+          <div class="options-list">
+            @for (enumValue of enumValues(); track enumValue) {
+              <div class="option-card">
+                <div class="option-header">
+                  <strong>When value = {{ enumValue }}</strong>
+                </div>
+                <div class="option-body">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Action Type</label>
+                      <select
+                        [(ngModel)]="getOption(enumValue).action_type"
+                        (change)="onActionTypeChange(enumValue)"
+                        class="form-control"
+                      >
+                        <option value="">-- Select Type --</option>
+                        <option value="object">Parse Object</option>
+                        <option value="enum">Read Enum</option>
+                        <option value="bitfield">Read Bitfield</option>
+                        <option value="int">Read Integer</option>
+                        <option value="bytes">Read Bytes</option>
+                        <option value="string">Read String</option>
+                        <option value="list">Read List</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label>Action Name</label>
+                      <input
+                        type="text"
+                        [(ngModel)]="getOption(enumValue).action_name"
+                        class="form-control"
+                        placeholder="Field name"
+                      />
+                    </div>
+                  </div>
+
+                  @if (needsReference(getOption(enumValue).action_type)) {
+                    <div class="form-group">
+                      <label>Reference {{ getReferenceLabel(getOption(enumValue).action_type) }}</label>
+                      <select
+                        [(ngModel)]="getOption(enumValue).reference_type"
+                        class="form-control"
+                      >
+                        <option value="">-- Select {{ getReferenceLabel(getOption(enumValue).action_type) }} --</option>
+                        @for (ref of getReferenceOptions(getOption(enumValue).action_type); track ref) {
+                          <option [value]="ref">{{ ref }}</option>
+                        }
+                      </select>
+                    </div>
+                  }
+
+                  @if (needsSize(getOption(enumValue).action_type)) {
+                    <div class="form-group">
+                      <label>Size (bytes)</label>
+                      <input
+                        type="number"
+                        [(ngModel)]="getOption(enumValue).action_size"
+                        class="form-control"
+                        min="1"
+                      />
+                    </div>
+                  }
+
+                  <div class="form-group">
+                    <label>Description (optional)</label>
+                    <input
+                      type="text"
+                      [(ngModel)]="getOption(enumValue).action_description"
+                      class="form-control"
+                      placeholder="Optional description"
+                    />
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="default-action-section">
+            <h4>Default Action</h4>
+            <p class="help-text">What to parse if no option matches</p>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Action Type</label>
+                <select
+                  [(ngModel)]="defaultAction.type"
+                  (change)="onDefaultActionTypeChange()"
+                  class="form-control"
+                >
+                  <option value="">-- None (Skip) --</option>
+                  <option value="object">Parse Object</option>
+                  <option value="enum">Read Enum</option>
+                  <option value="bitfield">Read Bitfield</option>
+                  <option value="int">Read Integer</option>
+                  <option value="bytes">Read Bytes</option>
+                </select>
+              </div>
+
+              @if (defaultAction.type) {
+                <div class="form-group">
+                  <label>Action Name</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="defaultAction.name"
+                    class="form-control"
+                    placeholder="Field name"
+                  />
+                </div>
+              }
+            </div>
+
+            @if (defaultAction.type && needsReference(defaultAction.type)) {
+              <div class="form-group">
+                <label>Reference {{ getReferenceLabel(defaultAction.type) }}</label>
+                <select
+                  [(ngModel)]="defaultAction.reference_type"
+                  class="form-control"
+                >
+                  <option value="">-- Select {{ getReferenceLabel(defaultAction.type) }} --</option>
+                  @for (ref of getReferenceOptions(defaultAction.type); track ref) {
+                    <option [value]="ref">{{ ref }}</option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <p>Please go back and select an enum to define options</p>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+      <div class="navigation-buttons">
+        @if (currentStep() > 1) {
+          <button type="button" class="btn btn-secondary" (click)="previousStep()">← Previous</button>
+        }
+        @if (currentStep() < 3) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="nextStep()"
+            [disabled]="!canProceed()"
+          >
+            Next →
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="onSubmit()"
+            [disabled]="!isValid()"
+          >
+            {{ switchToEdit() ? 'Update' : 'Create' }} Switch
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</app-modal>

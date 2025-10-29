@@ -1,0 +1,185 @@
+@if (isOpen()) {
+  <div class="modal-overlay" (click)="onCancel()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="tabs">
+          <button
+            class="tab"
+            [class.active]="activeTab() === 'object'"
+            (click)="activeTab.set('object')"
+          >
+            Add Object
+          </button>
+          <button
+            class="tab"
+            [class.active]="activeTab() === 'direct-field'"
+            (click)="activeTab.set('direct-field')"
+          >
+            Add Direct Field
+          </button>
+        </div>
+        <button class="close-btn" (click)="onCancel()">×</button>
+      </div>
+
+      <form (ngSubmit)="onSubmit()" #objectForm="ngForm">
+        @if (activeTab() === 'object') {
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="name">Object Name *</label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                [(ngModel)]="formData.name"
+                required
+                class="form-control"
+                placeholder="Enter object name"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="reference">Object Reference</label>
+              <input
+                type="text"
+                id="reference"
+                name="reference"
+                [(ngModel)]="formData.reference"
+                class="form-control"
+                placeholder="String"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="note">Object Note</label>
+              <input
+                type="text"
+                id="note"
+                name="note"
+                [(ngModel)]="formData.note"
+                class="form-control"
+                placeholder="String"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="scope">Object Scope *</label>
+              <select
+                id="scope"
+                name="scope"
+                [(ngModel)]="formData.scope"
+                required
+                class="form-control"
+              >
+                <option value="">Select scope</option>
+                @for (scope of getAvailableScopes(); track scope) {
+                  <option [value]="scope">{{ scope }}</option>
+                }
+                @if (getAvailableScopes().length === 0) {
+                  <option disabled>No scopes defined in parser</option>
+                }
+              </select>
+              <small class="help-text">
+                Scope for organizing related objects. Manage scopes in the parser settings.
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label>Logging Options</label>
+              <div class="checkbox-group">
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="log_independently"
+                    [(ngModel)]="formData.log_independently"
+                  />
+                  Log Independently
+                </label>
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="log_with_parent"
+                    [(ngModel)]="formData.log_with_parent"
+                  />
+                  Log With Parent
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="endianness">Endianness</label>
+              <select
+                id="endianness"
+                name="endianness"
+                [(ngModel)]="formData.endianness"
+                class="form-control"
+              >
+                <option value="">Select endianness</option>
+                <option value="big">Big Endian</option>
+                <option value="little">Little Endian</option>
+              </select>
+            </div>
+          </div>
+        } @else {
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="field_reference">Direct Field Reference *</label>
+              <input
+                type="text"
+                id="field_reference"
+                name="field_reference"
+                [(ngModel)]="directFieldData.reference"
+                required
+                class="form-control"
+                placeholder="String"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="field_note">Direct Field Note</label>
+              <input
+                type="text"
+                id="field_note"
+                name="field_note"
+                [(ngModel)]="directFieldData.note"
+                class="form-control"
+                placeholder="String"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="field_type">Direct Field Type *</label>
+              <select
+                id="field_type"
+                name="field_type"
+                [(ngModel)]="directFieldData.type"
+                required
+                class="form-control"
+              >
+                <option value="">Select</option>
+                <option value="unsigned_integer">Unsigned Integer</option>
+                <option value="integer">Integer</option>
+                <option value="bytes">Bytes</option>
+                <option value="float">Float Value</option>
+                <option value="void">Void</option>
+                <option value="list">List</option>
+              </select>
+            </div>
+          </div>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="onCancel()">
+            <span>✕</span> Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="!objectForm.form.valid"
+          >
+            <span>✓</span> Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

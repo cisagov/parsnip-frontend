@@ -8,7 +8,7 @@ import { ObjectService } from '../../../services/object.service';
 import { BitfieldService } from '../../../services/bitfield.service';
 
 @Component({
-  selector: 'app-switch-form-modal',
+  selector: 'app-switch-form-modal-old',
   imports: [CommonModule, FormsModule, ModalComponent],
   template: `
     <app-modal 

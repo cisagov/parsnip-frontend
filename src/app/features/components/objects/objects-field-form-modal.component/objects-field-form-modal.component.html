@@ -1,0 +1,492 @@
+<app-modal 
+    [isOpen]="isOpen()" 
+    [title]="fieldToEdit() ? 'Edit Field' : 'Add Field'"
+    (close)="onCancel()">
+    <form (ngSubmit)="onSubmit()" #fieldForm="ngForm">
+    <!-- Basic Fields -->
+    <div class="form-section">
+        <h3>Basic Information</h3>
+        
+        <div class="form-row">
+        <div class="form-group">
+            <label for="name">Field Name *</label>
+            <input 
+            type="text" 
+            id="name" 
+            name="name" 
+            [(ngModel)]="formData.name" 
+            required 
+            class="form-control"
+            placeholder="e.g., status, packet_length, header">
+        </div>
+
+        <div class="form-group">
+            <label for="offset">Offset *</label>
+            <input 
+            type="number" 
+            id="offset" 
+            name="offset" 
+            [(ngModel)]="formData.offset" 
+            required 
+            class="form-control"
+            placeholder="Byte offset (e.g., 0, 4, 8)">
+        </div>
+        </div>
+
+        <div class="form-group">
+        <label for="description">Description</label>
+        <textarea 
+            id="description" 
+            name="description" 
+            [(ngModel)]="formData.description" 
+            class="form-control"
+            placeholder="Describe this field's purpose"
+            rows="2"></textarea>
+        </div>
+    </div>
+
+    <!-- Type Selection (Cascading) -->
+    <div class="form-section">
+        <h3>Type Configuration</h3>
+        
+        <div class="form-group">
+        <label for="type">Field Type *</label>
+        <select 
+            id="type" 
+            name="type" 
+            [(ngModel)]="formData.type" 
+            (change)="onTypeChange()" 
+            required 
+            class="form-control">
+            <option value="">-- Select Type --</option>
+            <optgroup label="Primitive Types">
+            <option value="uint">Unsigned Integer</option>
+            <option value="int">Signed Integer</option>
+            <option value="bytes">Bytes</option>
+            <option value="float">Float Value</option>
+            <option value="void">Void</option>
+            </optgroup>
+            <optgroup label="Reference Types">
+            <option value="enum">🔗 Enum Reference</option>
+            <option value="bitfield">🔗 Bitfield Reference</option>
+            <option value="object">🔗 Object Reference</option>
+            </optgroup>
+            <optgroup label="Collection Types">
+            <option value="list">📚 List/Array</option>
+            </optgroup>
+        </select>
+        </div>
+
+        <!-- Conditional: Integer subtype -->
+        @if (formData.type === 'uint' || formData.type === 'int') {
+        <div class="form-group">
+            <label for="size">{{ formData.type === 'uint' ? 'Unsigned' : 'Signed' }} Integer Size *</label>
+            <select id="size" name="size" [(ngModel)]="formData.size" required class="form-control">
+            <option value="">-- Select Size --</option>
+            <option value="8">8-bit ({{ formData.type }}8)</option>
+            <option value="16">16-bit ({{ formData.type }}16)</option>
+            <option value="32">32-bit ({{ formData.type }}32)</option>
+            <option value="64">64-bit ({{ formData.type }}64)</option>
+            </select>
+        </div>
+        }
+
+        <!-- Conditional: Bytes size -->
+        @if (formData.type === 'bytes') {
+        <div class="form-group">
+            <label for="size">Byte Size</label>
+            <input 
+            type="number" 
+            id="size" 
+            name="size" 
+            [(ngModel)]="formData.size" 
+            class="form-control"
+            placeholder="Number of bytes (optional if variable-length)">
+        </div>
+        }
+
+        <!-- Conditional: Reference type dropdown (for enum/bitfield/object) -->
+        @if (isReferenceType(formData.type)) {
+        <div class="form-group">
+            <label for="reference_type">
+            Reference {{ formData.type === 'enum' ? 'Enum' : formData.type === 'bitfield' ? 'Bitfield' : 'Object' }} *
+            </label>
+            <select 
+            id="reference_type" 
+            name="reference_type" 
+            [(ngModel)]="formData.reference_type" 
+            (change)="onReferenceSelected()"
+            required 
+            class="form-control">
+            <option value="">-- Select {{ formData.type === 'enum' ? 'Enum' : formData.type === 'bitfield' ? 'Bitfield' : 'Object' }} --</option>
+            @if (loadingReferences()) {
+                <option disabled>Loading...</option>
+            } @else {
+                @for (ref of getAvailableReferences(); track ref) {
+                <option [value]="ref">{{ ref }}</option>
+                }
+                @if (getAvailableReferences().length === 0) {
+                <option disabled>No {{ formData.type }}s available in this parser</option>
+                }
+            }
+            </select>
+            <small class="help-text">
+            @if (formData.type === 'object') {
+                <strong>🔗 Embedded Object:</strong> This field will contain a nested instance of the selected object.
+            } @else if (formData.type === 'enum') {
+                <strong>🔗 Enum Reference:</strong> This field will use values from the selected enum.
+            } @else if (formData.type === 'bitfield') {
+                <strong>🔗 Bitfield Reference:</strong> This field will use the selected bitfield structure.
+            }
+            @if (getAvailableReferences().length === 0 && !loadingReferences()) {
+                <span class="warning">⚠️ No {{ formData.type }}s have been created yet in this parser. Create one first!</span>
+            }
+            </small>
+        </div>
+
+        <!-- Reference Scope: Show inherited scope or allow override -->
+        @if (formData.reference_type) {
+            <div class="form-group scope-info">
+            <label>
+                <input 
+                type="checkbox" 
+                [(ngModel)]="useCustomScope" 
+                name="use_custom_scope">
+                Customize reference scope (by default, inherits from referenced {{ formData.type }})
+            </label>
+            
+            @if (useCustomScope) {
+                <input 
+                type="text" 
+                id="reference_scope" 
+                name="reference_scope" 
+                [(ngModel)]="formData.reference_scope" 
+                class="form-control"
+                placeholder="e.g., general, protocol, application">
+                <small class="help-text">⚠️ Custom scope - normally this inherits from the referenced {{ formData.type }}</small>
+            } @else {
+                <div class="inherited-scope">
+                <small class="help-text">
+                    ℹ️ Scope will be inherited from <strong>{{ formData.reference_type }}</strong>
+                </small>
+                </div>
+            }
+            </div>
+        }
+        }
+
+        <!-- Conditional: List element type -->
+        @if (formData.type === 'list') {
+        <div class="form-group">
+            <label for="element_type">List Element Type *</label>
+            <select 
+            id="element_type" 
+            name="element_type" 
+            [(ngModel)]="formData.element_type" 
+            (change)="onElementTypeChange()" 
+            required 
+            class="form-control">
+            <option value="">-- Select Element Type --</option>
+            <optgroup label="Primitive Types">
+                <option value="uint8">uint8</option>
+                <option value="uint16">uint16</option>
+                <option value="uint32">uint32</option>
+                <option value="uint64">uint64</option>
+                <option value="int8">int8</option>
+                <option value="int16">int16</option>
+                <option value="int32">int32</option>
+                <option value="int64">int64</option>
+                <option value="bytes">bytes</option>
+                <option value="float">float</option>
+            </optgroup>
+            <optgroup label="Reference Types">
+                <option value="enum">🔗 Enum</option>
+                <option value="bitfield">🔗 Bitfield</option>
+                <option value="object">🔗 Object</option>
+            </optgroup>
+            </select>
+            <small class="help-text">What type of elements does this list contain?</small>
+        </div>
+
+        <!-- Nested: If list element is a reference type -->
+        @if (isReferenceType(formData.element_type)) {
+            <div class="form-group nested">
+            <label for="list_reference_type">
+                List of {{ formData.element_type === 'enum' ? 'Enums' : formData.element_type === 'bitfield' ? 'Bitfields' : 'Objects' }} - Select Type *
+            </label>
+            <select 
+                id="list_reference_type" 
+                name="list_reference_type" 
+                [(ngModel)]="formData.reference_type" 
+                required 
+                class="form-control">
+                <option value="">-- Select {{ formData.element_type }} --</option>
+                @for (ref of getListReferenceOptions(); track ref) {
+                <option [value]="ref">{{ ref }}</option>
+                }
+            </select>
+            <small class="help-text">
+                List will contain multiple {{ formData.reference_type || formData.element_type }} items
+            </small>
+            </div>
+        }
+        }
+    </div>
+
+    <!-- Additional Fields -->
+    <div class="form-section">
+        <h3>Additional Information</h3>
+        
+        <div class="form-group">
+        <label for="notes">Notes</label>
+        <textarea 
+            id="notes" 
+            name="notes" 
+            [(ngModel)]="formData.notes" 
+            class="form-control"
+            placeholder="Additional notes about this field"
+            rows="3"></textarea>
+        </div>
+    </div>
+
+    <!-- Advanced Section (Collapsible) -->
+    <details class="advanced-section" [open]="showAdvanced()">
+        <summary (click)="toggleAdvanced($event)">⚙️ Advanced Options (Optional)</summary>
+        <div class="details-content">
+        
+        <div class="form-section">
+        <!-- Field Dependencies / Inputs -->
+        <div class="subsection">
+            <h4>Field Dependencies</h4>
+            <div class="input-list">
+            @for (input of inputsList(); track $index) {
+                <div class="input-item">
+                <input 
+                    type="text" 
+                    [(ngModel)]="inputsList()[$index]" 
+                    name="input_{{$index}}"
+                    class="form-control"
+                    placeholder="Input parameter name">
+                <button type="button" class="btn-icon danger" (click)="removeInput($index)" title="Remove">
+                    <span>🗑</span>
+                </button>
+                </div>
+            }
+            <button type="button" class="btn btn-sm btn-secondary" (click)="addInput()">
+                + Add Input
+            </button>
+            </div>
+            <small class="help-text">Fields this field depends on or requires as input</small>
+        </div>
+
+        <div class="subsection">
+            <h4>Additional Inputs</h4>
+            <div class="input-list">
+            @for (input of additionalInputsList(); track $index) {
+                <div class="input-item">
+                <input 
+                    type="text" 
+                    [(ngModel)]="additionalInputsList()[$index]" 
+                    name="additional_input_{{$index}}"
+                    class="form-control"
+                    placeholder="Additional parameter">
+                <button type="button" class="btn-icon danger" (click)="removeAdditionalInput($index)" title="Remove">
+                    <span>🗑</span>
+                </button>
+                </div>
+            }
+            <button type="button" class="btn btn-sm btn-secondary" (click)="addAdditionalInput()">
+                + Add Additional Input
+            </button>
+            </div>
+            <small class="help-text">Extra parameters for complex field processing</small>
+        </div>
+
+        <!-- Until Condition -->
+        <div class="subsection">
+            <h4>Until Condition</h4>
+            <div class="checkbox-group">
+            <input 
+                type="checkbox" 
+                id="has_until" 
+                [(ngModel)]="hasUntilCondition" 
+                name="has_until"
+                (change)="onUntilConditionToggle()">
+            <label for="has_until">Stop parsing when condition is met</label>
+            </div>
+
+            @if (hasUntilCondition) {
+            <div class="until-condition-form">
+                <div class="form-row">
+                <div class="form-group">
+                    <label for="until_type">Condition Type *</label>
+                    <select 
+                    id="until_type" 
+                    name="until_type" 
+                    [(ngModel)]="untilConditionData.type" 
+                    class="form-control">
+                    <option value="">-- Select Type --</option>
+                    <option value="byte_count">Byte Count</option>
+                    <option value="field_value">Field Value</option>
+                    <option value="delimiter">Delimiter</option>
+                    <option value="end_of_data">End of Data</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="until_indicator">Indicator</label>
+                    <input 
+                    type="text" 
+                    id="until_indicator" 
+                    name="until_indicator" 
+                    [(ngModel)]="untilConditionData.indicator" 
+                    class="form-control"
+                    placeholder="e.g., length, count">
+                </div>
+                </div>
+
+                @if (untilConditionData.type === 'field_value') {
+                <div class="form-row">
+                    <div class="form-group">
+                    <label for="until_operator">Operator *</label>
+                    <select 
+                        id="until_operator" 
+                        name="until_operator" 
+                        [(ngModel)]="untilConditionData.operator" 
+                        class="form-control">
+                        <option value="">-- Select Operator --</option>
+                        <option value="==">Equals (==)</option>
+                        <option value="!=">Not Equals (!=)</option>
+                        <option value=">">Greater Than (>)</option>
+                        <option value="<">Less Than (<)</option>
+                        <option value=">=">Greater or Equal (>=)</option>
+                        <option value="<=">Less or Equal (<=)</option>
+                    </select>
+                    </div>
+
+                    <div class="form-group">
+                    <label for="until_value">Value *</label>
+                    <input 
+                        type="text" 
+                        id="until_value" 
+                        name="until_value" 
+                        [(ngModel)]="untilConditionData.value" 
+                        class="form-control"
+                        placeholder="Comparison value">
+                    </div>
+                </div>
+                }
+
+                @if (untilConditionData.type === 'byte_count') {
+                <div class="form-group">
+                    <label for="until_minus">Subtract From Count</label>
+                    <input 
+                    type="text" 
+                    id="until_minus" 
+                    name="until_minus" 
+                    [(ngModel)]="untilConditionData.minus" 
+                    class="form-control"
+                    placeholder="e.g., header, offset">
+                    <small class="help-text">Field name to subtract from byte count</small>
+                </div>
+                }
+            </div>
+            }
+        </div>
+
+        <!-- Conditional Fields -->
+        <div class="subsection">
+            <h4>Conditional Fields</h4>
+            <div class="checkbox-group">
+            <input 
+                type="checkbox" 
+                id="has_conditional" 
+                [(ngModel)]="hasConditionalFields" 
+                name="has_conditional"
+                (change)="onConditionalFieldsToggle()">
+            <label for="has_conditional">This field is conditional</label>
+            </div>
+
+            @if (hasConditionalFields) {
+            <div class="conditional-form">
+                <div class="form-group">
+                <label>Logic Type</label>
+                <div class="radio-group-inline">
+                    <div class="radio-option">
+                    <input 
+                        type="radio" 
+                        id="logic_and" 
+                        name="conditional_logic" 
+                        value="AND" 
+                        [(ngModel)]="conditionalLogic">
+                    <label for="logic_and">AND (All conditions must be true)</label>
+                    </div>
+                    <div class="radio-option">
+                    <input 
+                        type="radio" 
+                        id="logic_or" 
+                        name="conditional_logic" 
+                        value="OR" 
+                        [(ngModel)]="conditionalLogic">
+                    <label for="logic_or">OR (Any condition can be true)</label>
+                    </div>
+                </div>
+                </div>
+
+                <div class="conditions-list">
+                <label>Conditions</label>
+                @for (condition of conditionalFieldsList(); track $index) {
+                    <div class="condition-item">
+                    <div class="condition-row">
+                        <input 
+                        type="text" 
+                        [(ngModel)]="conditionalFieldsList()[$index].indicator" 
+                        name="cond_indicator_{{$index}}"
+                        class="form-control"
+                        placeholder="Field name">
+                        <select 
+                        [(ngModel)]="conditionalFieldsList()[$index].operator" 
+                        name="cond_operator_{{$index}}"
+                        class="form-control">
+                        <option value="">-- Operator --</option>
+                        <option value="==">==</option>
+                        <option value="!=">!=</option>
+                        <option value=">">></option>
+                        <option value="<"><</option>
+                        <option value=">=">>=</option>
+                        <option value="<="><=</option>
+                        </select>
+                        <input 
+                        type="text" 
+                        [(ngModel)]="conditionalFieldsList()[$index].value" 
+                        name="cond_value_{{$index}}"
+                        class="form-control"
+                        placeholder="Value">
+                        <button type="button" class="btn-icon danger" (click)="removeCondition($index)" title="Remove">
+                        <span>🗑</span>
+                        </button>
+                    </div>
+                    </div>
+                }
+                <button type="button" class="btn btn-sm btn-secondary" (click)="addCondition()">
+                    + Add Condition
+                </button>
+                </div>
+            </div>
+            }
+        </div>
+        </div>
+        </div>
+    </details>
+
+    <!-- Form Actions -->
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        <span>✕</span> Cancel
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="!fieldForm.form.valid || loadingReferences()">
+        <span>✓</span> Save Field
+        </button>
+    </div>
+    </form>
+</app-modal>

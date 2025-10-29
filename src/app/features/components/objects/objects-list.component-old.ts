@@ -3,14 +3,14 @@ import { CommonModule } from '@angular/common';
 import { ObjectService } from '../../../services/object.service';
 import { ParserContextService } from '../../../services/parser-context.service';
 import { ObjectEntity } from '../../../models/object.model';
-import { ObjectFormModalComponent } from './object-form-modal.component';
-import { ObjectExpandedViewComponent } from './object-expanded-view.component';
-import { ObjectsGraphViewComponent } from './objects-graph-view.component';
+import { ObjectFormModalComponent } from './object-form-modal.component-old';
+import { ObjectExpandedViewComponent } from './object-expanded-view.component-old';
+import { ObjectsGraphViewComponent } from './objects-graph-view.component-old';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { DirectFieldService } from '../../../services/direct-field.service';
 
 @Component({
-  selector: 'app-objects-list',
+  selector: 'app-objects-list-old',
   imports: [CommonModule, IconComponent, ObjectFormModalComponent, ObjectExpandedViewComponent, ObjectsGraphViewComponent],
   template: `
     <div class="objects-container">
@@ -45,7 +45,7 @@ import { DirectFieldService } from '../../../services/direct-field.service';
       @if (viewMode() === 'graph') {
      
    <!-- Graph View -->
-        <app-objects-graph-view 
+        <app-objects-graph-view-old 
           (expand)="onExpand($event)"
           (edit)="onEdit($event)"
           (deleteObject)="onDelete($event)" />
@@ -122,13 +122,13 @@ import { DirectFieldService } from '../../../services/direct-field.service';
       }
     </div>
 
-    <app-object-form-modal
+    <app-object-form-modal-old
       [isOpen]="showFormModal()"
       [objectToEdit]="editingObject()"
       (save)="onSaveObject($event)"
       (cancel)="onCancelForm()" />
 
-    <app-object-expanded-view
+    <app-object-expanded-view-old
       [isOpen]="!!expandedObject()"
       [object]="expandedObject()"
       [parserName]="parserContext.getParserName() || ''"

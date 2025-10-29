@@ -9,7 +9,7 @@ import { ObjectService } from '../../../services/object.service';
 import { ParserContextService } from '../../../services/parser-context.service';
 
 @Component({
-  selector: 'app-object-field-form-modal',
+  selector: 'app-object-field-form-modal-old',
   standalone: true,
   imports: [CommonModule, FormsModule, ModalComponent],
   template: `

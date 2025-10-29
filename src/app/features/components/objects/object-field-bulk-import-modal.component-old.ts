@@ -16,7 +16,7 @@ interface ParsedField {
 }
 
 @Component({
-  selector: 'app-object-field-bulk-import-modal',
+  selector: 'app-object-field-bulk-import-modal-old',
   standalone: true,
   imports: [CommonModule, FormsModule, ModalComponent],
   template: `

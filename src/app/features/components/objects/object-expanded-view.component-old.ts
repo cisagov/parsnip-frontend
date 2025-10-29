@@ -3,13 +3,13 @@ import { CommonModule } from '@angular/common';
 import { ObjectEntity, ObjectField } from '../../../models/object.model';
 import { ObjectService } from '../../../services/object.service';
 import { SwitchService, Switch } from '../../../services/switch.service';
-import { ObjectFieldFormModalComponent } from './object-field-form-modal.component';
-import { SwitchFormModalComponent } from './switch-form-modal.component';
+import { ObjectFieldFormModalComponent } from './object-field-form-modal.component-old';
+import { SwitchFormModalComponent } from './switch-form-modal.component-old';
 
-import { ObjectFieldBulkImportModalComponent } from './object-field-bulk-import-modal.component';
+import { ObjectFieldBulkImportModalComponent } from './object-field-bulk-import-modal.component-old';
 
 @Component({
-  selector: 'app-object-expanded-view',
+  selector: 'app-object-expanded-view-old',
   imports: [CommonModule, ObjectFieldFormModalComponent, SwitchFormModalComponent, ObjectFieldBulkImportModalComponent],
   template: `
     @if (isOpen() && object()) {
@@ -67,14 +67,14 @@ import { ObjectFieldBulkImportModalComponent } from './object-field-bulk-import-
                 </div>
               </div>
 
-              <app-object-field-form-modal
+              <app-object-field-form-modal-old
                 [isOpen]="showFieldModal()"
                 [fieldToEdit]="editingField()"
                 [currentObjectName]="object()?.name || ''"
                 (save)="onSaveField($event)"
                 (cancel)="onCancelFieldForm()" />
 
-              <app-object-field-bulk-import-modal
+              <app-object-field-bulk-import-modal-old
                 [isOpen]="showBulkImportModal()"
                 (save)="onSaveBulkImportFields($event)"
                 (cancel)="onCancelBulkImport()" />
@@ -145,7 +145,7 @@ import { ObjectFieldBulkImportModalComponent } from './object-field-bulk-import-
                 </button>
               </div>
 
-              <app-switch-form-modal
+              <app-switch-form-modal-old
                 [isOpen]="showSwitchModal()"
                 [switchToEdit]="editingSwitch()"
                 [parserName]="parserName()"

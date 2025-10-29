@@ -93,14 +93,14 @@ import { EnumBulkImportModalComponent } from './enum-bulk-import-modal.component
       }
     </app-modal>
 
-    <app-enum-value-form-modal
+    <app-enum-value-form-modal-old
       [isOpen]="showValueFormModal()"
       [enumId]="enum()?.id || 0"
       [valueToEdit]="editingValue()"
       (save)="onSaveValue($event)"
       (cancel)="onCancelValueForm()" />
 
-    <app-enum-bulk-import-modal
+    <app-enum-bulk-import-modal-old
       [isOpen]="showBulkImportModal()"
       (save)="onSaveBulkImport($event)"
       (cancel)="onCancelBulkImport()" />
