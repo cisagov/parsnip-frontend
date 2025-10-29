@@ -3,16 +3,16 @@ import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { Bitfield, BitfieldField } from '../../../../models/bitfield.model';
 import { BitfieldService } from '../../../../services/bitfield.service';
-import { BitfieldFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
+import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
 
 @Component({
   selector: 'app-bitfields-expanded-view',
   standalone: true,
-  imports: [CommonModule, ModalComponent, BitfieldFieldFormModalComponent],
+  imports: [CommonModule, ModalComponent, BitfieldsFieldFormModalComponent],
   templateUrl: './bitfields-expanded-view.component.html',
   styleUrls: ['./bitfields-expanded-view.component.scss'],
 })
-export class BitfieldExpandedViewComponent {
+export class BitfieldsExpandedViewComponent {
   private readonly bitfieldService = inject(BitfieldService);
 
   readonly isOpen = input.required<boolean>();

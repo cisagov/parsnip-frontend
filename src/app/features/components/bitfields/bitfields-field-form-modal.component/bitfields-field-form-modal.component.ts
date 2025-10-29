@@ -11,7 +11,7 @@ import { BitfieldField } from '../../../../models/bitfield.model';
   templateUrl: './bitfields-field-form-modal.component.html',
   styleUrls: ['./bitfields-field-form-modal.component.scss'],
 })
-export class BitfieldFieldFormModalComponent implements OnInit {
+export class BitfieldsFieldFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
   readonly bitfieldId = input.required<number>();
   readonly fieldToEdit = input<BitfieldField | null>(null);

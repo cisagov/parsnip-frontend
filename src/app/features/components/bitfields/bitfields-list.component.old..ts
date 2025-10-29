@@ -3,13 +3,13 @@ import { CommonModule } from '@angular/common';
 import { BitfieldService } from '../../../services/bitfield.service';
 import { ParserContextService } from '../../../services/parser-context.service';
 import { Bitfield } from '../../../models/bitfield.model';
-import { BitfieldsFormModalComponent } from './bitfields-form-modal.component/bitfields-form-modal.component';
-import { BitfieldExpandedViewComponent } from './bitfields-expanded-view.component/bitfields-expanded-view.component';
+import { BitfieldFormModalComponent } from './bitfield-form-modal.component.old';
+import { BitfieldExpandedViewComponent } from './bitfield-expanded-view.component.old';
 import { IconComponent } from '../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-bitfields-list-old',
-  imports: [CommonModule, BitfieldsFormModalComponent, BitfieldExpandedViewComponent, IconComponent],
+  imports: [CommonModule, BitfieldFormModalComponent, BitfieldExpandedViewComponent, IconComponent],
   template: `
     <div class="bitfields-container">
       <div class="list-header">
@@ -70,13 +70,13 @@ import { IconComponent } from '../../../shared/icon/icon.component';
       }
     </div>
 
-    <app-bitfields-form-modal
+    <app-bitfield-form-modal-old
       [isOpen]="showFormModal()"
       [bitfieldToEdit]="editingBitfield()"
       (save)="onSaveBitfield($event)"
       (cancel)="onCancelForm()" />
 
-    <app-bitfields-expanded-view
+    <app-bitfield-expanded-view-old
       [isOpen]="!!expandedBitfield()"
       [bitfield]="expandedBitfield()"
       (close)="onCloseExpanded()" />

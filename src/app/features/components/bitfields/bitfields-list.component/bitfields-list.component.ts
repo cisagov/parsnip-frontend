@@ -4,13 +4,13 @@ import { BitfieldService } from '../../../../services/bitfield.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { Bitfield } from '../../../../models/bitfield.model';
 import { BitfieldsFormModalComponent } from '../bitfields-form-modal.component/bitfields-form-modal.component';
-import { BitfieldExpandedViewComponent } from '../bitfields-expanded-view.component/bitfields-expanded-view.component';
+import { BitfieldsExpandedViewComponent } from '../bitfields-expanded-view.component/bitfields-expanded-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-bitfields-list',
   standalone: true,
-  imports: [CommonModule, BitfieldsFormModalComponent, BitfieldExpandedViewComponent, IconComponent],
+  imports: [CommonModule, BitfieldsFormModalComponent, BitfieldsExpandedViewComponent, IconComponent],
   templateUrl: './bitfields-list.component.html',
   styleUrls: ['./bitfields-list.component.scss'],
 })
