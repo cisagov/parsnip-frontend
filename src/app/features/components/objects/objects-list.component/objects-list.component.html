@@ -33,7 +33,7 @@
       </button>
 
       <button class="btn-add" (click)="onAdd()" title="Add a New Object">
-        <app-icon name="add" [size]="30"></app-icon>
+        <app-icon name="add" [size]="20"></app-icon>
       </button>
     </div>
   </div>
@@ -64,11 +64,11 @@
           </div>
           <div class="object-actions">
             <button
-              class="add-component-btn"
+              class="icon-btn"
               (click)="onAddComponent(objectName)"
               title="Add component to object"
             >
-              <app-icon name="add" [size]="20"></app-icon>
+              <app-icon name="plus"></app-icon>
             </button>
             <button class="icon-btn" (click)="onEdit(objectName)" title="Edit">
               <app-icon name="pen"></app-icon>
@@ -100,11 +100,11 @@
           </div>
           <div class="object-actions">
             <button
-              class="add-component-btn"
+              class="icon-btn"
               (click)="onAddComponent(field.reference)"
-              title="Add component to object"
+              title="Add component to Direct Field"
             >
-              <app-icon name="add" [size]="20"></app-icon>
+              <app-icon name="plus"></app-icon>
             </button>
             <button class="icon-btn" (click)="onEdit(field.reference)" title="Edit">
               <app-icon name="pen"></app-icon>

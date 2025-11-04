@@ -13,6 +13,7 @@ import {
   faHome,
   faPen,
   faPencil,
+  faPlus,
   faTimes,
   faTrash,
   faUpRightAndDownLeftFromCenter,
@@ -41,6 +42,8 @@ export class IconComponent {
   /** pass the icon name, e.g. <app-icon name="camera"> */
   @Input({ required: true }) name!: string;
 
+  /** pass size or/and color, e.g. <app-icon name="pencil" color="banana" > */
+  /** pass size or/and color, e.g. <app-icon name="pencil" [size]="30" color="#ffe135" > */
   @Input() size = 14;
   @Input() color = 'currentColor';
 
@@ -57,6 +60,7 @@ export class IconComponent {
     more: faEllipsisVertical,
     pen: faPen,
     pencil: faPencil,
+    plus: faPlus,
     times: faTimes,
     trash: faTrash,
   };

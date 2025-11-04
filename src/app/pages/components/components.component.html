@@ -9,8 +9,8 @@
         <select
           id="parser-select"
           class="parser-dropdown"
-          [value]="selectedParser()?.parser_name || ''"
-          (change)="onParserChange($event)"
+          [(ngModel)]="selectedParserName"
+          (ngModelChange)="onParserChangeName($event)"
         >
           <option value="">-- Select a Parser --</option>
           @for (parser of parsers(); track parser.parser_name) {

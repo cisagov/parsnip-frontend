@@ -2,6 +2,7 @@ import { Component, signal, inject, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { EnumsListComponent } from '../../features/components/enums/enums-list.component/enums-list.component';
+import { FormsModule } from '@angular/forms';
 import { BitfieldsListComponent } from '../../features/components/bitfields/bitfields-list.component/bitfields-list.component';
 import { ObjectsListComponent } from '../../features/components/objects/objects-list.component/objects-list.component';
 import { ConfigurationService } from '../../services/configuration.service';
@@ -13,6 +14,7 @@ import { Configuration } from '../../models/configuration.model';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     EnumsListComponent,
     BitfieldsListComponent,
     ObjectsListComponent,
@@ -28,6 +30,8 @@ export class ComponentsComponent implements OnInit {
   readonly activeTab = signal<'enums' | 'bitfields' | 'objects'>('enums');
   readonly parsers = this.configService.configurations;
   readonly selectedParser = this.parserContext.selectedParser;
+
+  selectedParserName = '';
 
   constructor() {
     // Watch for router state to pre-select parser from navigation
@@ -46,15 +50,31 @@ export class ComponentsComponent implements OnInit {
 
   ngOnInit() {
     // Load all parsers
-    this.configService.getConfigurations().subscribe();
-    // Restore parser from session storage
-    this.parserContext.restoreParser();
+    this.configService.getConfigurations().subscribe({
+      next: (parsers) => {
+        // Restore parser from session storage
+        this.parserContext.restoreParser();
+
+        // Sync immediately after restore
+        const restored = this.parserContext.getParser();
+        if (restored) {
+          this.selectedParserName = restored.parser_name;
+        }
+
+        // Keep dropdown reactive to parser changes
+        effect(() => {
+          const parser = this.selectedParser();
+          if (parser) {
+            this.selectedParserName = parser.parser_name;
+          } else {
+            this.selectedParserName = '';
+          }
+        });
+      },
+    });
   }
 
-  onParserChange(event: Event) {
-    const select = event.target as HTMLSelectElement;
-    const parserName = select.value;
-
+  onParserChangeName(parserName: string) {
     if (parserName) {
       const parser = this.parsers().find((p) => p.parser_name === parserName);
       if (parser) {
