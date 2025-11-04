@@ -23,13 +23,16 @@ export class EnumsListComponent implements OnInit {
   readonly showFormModal = signal(false);
   readonly editingEnum = signal<Enum | null>(null);
   readonly expandedEnum = signal<Enum | null>(null);
+  readonly parserName = signal<string>('');
 
   constructor() {
     effect(() => {
       const parser = this.parserContext.selectedParser();
       if (parser) {
+        this.parserName.set(parser.parser_name);
         this.loadEnums();
       } else {
+        this.parserName.set('');
         this.enumService.enums.set([]);
       }
     });

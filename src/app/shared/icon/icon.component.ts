@@ -9,6 +9,7 @@ import {
   faCirclePlus,
   faCopy,
   faDownload,
+  faEllipsisVertical,
   faHome,
   faPen,
   faPencil,
@@ -44,19 +45,20 @@ export class IconComponent {
   @Input() color = 'currentColor';
 
   private iconMap: Record<string, IconDefinition> = {
+    add: faCirclePlus,
     arrowLeft: faArrowLeft,
+    back: faCircleArrowLeft,
     camera: faCamera,
     check: faCheck,
-    back: faCircleArrowLeft,
-    add: faCirclePlus,
-    expand: faUpRightAndDownLeftFromCenter,
     copy: faCopy,
     download: faDownload,
+    expand: faUpRightAndDownLeftFromCenter,
+    home: faHome,
+    more: faEllipsisVertical,
     pen: faPen,
     pencil: faPencil,
     times: faTimes,
     trash: faTrash,
-    home: faHome,
   };
 
   resolveIcon(name: string): IconDefinition {

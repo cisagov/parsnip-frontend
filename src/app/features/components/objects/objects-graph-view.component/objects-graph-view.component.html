@@ -20,6 +20,9 @@
           <div class="object-header">
             <span class="object-label">Object</span>
             <div class="object-actions">
+              <button class="btn-add-component" title="Add component">
+                <app-icon name="add" [size]="20"></app-icon>
+              </button>
               <button class="icon-btn" (click)="onEditClick(item.object.name!)" title="Edit">
                 <app-icon name="pen"></app-icon>
               </button>
@@ -34,9 +37,6 @@
 
           <div class="object-body">
             <h3>{{ item.object.name }}</h3>
-            <button class="btn-add-component" title="Add component">
-              <span>⊕</span>
-            </button>
           </div>
         </div>
 

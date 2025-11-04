@@ -23,14 +23,16 @@ export class BitfieldsListComponent implements OnInit {
   readonly showFormModal = signal(false);
   readonly editingBitfield = signal<Bitfield | null>(null);
   readonly expandedBitfield = signal<Bitfield | null>(null);
+  readonly parserName = signal<string>('');
 
   constructor() {
-    console.log('refactored bitfield list component');
     effect(() => {
       const parser = this.parserContext.selectedParser();
       if (parser) {
+        this.parserName.set(parser.parser_name);
         this.loadBitfields();
       } else {
+        this.parserName.set('');
         this.bitfieldService.bitfields.set([]);
       }
     });

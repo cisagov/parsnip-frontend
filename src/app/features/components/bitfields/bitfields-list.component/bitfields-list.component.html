@@ -1,6 +1,12 @@
 <div class="bitfields-container">
   <div class="list-header">
-    <h2>BitFields ({{ bitfields().length }})</h2>
+    <h2>
+        @if (parserName()) {
+        <span class="parser-name">{{ parserName() }}</span> - BitFields ({{ bitfields().length }})
+        } @else {
+        BitFields ({{ bitfields().length }})
+        }
+    </h2>
     <div class="actions">
       <button class="icon-btn" (click)="onDownload()" title="Download All">
         <app-icon name="download"></app-icon>

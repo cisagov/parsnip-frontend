@@ -36,13 +36,16 @@ export class ObjectsListComponent implements OnInit {
   readonly expandedObject = signal<ObjectEntity | null>(null);
   readonly expandedObjectName = signal<string | null>(null);
   readonly viewMode = signal<'list' | 'graph'>('list');
+  readonly parserName = signal<string>('');
 
   constructor() {
     effect(() => {
       const parser = this.parserContext.selectedParser();
       if (parser) {
+        this.parserName.set(parser.parser_name);
         this.loadObjects();
       } else {
+        this.parserName.set('');
         this.objectService.objects.set([]);
       }
     });

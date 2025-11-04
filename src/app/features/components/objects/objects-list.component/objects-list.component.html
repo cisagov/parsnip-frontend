@@ -1,8 +1,12 @@
 <div class="objects-container">
   <div class="list-header">
     <h2>
-      Objects ({{ objectNames().length }}),
-      Direct Fields ({{ getFieldsForObject().length }})
+        @if (parserName()) {
+          <span class="parser-name">{{ parserName() }}</span> - Objects ({{ objectNames().length }}), Direct Fields ({{ getFieldsForObject().length }})
+        } @else {
+          Objects ({{ objectNames().length }}),
+          Direct Fields ({{ getFieldsForObject().length }})
+        }
     </h2>
     <div class="actions">
       <div class="view-toggle">
@@ -57,15 +61,15 @@
           <div class="object-info">
             <div class="object-label">Object</div>
             <h3>{{ objectName }}</h3>
+          </div>
+          <div class="object-actions">
             <button
               class="add-component-btn"
               (click)="onAddComponent(objectName)"
               title="Add component to object"
             >
-              ⊕
+              <app-icon name="add" [size]="20"></app-icon>
             </button>
-          </div>
-          <div class="object-actions">
             <button class="icon-btn" (click)="onEdit(objectName)" title="Edit">
               <app-icon name="pen"></app-icon>
             </button>
@@ -93,15 +97,15 @@
           <div class="direct-field-info">
             <div class="direct-field-label">Direct Field</div>
             <h3>{{ field.reference }}</h3>
+          </div>
+          <div class="object-actions">
             <button
               class="add-component-btn"
               (click)="onAddComponent(field.reference)"
               title="Add component to object"
             >
-              ⊕
+              <app-icon name="add" [size]="20"></app-icon>
             </button>
-          </div>
-          <div class="object-actions">
             <button class="icon-btn" (click)="onEdit(field.reference)" title="Edit">
               <app-icon name="pen"></app-icon>
             </button>
