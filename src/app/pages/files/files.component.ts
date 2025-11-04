@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ConfigurationService } from '../../services/configuration.service';
 import { Configuration } from '../../models/configuration.model';
-import { ParserFormModalComponent } from '../components/parsers/parser-form-modal.component/parser-form-modal.component';
+import { ParserFormModalComponent } from '../../features/components/parsers/parser-form-modal.component/parser-form-modal.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 
 @Component({
