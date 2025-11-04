@@ -18,12 +18,12 @@ export const routes: Routes = [
   },
   {
     path: 'files/:name',
-    loadComponent: () => import('./features/files/parser-detail.component')
+    loadComponent: () => import('./features/components/parsers/parser-detail.component/parser-detail.component')
       .then(m => m.ParserDetailComponent)
   },
   {
     path: 'components',
-    loadComponent: () => import('./features/components/components.component')
+    loadComponent: () => import('./features/components/components/components.component')
       .then(m => m.ComponentsComponent)
   },
   {

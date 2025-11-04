@@ -1,0 +1,206 @@
+<app-modal 
+    [isOpen]="isOpen()" 
+    [title]="parserToEdit() ? 'Edit Parser' : 'Add Parser'"
+    (close)="onCancel()">
+    <form (ngSubmit)="onSubmit()" #parserForm="ngForm">
+    <div class="form-group">
+        <label for="parser_name">Protocol Name *</label>
+        <input 
+        type="text" 
+        id="parser_name"
+        name="parser_name"
+        [(ngModel)]="formData.parser_name"
+        required
+        [disabled]="!!parserToEdit()"
+        class="form-control"
+        placeholder="Enter protocol name">
+        @if (parserToEdit()) {
+        <small class="help-text">Parser name cannot be changed after creation</small>
+        }
+    </div>
+
+    <div class="form-group">
+        <label>Uses TCP/IP? *</label>
+        <div class="radio-group">
+        <label class="radio-label">
+            <input 
+            type="radio" 
+            name="uses_tcp_ip"
+            [value]="false"
+            [(ngModel)]="formData.uses_tcp_ip"
+            (change)="onTcpIpChange()"
+            required>
+            No
+        </label>
+        <label class="radio-label">
+            <input 
+            type="radio" 
+            name="uses_tcp_ip"
+            [value]="true"
+            [(ngModel)]="formData.uses_tcp_ip"
+            (change)="onTcpIpChange()"
+            required>
+            Yes
+        </label>
+        </div>
+    </div>
+
+    @if (formData.uses_tcp_ip) {
+        <div class="form-group checkbox-group">
+        <label class="checkbox-label">
+            <input 
+            type="checkbox" 
+            name="uses_tcp"
+            [(ngModel)]="formData.uses_tcp">
+            Uses TCP
+        </label>
+        @if (formData.uses_tcp) {
+            <div class="nested-field">
+            <label for="tcp_port">TCP Port</label>
+            <div class="port-list-simple">
+                @for (port of getTcpPorts(); track $index; let i = $index) {
+                <div class="port-input-group">
+                    <input 
+                    type="number" 
+                    [(ngModel)]="formData.tcp_ports[i]"
+                    [name]="'tcp_port_' + i"
+                    class="form-control port-input"
+                    placeholder="Port number"
+                    min="1"
+                    max="65535">
+                    @if (formData.tcp_ports.length > 1) {
+                    <button type="button" class="btn-remove-mini" (click)="removeTcpPort(i)">✕</button>
+                    }
+                </div>
+                }
+                <button type="button" class="btn-add-mini" (click)="addTcpPort()">+ Add TCP Port</button>
+            </div>
+            </div>
+        }
+        </div>
+
+        <div class="form-group checkbox-group">
+        <label class="checkbox-label">
+            <input 
+            type="checkbox" 
+            name="uses_udp"
+            [(ngModel)]="formData.uses_udp">
+            Uses UDP
+        </label>
+        @if (formData.uses_udp) {
+            <div class="nested-field">
+            <label for="udp_port">UDP Port</label>
+            <div class="port-list-simple">
+                @for (port of getUdpPorts(); track $index; let i = $index) {
+                <div class="port-input-group">
+                    <input 
+                    type="number" 
+                    [(ngModel)]="formData.udp_ports[i]"
+                    [name]="'udp_port_' + i"
+                    class="form-control port-input"
+                    placeholder="Port number"
+                    min="1"
+                    max="65535">
+                    @if (formData.udp_ports.length > 1) {
+                    <button type="button" class="btn-remove-mini" (click)="removeUdpPort(i)">✕</button>
+                    }
+                </div>
+                }
+                <button type="button" class="btn-add-mini" (click)="addUdpPort()">+ Add UDP Port</button>
+            </div>
+            </div>
+        }
+        </div>
+    }
+
+    <div class="form-group">
+        <label>Uses Layer 2? *</label>
+        <div class="radio-group">
+        <label class="radio-label">
+            <input 
+            type="radio" 
+            name="uses_layer_2"
+            [value]="false"
+            [(ngModel)]="formData.uses_layer_2"
+            (change)="onLayer2Change()"
+            required>
+            No
+        </label>
+        <label class="radio-label">
+            <input 
+            type="radio" 
+            name="uses_layer_2"
+            [value]="true"
+            [(ngModel)]="formData.uses_layer_2"
+            (change)="onLayer2Change()"
+            required>
+            Yes
+        </label>
+        </div>
+        @if (formData.uses_tcp_ip && formData.uses_layer_2) {
+        <small class="help-text error">TCP/IP and Layer 2 cannot both be enabled</small>
+        }
+    </div>
+
+    @if (formData.uses_layer_2 && !formData.uses_tcp_ip) {
+        <div class="form-group">
+        <label for="ethernet_protocol_number">Ethernet Protocol Number *</label>
+        <input 
+            type="number" 
+            id="ethernet_protocol_number"
+            name="ethernet_protocol_number"
+            [(ngModel)]="formData.ethernet_protocol_number"
+            required
+            class="form-control"
+            placeholder="Enter ethernet protocol number (e.g., 0x0800)">
+        <small class="help-text">Required when Layer 2 is enabled</small>
+        </div>
+    }
+
+    <!-- Entry Point -->
+    <div class="form-group">
+        <label for="entry_point">Entry Point *</label>
+        <input 
+        type="text" 
+        id="entry_point"
+        name="entry_point"
+        [(ngModel)]="formData.entry_point"
+        required
+        class="form-control"
+        placeholder="e.g., Header, MBAPHeader, PacketHeader">
+        <small class="help-text">Name of the root object where parsing begins. This object must be created in the Components section.</small>
+    </div>
+
+    <!-- Scope Management -->
+    <div class="form-group">
+        <label>Scopes</label>
+        <small class="help-text">Define scopes to organize objects. Each object can be assigned to one scope.</small>
+        <div class="scope-list">
+        @for (scope of getScopes(); track $index; let i = $index) {
+            <div class="scope-input-group">
+            <input 
+                type="text" 
+                [(ngModel)]="formData.scopes[i]"
+                [name]="'scope_' + i"
+                class="form-control"
+                placeholder="e.g., general, protocol, application"
+                required>
+            @if (formData.scopes.length > 1) {
+                <button type="button" class="btn-remove-mini" (click)="removeScope(i)">✕</button>
+            }
+            </div>
+        }
+        <button type="button" class="btn-add-mini" (click)="addScope()">+ Add Scope</button>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        <span>✕</span> No
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="!parserForm.form.valid">
+        <span>✓</span> Yes
+        </button>
+    </div>
+    </form>
+</app-modal>

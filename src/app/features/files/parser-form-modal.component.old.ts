@@ -1,11 +1,11 @@
 import { Component, input, output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ModalComponent } from '../../shared/modal.component/modal.component';
+import { ModalComponent } from '../../shared/modal/modal.component';
 import { Configuration } from '../../models/configuration.model';
 
 @Component({
-  selector: 'app-parser-form-modal',
+  selector: 'app-parser-form-modal-old',
   imports: [CommonModule, FormsModule, ModalComponent],
   template: `
     <app-modal 
@@ -429,7 +429,7 @@ import { Configuration } from '../../models/configuration.model';
     }
   `]
 })
-export class ParserFormModalComponent implements OnInit {
+export class ParserFormModalComponentOld implements OnInit {
   readonly isOpen = input.required<boolean>();
   readonly parserToEdit = input<Configuration | null>(null);
   readonly save = output<Partial<Configuration>>();

@@ -9,7 +9,7 @@ import { ParserContextService } from '../../services/parser-context.service';
 import { Configuration } from '../../models/configuration.model';
 
 @Component({
-  selector: 'app-components',
+  selector: 'app-components-old',
   imports: [CommonModule, EnumsListComponent, BitfieldsListComponent, ObjectsListComponent],
   template: `
     <div class="container">

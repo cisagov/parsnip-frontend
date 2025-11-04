@@ -1,6 +1,6 @@
 import { Component, input, output, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ModalComponent } from '../../../../shared/modal.component/modal.component';
+import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { Bitfield, BitfieldField } from '../../../../models/bitfield.model';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';

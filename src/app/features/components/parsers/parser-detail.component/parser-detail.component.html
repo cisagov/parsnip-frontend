@@ -1,0 +1,257 @@
+<div class="parser-detail">
+    @if (loading()) {
+    <div class="loading">Loading parser...</div>
+    } @else if (parser()) {
+    <div class="header">
+        <!-- <button class="btn-back" (click)="goBack()" title="Back to parser list">
+        <app-icon name="arrowLeft" [size]="30" color="#2C3034"></app-icon>
+        </button> -->
+        <h1>{{ parser()!.parser_name }}</h1>
+        <div class="actions">
+        @if (!editMode()) {
+            <button class="btn-icon" (click)="goBack()" title="Back to parser list">
+            <app-icon name="arrowLeft"></app-icon>
+            </button>
+            <button class="btn-icon btn-edit" (click)="enterEditMode()" title="Edit Configuration">
+                <app-icon name="pen"></app-icon>
+            </button>
+            <button class="btn-icon" (click)="downloadParser()" title="Download">
+                <app-icon name="download"></app-icon>
+            </button>
+            <button class="btn-icon" (click)="copyParser()" title="Copy">
+                <app-icon name="copy"></app-icon>
+            </button>
+            <button class="btn-icon btn-delete" (click)="deleteParser()" title="Delete">
+                <app-icon name="trash"></app-icon>
+            </button>
+        } @else {
+            <button class="btn-save" (click)="saveChanges()" title="Save Changes">
+            <span>✓</span> Save
+            </button>
+            <button class="btn-cancel" (click)="cancelEdit()" title="Cancel">
+            <span>✕</span> Cancel
+            </button>
+        }
+        </div>
+    </div>
+
+    <div class="content">
+        <!-- Protocol Configuration Section -->
+        <div class="section">
+        <h2>Protocol Configuration</h2>
+        @if (!editMode()) {
+            <!-- Read-only view -->
+            <div class="config-grid">
+            <div class="config-item">
+                <label>Protocol Name</label>
+                <div class="value">{{ parser()!.parser_name }}</div>
+            </div>
+
+            <div class="config-item">
+                <label>Entry Point</label>
+                <div class="value">{{ parser()!.entry_point || 'Not set' }}</div>
+            </div>
+            
+            <div class="config-item">
+                <label>Uses TCP/IP?</label>
+                <div class="value">
+                <span class="radio-indicator" [class.active]="!parser()!.uses_tcp_ip">No</span>
+                <span class="radio-indicator" [class.active]="parser()!.uses_tcp_ip">Yes</span>
+                </div>
+            </div>
+
+            @if (parser()!.uses_tcp_ip) {
+                <div class="config-item">
+                <label>Uses TCP</label>
+                <div class="value">
+                    <input type="checkbox" [checked]="hasPortTuples('tcp')" disabled>
+                    <span>Port: {{ getTcpPorts() }}</span>
+                </div>
+                </div>
+
+                <div class="config-item">
+                <label>Uses UDP</label>
+                <div class="value">
+                    <input type="checkbox" [checked]="parser()!.uses_udp" disabled>
+                    @if (parser()!.uses_udp) {
+                    <span>Port: {{ getUdpPorts() }}</span>
+                    }
+                </div>
+                </div>
+            }
+
+            <div class="config-item">
+                <label>Uses Layer 2?</label>
+                <div class="value">
+                <span class="radio-indicator" [class.active]="!parser()!.uses_layer_2">No</span>
+                <span class="radio-indicator" [class.active]="parser()!.uses_layer_2">Yes</span>
+                </div>
+            </div>
+
+            @if (parser()!.uses_layer_2 && parser()!.ethernet_protocol_number) {
+                <div class="config-item">
+                <label>Ethernet Protocol Number</label>
+                <div class="value">{{ parser()!.ethernet_protocol_number }}</div>
+                </div>
+            }
+            </div>
+        } @else {
+            <!-- Edit mode -->
+            <div class="edit-form">
+            <div class="form-group">
+                <label>Entry Point <span class="required">*</span></label>
+                <input type="text" [(ngModel)]="editData.entry_point" placeholder="e.g., parse_protocol" class="form-control">
+            </div>
+
+            <div class="form-section">
+                <h3>Protocol Type</h3>
+                <div class="radio-group">
+                <label class="radio-label">
+                    <input type="radio" name="protocol_type" [checked]="editData.uses_tcp_ip" (change)="onProtocolTypeChange(true)">
+                    <span>TCP/IP</span>
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="protocol_type" [checked]="editData.uses_layer_2" (change)="onProtocolTypeChange(false)">
+                    <span>Layer 2</span>
+                </label>
+                </div>
+            </div>
+
+            @if (editData.uses_tcp_ip) {
+                <div class="form-section">
+                <h3>TCP/IP Configuration</h3>
+                
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                    <input type="checkbox" [(ngModel)]="editData.uses_tcp">
+                    <span>Use TCP</span>
+                    </label>
+                    <label class="checkbox-label">
+                    <input type="checkbox" [(ngModel)]="editData.uses_udp">
+                    <span>Use UDP</span>
+                    </label>
+                </div>
+
+                @if (editData.uses_tcp) {
+                    <div class="port-config">
+                    <label>TCP Ports</label>
+                    <div class="port-list">
+                        @for (port of getTcpPortsList(); track port; let i = $index) {
+                        <div class="port-item">
+                            <input type="number" [(ngModel)]="editData.port_tuples[i].port" class="port-input" min="1" max="65535">
+                            <button type="button" class="btn-remove-port" (click)="removePort(i)">✕</button>
+                        </div>
+                        }
+                        <button type="button" class="btn-add-port" (click)="addTcpPort()">+ Add TCP Port</button>
+                    </div>
+                    </div>
+                }
+
+                @if (editData.uses_udp) {
+                    <div class="port-config">
+                    <label>UDP Ports</label>
+                    <div class="port-list">
+                        @for (port of getUdpPortsList(); track port; let i = $index) {
+                        <div class="port-item">
+                            <input type="number" [(ngModel)]="editData.port_tuples[getTcpPortsList().length + i].port" class="port-input" min="1" max="65535">
+                            <button type="button" class="btn-remove-port" (click)="removePort(getTcpPortsList().length + i)">✕</button>
+                        </div>
+                        }
+                        <button type="button" class="btn-add-port" (click)="addUdpPort()">+ Add UDP Port</button>
+                    </div>
+                    </div>
+                }
+                </div>
+            }
+
+            @if (editData.uses_layer_2) {
+                <div class="form-section">
+                <h3>Layer 2 Configuration</h3>
+                <div class="form-group">
+                    <label>Ethernet Protocol Number</label>
+                    <input type="number" [(ngModel)]="editData.ethernet_protocol_number" class="form-control" min="0" max="65535" placeholder="e.g., 0x0800">
+                </div>
+                </div>
+            }
+            </div>
+        }
+        </div>
+
+        <!-- Scope Section -->
+        <div class="section">
+        <div class="section-header">
+            <h2>Scope</h2>
+            <button class="btn-add" (click)="addScope()">
+            <!-- <span>⊕</span> -->
+                <app-icon name="add" [size]="30"></app-icon>
+            </button>
+        </div>
+        
+        <div class="scope-list">
+            @for (scope of parser()!.scope; track scope) {
+            <div class="scope-item">
+                <span class="scope-badge">{{ scope }}</span>
+                <button class="btn-icon-small" (click)="removeScope(scope)">
+                <app-icon name="trash"></app-icon>
+                </button>
+            </div>
+            }
+            @empty {
+            <div class="empty-state">No scopes defined</div>
+            }
+        </div>
+        </div>
+
+        <!-- User Types Section -->
+        <div class="section">
+        <div class="section-header">
+            <h2>User Types</h2>
+            <button class="btn-add" (click)="addUserType()">
+            <!-- <span>⊕</span> -->
+                <app-icon name="add" [size]="30"></app-icon>
+            </button>
+        </div>
+
+        @if (parser()!.user_types && parser()!.user_types!.length > 0) {
+            <table class="data-table">
+            <thead>
+                <tr>
+                <th>Type Name</th>
+                <th>Interpretation Function Name</th>
+                <th>Function Return Type</th>
+                <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (userType of parser()!.user_types; track userType.id) {
+                <tr>
+                    <td>{{ userType.type_name }}</td>
+                    <td>{{ userType.func_name || 'N/A' }}</td>
+                    <td>{{ userType.return_type || 'N/A' }}</td>
+                    <td>
+                    <button class="btn-icon-small" (click)="deleteUserType(userType.id!)">
+                        <span>🗑</span>
+                    </button>
+                    </td>
+                </tr>
+                }
+            </tbody>
+            </table>
+        } @else {
+            <div class="empty-state">No user types defined</div>
+        }
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+        <h3>Add Components to this Parser</h3>
+        <p>Go to the <strong>Components</strong> tab and select "{{ parser()!.parser_name }}" from the parser dropdown to add Enums, BitFields, and Objects.</p>
+        <button class="btn-primary" (click)="goToComponents()">
+            <span>→</span> Go to Components
+        </button>
+        </div>
+    </div>
+    } @else {
+    <div class="error">Parser not found</div>
+    }
+</div>

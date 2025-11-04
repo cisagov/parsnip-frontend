@@ -7,7 +7,7 @@ import { Configuration } from '../../models/configuration.model';
 import { IconComponent } from '../../shared/icon/icon.component';
 
 @Component({
-  selector: 'app-parser-detail',
+  selector: 'app-parser-detail-old',
   imports: [CommonModule, FormsModule, IconComponent],
   template: `
     <div class="parser-detail">
@@ -793,7 +793,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
     }
   `]
 })
-export class ParserDetailComponent implements OnInit {
+export class ParserDetailComponentOld implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly configService = inject(ConfigurationService);

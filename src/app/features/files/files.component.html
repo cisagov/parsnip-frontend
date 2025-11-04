@@ -1,0 +1,53 @@
+<div class="container">
+  <div class="page-header">
+    <h1>Parser Configuration</h1>
+
+    <div class="header-actions">
+      <span class="parser-count">
+        Parser count: {{ configurations().length }}
+      </span>
+      <button class="btn-add" (click)="onAddConfiguration()" title="Add a New Parser">
+        <app-icon name="add" [size]="30"></app-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="spinner"></div>
+  }
+
+  @if (!loading() && configurations().length === 0) {
+    <div class="card">
+      <p class="empty-state">
+        No configurations yet. Click "Add A New Item" to create one.
+      </p>
+    </div>
+  }
+
+  @for (config of configurations(); track config.parser_name) {
+    <div class="parser-card">
+      <div class="parser-content">
+        <div class="parser-label">Parser</div>
+        <div class="parser-actions">
+          <button class="icon-btn" (click)="onEdit(config)" title="Edit">
+            <app-icon name="pen"></app-icon>
+          </button>
+          <button class="icon-btn" (click)="onDownload(config)" title="Download">
+            <app-icon name="download"></app-icon>
+          </button>
+          <button class="icon-btn danger" (click)="onDelete(config)" title="Delete">
+            <app-icon name="trash"></app-icon>
+          </button>
+        </div>
+      </div>
+      <div class="parser-name">{{ config.parser_name }}</div>
+    </div>
+  }
+</div>
+
+<app-parser-form-modal
+  [isOpen]="showFormModal()"
+  [parserToEdit]="editingParser()"
+  (save)="onSaveParser($event)"
+  (cancel)="onCancelForm()"
+/>

@@ -1,0 +1,86 @@
+<div class="container">
+  <div class="header">
+    <h1>Components</h1>
+
+    <div class="parser-selector">
+      <label for="parser-select">Select Parser:</label>
+
+      @if (parsers().length > 0) {
+        <select
+          id="parser-select"
+          class="parser-dropdown"
+          [value]="selectedParser()?.parser_name || ''"
+          (change)="onParserChange($event)"
+        >
+          <option value="">-- Select a Parser --</option>
+          @for (parser of parsers(); track parser.parser_name) {
+            <option [value]="parser.parser_name">
+              {{ parser.parser_name }}
+            </option>
+          }
+        </select>
+      } @else {
+        <div class="no-parsers">
+          No parsers available.
+          <button class="link-btn" (click)="goToFiles()">Create one first</button>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (selectedParser()) {
+    <div class="tabs">
+      <button
+        class="tab"
+        [class.active]="activeTab() === 'enums'"
+        (click)="activeTab.set('enums')"
+      >
+        Enums
+      </button>
+
+      <button
+        class="tab"
+        [class.active]="activeTab() === 'bitfields'"
+        (click)="activeTab.set('bitfields')"
+      >
+        BitFields
+      </button>
+
+      <button
+        class="tab"
+        [class.active]="activeTab() === 'objects'"
+        (click)="activeTab.set('objects')"
+      >
+        Objects
+      </button>
+    </div>
+
+    <div class="tab-content">
+      @switch (activeTab()) {
+        @case ('enums') {
+          <app-enums-list />
+        }
+        @case ('bitfields') {
+          <app-bitfields-list />
+        }
+        @case ('objects') {
+          <app-objects-list />
+        }
+      }
+    </div>
+  } @else {
+    <div class="empty-state">
+      <h2>No Parser Selected</h2>
+      <p>
+        Please select a parser from the dropdown above to manage its
+        components.
+      </p>
+
+      @if (parsers().length === 0) {
+        <button class="btn-primary" (click)="goToFiles()">
+          Create Your First Parser
+        </button>
+      }
+    </div>
+  }
+</div>
