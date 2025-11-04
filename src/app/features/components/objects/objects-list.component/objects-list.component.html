@@ -33,7 +33,7 @@
       </button>
 
       <button class="btn-add" (click)="onAdd()" title="Add a New Object">
-        <app-icon name="add" [size]="20"></app-icon>
+        <app-icon name="plus-circle" [size]="20"></app-icon>
       </button>
     </div>
   </div>
@@ -71,7 +71,7 @@
               <app-icon name="plus"></app-icon>
             </button>
             <button class="icon-btn" (click)="onEdit(objectName)" title="Edit">
-              <app-icon name="pen"></app-icon>
+               <app-icon name="pencil"></app-icon>
             </button>
             <button
               class="icon-btn"
@@ -79,7 +79,7 @@
               (click)="onExpand(objectName)"
               title="Expand"
             >
-              <app-icon name="expand"></app-icon>
+               <app-icon name="window-maximize"></app-icon>
             </button>
             <button class="icon-btn danger" (click)="onDelete(objectName)" title="Delete">
               <app-icon name="trash"></app-icon>
@@ -107,7 +107,7 @@
               <app-icon name="plus"></app-icon>
             </button>
             <button class="icon-btn" (click)="onEdit(field.reference)" title="Edit">
-              <app-icon name="pen"></app-icon>
+               <app-icon name="pencil"></app-icon>
             </button>
             <button class="icon-btn danger" (click)="onDelete(field.reference)" title="Delete">
               <app-icon name="trash"></app-icon>

@@ -4,16 +4,16 @@
     } @else if (parser()) {
     <div class="header">
         <!-- <button class="btn-back" (click)="goBack()" title="Back to parser list">
-        <app-icon name="arrowLeft" [size]="30" color="#2C3034"></app-icon>
+        <app-icon name="arrow-left" [size]="30" color="#2C3034"></app-icon>
         </button> -->
         <h1>{{ parser()!.parser_name }}</h1>
         <div class="actions">
         @if (!editMode()) {
             <button class="btn-icon" (click)="goBack()" title="Back to parser list">
-            <app-icon name="arrowLeft"></app-icon>
+            <app-icon name="arrow-left"></app-icon>
             </button>
             <button class="btn-icon btn-edit" (click)="enterEditMode()" title="Edit Configuration">
-                <app-icon name="pen"></app-icon>
+                 <app-icon name="pencil"></app-icon>
             </button>
             <button class="btn-icon" (click)="downloadParser()" title="Download">
                 <app-icon name="download"></app-icon>
@@ -183,7 +183,7 @@
             <h2>Scope</h2>
             <button class="btn-add" (click)="addScope()">
             <!-- <span>⊕</span> -->
-                <app-icon name="add" [size]="20"></app-icon>
+                <app-icon name="plus-circle" [size]="20"></app-icon>
             </button>
         </div>
         
@@ -208,7 +208,7 @@
             <h2>User Types</h2>
             <button class="btn-add" (click)="addUserType()">
             <!-- <span>⊕</span> -->
-                <app-icon name="add" [size]="20"></app-icon>
+                <app-icon name="plus-circle" [size]="20"></app-icon>
             </button>
         </div>
 

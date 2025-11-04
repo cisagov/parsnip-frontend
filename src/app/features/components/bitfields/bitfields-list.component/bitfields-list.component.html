@@ -12,7 +12,7 @@
         <app-icon name="download"></app-icon>
       </button>
       <button class="btn-add" (click)="onAdd()" title="Add a New BitField">
-        <app-icon name="add" [size]="20"></app-icon>
+        <app-icon name="plus-circle" [size]="20"></app-icon>
       </button>
     </div>
   </div>
@@ -43,7 +43,7 @@
         </div>
         <div class="bitfield-actions">
           <button class="icon-btn" (click)="onEdit(bitfield)" title="Edit">
-            <app-icon name="pen"></app-icon>
+             <app-icon name="pencil"></app-icon>
           </button>
           <button
             class="icon-btn"
@@ -51,7 +51,7 @@
             (click)="onExpand(bitfield)"
             title="Expand"
           >
-            <app-icon name="expand"></app-icon>
+             <app-icon name="window-maximize"></app-icon>
           </button>
           <button class="icon-btn danger" (click)="onDelete(bitfield)" title="Delete">
             <app-icon name="trash"></app-icon>

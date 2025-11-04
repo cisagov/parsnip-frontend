@@ -7,7 +7,7 @@
         Parser count: {{ configurations().length }}
       </span>
       <button class="btn-add" (click)="onAddConfiguration()" title="Add a New Parser">
-        <app-icon name="add" [size]="20"></app-icon>
+        <app-icon name="plus-circle" [size]="20"></app-icon>
       </button>
     </div>
   </div>
@@ -30,7 +30,7 @@
         <div class="parser-label">Parser</div>
         <div class="parser-actions">
           <button class="icon-btn" (click)="onEdit(config)" title="Details">
-            <app-icon name="more"></app-icon>
+            <app-icon name="ellipsis-v"></app-icon>
           </button>
           <button class="icon-btn" (click)="onDownload(config)" title="Download">
             <app-icon name="download"></app-icon>
