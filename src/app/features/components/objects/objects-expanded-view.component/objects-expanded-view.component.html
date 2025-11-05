@@ -12,36 +12,36 @@
         <!-- Object Info -->
         <div class="object-info">
           <div class="info-item">
-            <strong>Reference:</strong>
-            <span>{{ object()!.reference || 'N/A' }}</span>
+            <h3>Reference</h3>
+            <div class="info-label">{{ object()!.reference || 'N/A' }}</div>
           </div>
 
           @if (object()!.note) {
             <div class="info-item">
-              <strong>Note:</strong>
-              <span>{{ object()!.note }}</span>
+              <h3>Note</h3>
+              <div class="info-label">{{ object()!.note }}</div>
             </div>
           }
 
           <div class="info-item">
-            <strong>Scope:</strong>
-            <span>{{ object()!.scope }}</span>
+            <h3>Scope</h3>
+            <div class="info-label">{{ object()!.scope }}</div>
           </div>
           <div class="info-item">
-            <strong>Log Independently:</strong>
-            <span>{{ object()!.log_independently ? 'Yes' : 'No' }}</span>
+            <h3>Log Independently</h3>
+            <div class="info-label">{{ object()!.log_independently ? 'Yes' : 'No' }}</div>
           </div>
           <div class="info-item">
-            <strong>Log With Parent:</strong>
-            <span>{{ object()!.log_with_parent ? 'Yes' : 'No' }}</span>
+            <h3>Log With Parent</h3>
+            <div class="info-label">{{ object()!.log_with_parent ? 'Yes' : 'No' }}</div>
           </div>
 
           @if (object()!.endianness) {
             <div class="info-item">
-              <strong>Endianness:</strong>
-              <span>
+              <h3>Endianness</h3>
+              <div class="info-label">
                 {{ object()!.endianness === 'big' ? 'Big Endian' : 'Little Endian' }}
-              </span>
+              </div>
             </div>
           }
         </div>

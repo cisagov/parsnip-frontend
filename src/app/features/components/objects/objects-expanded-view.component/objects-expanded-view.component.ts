@@ -5,7 +5,7 @@ import { ObjectService } from '../../../../services/object.service';
 import { ObjectsFieldFormModalComponent } from '../objects-field-form-modal.component/objects-field-form-modal.component';
 import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-import-modal.component/objects-field-bulk-import-modal.component';
 import { SwitchService, Switch } from '../../../../services/switch.service';
-import { SwitchFormModalComponent } from '../switch-form-modal.component/switch-form-modal.component';
+import { SwitchFormModalComponent } from '../../switches/switch-form-modal.component/switch-form-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 
 @Component({
