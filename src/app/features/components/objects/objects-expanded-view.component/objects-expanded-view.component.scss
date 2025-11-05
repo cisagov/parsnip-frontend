@@ -22,14 +22,14 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
+  padding: 10px 24px;
   border-bottom: 2px solid var(--border-color);
   background-color: #f9f9f9;
 }
 
 .expanded-header h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: 20px;
   color: var(--text-dark);
 }
 
@@ -67,7 +67,8 @@
   gap: 16px;
   margin-bottom: 32px;
   padding: 20px;
-  background-color: #f9f9f9;
+  // background-color: #f9f9f9;
+  border: 1px solid #e0e0e0;
   border-radius: 8px;
 }
 
@@ -103,8 +104,9 @@
 
 .section-header h3 {
   margin: 0;
-  font-size: 18px;
-  color: var(--text-dark);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-light);
 }
 
 .header-actions {
@@ -171,33 +173,83 @@
   gap: 4px;
 }
 
-.btn-icon {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s;
-  font-size: 14px;
+.btn-add {
+    color: var(--primary-color);
+    border: none;
+    background: transparent;
+    /* padding: 10px 20px; */
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
 }
 
-.btn-icon:hover {
-  background-color: rgba(0, 0, 0, 0.05);
+.btn-add:hover {
+    transform: scale(1.1);
 }
 
-.btn-icon.danger:hover {
-  background-color: rgba(244, 67, 54, 0.1);
-  color: var(--error-color);
+.btn-add span {
+    font-size: 18px;
+}
+
+.btn-add {
+    color: var(--primary-color);
+    border: none;
+    background: transparent;
+    /* padding: 10px 20px; */
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+
+.btn-add:hover {
+    transform: scale(1.1);
+}
+
+.btn-add span {
+    font-size: 18px;
+}
+
+.icon-btn {
+    width: 35px;
+    height: 35px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-radius: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s;
+    color: var(--text-light);
+    font-size: 18px;
+}
+
+.icon-btn:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    color: var(--text-dark);
+}
+
+.icon-btn.danger {
+    color: #ef5350;
+}
+
+.icon-btn.danger:hover {
+    background-color: #ffeeee;
 }
 
 .empty-state {
   text-align: center;
   color: var(--text-light);
-  padding: 40px;
   font-style: italic;
 }
 
@@ -213,9 +265,9 @@
 
 /* Switches Section */
 .switches-section {
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 2px solid #e0e0e0;
+  margin: 32px 0;
+  padding: 24px 0;
+  border-top: 1px solid #e0e0e0;
 }
 
 .switches-list {

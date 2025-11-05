@@ -6,12 +6,14 @@ import { ObjectsFieldFormModalComponent } from '../objects-field-form-modal.comp
 import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-import-modal.component/objects-field-bulk-import-modal.component';
 import { SwitchService, Switch } from '../../../../services/switch.service';
 import { SwitchFormModalComponent } from '../switch-form-modal.component/switch-form-modal.component';
+import { IconComponent } from '../../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-objects-expanded-view',
   standalone: true,
   imports: [
     CommonModule,
+    IconComponent,
     ObjectsFieldFormModalComponent,
     SwitchFormModalComponent,
     ObjectsFieldsBulkImportModalComponent,

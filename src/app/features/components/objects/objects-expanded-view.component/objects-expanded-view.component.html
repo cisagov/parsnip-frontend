@@ -1,10 +1,10 @@
 @if (isOpen() && object()) {
-  <div class="expanded-overlay">
-    <div class="expanded-content">
+  <div class="expanded-pane">
+    <!-- <div class="expanded-content"> -->
       <div class="expanded-header">
-        <h2>{{ object()!.name }}</h2>
-        <button class="close-btn" (click)="onClose()" title="Close">
-          <span>↙</span> Collapse
+        <h2>{{ object()!.name }}</h2>        
+        <button class="icon-btn" (click)="onClose()" title="Close">
+          <app-icon name="chevron-down"></app-icon>
         </button>
       </div>
 
@@ -51,11 +51,12 @@
           <div class="section-header">
             <h3>Object Fields ({{ fields().length }})</h3>
             <div class="header-actions">
-              <button class="btn btn-sm btn-secondary" (click)="onBulkImportFields()">
-                ⬆ Bulk Import
+              <button class="icon-btn" (click)="onBulkImportFields()" title="Bulk Import">
+                <app-icon name="upload"></app-icon>
               </button>
-              <button class="btn btn-sm btn-primary" (click)="onAddField()">
-                + Add Field
+
+              <button class="btn-add"(click)="onAddField()" title="Add Field">
+                <app-icon name="plus-circle" [size]="20"></app-icon>
               </button>
             </div>
           </div>
@@ -111,19 +112,11 @@
                       <td>{{ field.notes || '-' }}</td>
                       <td>
                         <div class="action-buttons">
-                          <button
-                            class="btn-icon"
-                            (click)="onEditField(field)"
-                            title="Edit"
-                          >
-                            <span>✎</span>
+                          <button class="icon-btn" (click)="onEditField(field)" title="Edit">
+                              <app-icon name="pencil"></app-icon>
                           </button>
-                          <button
-                            class="btn-icon danger"
-                            (click)="onDeleteField(field)"
-                            title="Delete"
-                          >
-                            <span>🗑</span>
+                          <button class="icon-btn danger" (click)="onDeleteField(field)" title="Delete">
+                              <app-icon name="trash"></app-icon>
                           </button>
                         </div>
                       </td>
@@ -139,8 +132,8 @@
         <div class="switches-section">
           <div class="section-header">
             <h3>Switches ({{ switches().length }})</h3>
-            <button class="btn btn-sm btn-primary" (click)="onAddSwitch()">
-              + Add Switch
+            <button class="btn-add"(click)="onAddSwitch()" title="Add Switch">
+              <app-icon name="plus-circle" [size]="20"></app-icon>
             </button>
           </div>
 
@@ -165,23 +158,14 @@
                 <div class="switch-card">
                   <div class="switch-header">
                     <div class="switch-title">
-                      <span class="switch-icon">🔀</span>
                       <strong>{{ sw.name }}</strong>
                     </div>
                     <div class="switch-actions">
-                      <button
-                        class="btn-icon"
-                        (click)="onEditSwitch(sw)"
-                        title="Edit"
-                      >
-                        <span>✎</span>
+                      <button class="icon-btn" (click)="onEditSwitch(sw)" title="Edit">
+                          <app-icon name="pencil"></app-icon>
                       </button>
-                      <button
-                        class="btn-icon danger"
-                        (click)="onDeleteSwitch(sw)"
-                        title="Delete"
-                      >
-                        <span>🗑</span>
+                      <button class="icon-btn danger" (click)="onDeleteSwitch(sw)" title="Delete">
+                          <app-icon name="trash"></app-icon>
                       </button>
                     </div>
                   </div>
@@ -226,6 +210,6 @@
           }
         </div>
       </div>
-    </div>
+    <!-- </div> -->
   </div>
 }

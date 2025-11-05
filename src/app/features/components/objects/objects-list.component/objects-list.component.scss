@@ -236,6 +236,86 @@
     margin: 40px auto;
 }
 
+/* ==========================================================
+   FULL-WIDTH BREAKOUT MODE
+   ========================================================== */
+:host(.expanded-mode) {
+  position: fixed;
+  top: 64px; /* Adjust based on your navbar height */
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #f7f8fa;
+  z-index: 1050;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.25s ease-in-out;
+}
+
+:host(.expanded-mode) .list-header {
+  padding: 1rem 2rem;
+  border-bottom: 1px solid #ddd;
+  background: #fff;
+}
+
+:host(.expanded-mode) as-split {
+  flex: 1;
+  height: calc(100vh - 110px); /* adjusts below the navbar/header */
+  width: 100%;
+}
+
+:host(.expanded-mode) .objects-container {
+  padding: 1rem 2rem;
+  overflow-y: auto;
+  background: #fff;
+  border-bottom: 1px solid #e2e2e2;
+  width: 1200px;
+  margin: 0 auto;
+}
+
+:host(.expanded-mode) .detail-pane-vertical {
+  background: #fff;
+  border-top: 1px solid #e0e0e0;
+  height: 100%;
+  overflow-y: auto;
+}
+
+:host(.expanded-mode) .as-split-gutter {
+  background-color: #e0e0e0;
+  cursor: row-resize;
+}
+
+/* Split layout vertical style */
+:host {
+    display: block;
+    height: 100%;
+}
+
+.detail-pane-vertical {
+    background: #fff;
+    overflow-y: auto;
+    height: 100%;
+    border-top: 1px solid #e2e2e2;
+}
+
+as-split {
+    height: 100%;
+    width: 100%;
+}
+
+/* Panel divider */
+.as-split-gutter {
+    background-color: #e5e5e5;
+    cursor: row-resize;
+    height: 6px !important;
+}
+    
+.as-split-gutter:hover {
+    background-color: #ccc;
+}
+
 @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }

@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, effect } from '@angular/core';
+import { Component, inject, signal, OnInit, effect, HostBinding } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ObjectService } from '../../../../services/object.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
@@ -8,16 +8,18 @@ import { ObjectsExpandedViewComponent } from '../../objects/objects-expanded-vie
 import { ObjectsGraphViewComponent } from '../../objects/objects-graph-view.component/objects-graph-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { DirectFieldService } from '../../../../services/direct-field.service';
+import { AngularSplitModule } from 'angular-split';
 
 @Component({
   selector: 'app-objects-list',
   standalone: true,
   imports: [
     CommonModule,
-    IconComponent, 
+    IconComponent,
     ObjectsExpandedViewComponent,
     ObjectsFormModalComponent,
     ObjectsGraphViewComponent,
+    AngularSplitModule,
   ],
   templateUrl: './objects-list.component.html',
   styleUrls: ['./objects-list.component.scss'],
@@ -37,6 +39,10 @@ export class ObjectsListComponent implements OnInit {
   readonly expandedObjectName = signal<string | null>(null);
   readonly viewMode = signal<'list' | 'graph'>('list');
   readonly parserName = signal<string>('');
+
+  @HostBinding('class.expanded-mode') get expandedMode() {
+    return !!this.expandedObject();
+  }
 
   constructor() {
     effect(() => {
@@ -75,7 +81,6 @@ export class ObjectsListComponent implements OnInit {
 
   onAddComponent(objectName: string) {
     console.log('Add component to object:', objectName);
-    // TODO: Implement modal for adding fields/switches
   }
 
   onEdit(objectName: string) {
@@ -91,6 +96,7 @@ export class ObjectsListComponent implements OnInit {
     });
   }
 
+  // 🆕 same logic, used by split panel
   onExpand(objectName: string) {
     if (this.expandedObjectName() === objectName) {
       this.expandedObject.set(null);
