@@ -55,25 +55,61 @@
       </button>
     </div>
 
-    <div class="tab-content">
-      @switch (activeTab()) {
-        @case ('enums') {
-          <app-enums-list />
-        }
-        @case ('bitfields') {
-          <app-bitfields-list />
-        }
-        @case ('objects') {
-          <app-objects-list />
-        }
+    <!-- keep split inside page flow -->
+    <as-split
+      unit="percent"
+      direction="vertical"
+      [gutterSize]="6"
+      class="components-split"
+    >
+      <!-- Top (List) -->
+      <as-split-area [size]="expandedMode() ? 45 : 100">
+        <div class="tab-content constrained">
+          @switch (activeTab()) {
+            @case ('enums') {
+              <app-enums-list (openDetail)="onOpenDetail($event, 'enums')" />
+            }
+            @case ('bitfields') {
+              <app-bitfields-list (openDetail)="onOpenDetail($event, 'bitfields')" />
+            }
+            @case ('objects') {
+              <app-objects-list (openDetail)="onOpenDetail($event, 'objects')" />
+            }
+          }
+        </div>
+      </as-split-area>
+
+      <!-- Bottom (Expanded Detail) -->
+      @if (expandedMode()) {
+        <as-split-area [size]="55">
+          <div class="detail-pane-vertical">
+            @switch (expandedTab()) {
+               @case ('enums') {
+                <app-enums-expanded-view
+                  [isOpen]="expandedMode()"
+                  [enum]="expandedEntity()"
+                  [parserName]="selectedParser()?.parser_name || ''"
+                  (close)="onCloseDetail()"
+                />
+              }
+              @case ('objects') {
+                <app-objects-expanded-view
+                  [isOpen]="expandedMode()"
+                  [object]="expandedEntity()"
+                  [parserName]="selectedParser()?.parser_name || ''"
+                  (close)="onCloseDetail()"
+                />
+              }
+            }
+          </div>
+        </as-split-area>
       }
-    </div>
+    </as-split>
   } @else {
     <div class="empty-state">
       <h2>No Parser Selected</h2>
       <p>
-        Please select a parser from the dropdown above to manage its
-        components.
+        Please select a parser from the dropdown above to manage its components.
       </p>
 
       @if (parsers().length === 0) {

@@ -1,17 +1,16 @@
-import { Component, inject, signal, OnInit, effect } from '@angular/core';
+import { Component, inject, signal, OnInit, effect, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EnumService } from '../../../../services/enum.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { Enum } from '../../../../models/enum.model';
 import { EnumsFormModalComponent } from '../enums-form-modal.component/enums-form-modal.component';
-import { EnumsExpandedViewComponent } from '../enums-expanded-view.component/enums-expanded-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { EnumsDeleteModalComponent } from '../enums-delete-modal.component/enums-delete-modal.component';
 
 @Component({
   selector: 'app-enums-list',
   standalone: true,
-  imports: [CommonModule, EnumsDeleteModalComponent, EnumsFormModalComponent, EnumsExpandedViewComponent, IconComponent],
+  imports: [CommonModule, EnumsFormModalComponent, EnumsDeleteModalComponent, IconComponent],
   templateUrl: './enums-list.component.html',
   styleUrls: ['./enums-list.component.scss'],
 })
@@ -25,8 +24,11 @@ export class EnumsListComponent implements OnInit {
   readonly showDeleteModal = signal(false);
   readonly editingEnum = signal<Enum | null>(null);
   readonly deletingEnum = signal<Enum | null>(null);
-  readonly expandedEnum = signal<Enum | null>(null);
   readonly parserName = signal<string>('');
+
+  // 🧩 Communicates with parent layout
+  @Output() openDetail = new EventEmitter<Enum>();
+  @Output() closeDetail = new EventEmitter<void>();
 
   constructor() {
     effect(() => {
@@ -59,12 +61,9 @@ export class EnumsListComponent implements OnInit {
     this.showFormModal.set(true);
   }
 
+  // 🧠 Instead of managing its own expanded view, it tells the parent which Enum to expand
   onExpand(enumItem: Enum) {
-    this.expandedEnum.set(enumItem);
-  }
-
-  onCloseExpanded() {
-    this.expandedEnum.set(null);
+    this.openDetail.emit(enumItem);
   }
 
   onSaveEnum(data: Partial<Enum>) {

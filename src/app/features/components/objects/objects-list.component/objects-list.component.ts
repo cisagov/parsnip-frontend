@@ -1,10 +1,17 @@
-import { Component, inject, signal, OnInit, effect, HostBinding } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  OnInit,
+  effect,
+  Output,
+  EventEmitter,
+} from '@angular/core'; // 🧹 Removed HostBinding import since we won’t use expandedMode class binding
 import { CommonModule } from '@angular/common';
 import { ObjectService } from '../../../../services/object.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { ObjectEntity } from '../../../../models/object.model';
 import { ObjectsFormModalComponent } from '../../objects/objects-form-modal.component/objects-form-modal.component';
-import { ObjectsExpandedViewComponent } from '../../objects/objects-expanded-view.component/objects-expanded-view.component';
 import { ObjectsGraphViewComponent } from '../../objects/objects-graph-view.component/objects-graph-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { DirectFieldService } from '../../../../services/direct-field.service';
@@ -18,7 +25,6 @@ import { ObjectsDeleteModalComponent } from '../objects-delete-modal.component/o
     CommonModule,
     IconComponent,
     ObjectsDeleteModalComponent,
-    ObjectsExpandedViewComponent,
     ObjectsFormModalComponent,
     ObjectsGraphViewComponent,
     AngularSplitModule,
@@ -39,14 +45,12 @@ export class ObjectsListComponent implements OnInit {
   readonly showDeleteModal = signal(false);
   readonly editingObject = signal<ObjectEntity | null>(null);
   readonly deletingObject = signal<ObjectEntity | null>(null);
-  readonly expandedObject = signal<ObjectEntity | null>(null);
-  readonly expandedObjectName = signal<string | null>(null);
   readonly viewMode = signal<'list' | 'graph'>('list');
   readonly parserName = signal<string>('');
 
-  @HostBinding('class.expanded-mode') get expandedMode() {
-    return !!this.expandedObject();
-  }
+  // Outputs for parent-controlled detail panel
+  @Output() openDetail = new EventEmitter<ObjectEntity>();
+  @Output() closeDetail = new EventEmitter<void>();
 
   constructor() {
     effect(() => {
@@ -100,27 +104,20 @@ export class ObjectsListComponent implements OnInit {
     });
   }
 
-  // 🆕 same logic, used by split panel
+  // Emits Expanded Panel to parent
   onExpand(objectName: string) {
-    if (this.expandedObjectName() === objectName) {
-      this.expandedObject.set(null);
-      this.expandedObjectName.set(null);
-    } else {
-      this.objectService.getObject(objectName).subscribe({
-        next: (object) => {
-          this.expandedObject.set(object);
-          this.expandedObjectName.set(objectName);
-        },
-        error: (err) => {
-          console.error('Error fetching object:', err);
-          alert('Failed to load object details');
-        },
-      });
-    }
+    this.objectService.getObject(objectName).subscribe({
+      next: (object) => {
+        this.openDetail.emit(object); // tell parent to open the panel
+      },
+      error: (err) => {
+        console.error('Error fetching object:', err);
+        alert('Failed to load object details');
+      },
+    });
   }
 
-   onDelete(objectItem: ObjectEntity | string) {
-    // If only the name is available, fetch the full object first
+  onDelete(objectItem: ObjectEntity | string) {
     if (typeof objectItem === 'string') {
       this.objectService.getObject(objectItem).subscribe({
         next: (object) => {
@@ -145,11 +142,7 @@ export class ObjectsListComponent implements OnInit {
         this.showDeleteModal.set(false);
         this.deletingObject.set(null);
 
-        // Clear expanded panel if that object was open
-        if (this.expandedObject()?.name === objectName) {
-          this.expandedObject.set(null);
-          this.expandedObjectName.set(null);
-        }
+        this.closeDetail.emit(); // notify parent if it was open
       },
       error: (err) => {
         console.error('Error deleting object:', err);
@@ -206,11 +199,6 @@ export class ObjectsListComponent implements OnInit {
   onCancelForm() {
     this.showFormModal.set(false);
     this.editingObject.set(null);
-  }
-
-  onCloseExpanded() {
-    this.expandedObject.set(null);
-    this.expandedObjectName.set(null);
   }
 
   onDownload() {

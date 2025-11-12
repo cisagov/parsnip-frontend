@@ -5,19 +5,27 @@ import { EnumsListComponent } from '../../features/components/enums/enums-list.c
 import { FormsModule } from '@angular/forms';
 import { BitfieldsListComponent } from '../../features/components/bitfields/bitfields-list.component/bitfields-list.component';
 import { ObjectsListComponent } from '../../features/components/objects/objects-list.component/objects-list.component';
+import { ObjectsExpandedViewComponent } from '../../features/components/objects/objects-expanded-view.component/objects-expanded-view.component';
 import { ConfigurationService } from '../../services/configuration.service';
 import { ParserContextService } from '../../services/parser-context.service';
 import { Configuration } from '../../models/configuration.model';
+import { EnumsExpandedViewComponent } from '../../features/components/enums/enums-expanded-view.component/enums-expanded-view.component';
+import { BitfieldsExpandedViewComponent } from '../../features/components/bitfields/bitfields-expanded-view.component/bitfields-expanded-view.component';
+import { AngularSplitModule } from 'angular-split';
 
 @Component({
   selector: 'app-components',
   standalone: true,
   imports: [
+    AngularSplitModule,
     CommonModule,
     FormsModule,
     EnumsListComponent,
+    EnumsExpandedViewComponent,
     BitfieldsListComponent,
+    BitfieldsExpandedViewComponent,
     ObjectsListComponent,
+    ObjectsExpandedViewComponent,
   ],
   templateUrl: './components.component.html',
   styleUrls: ['./components.component.scss'],
@@ -30,6 +38,10 @@ export class ComponentsComponent implements OnInit {
   readonly activeTab = signal<'enums' | 'bitfields' | 'objects'>('enums');
   readonly parsers = this.configService.configurations;
   readonly selectedParser = this.parserContext.selectedParser;
+
+  readonly expandedMode = signal(false);
+  readonly expandedTab = signal<'enums' | 'bitfields' | 'objects' | null>(null);
+  readonly expandedEntity = signal<any | null>(null);
 
   selectedParserName = '';
 
@@ -72,6 +84,18 @@ export class ComponentsComponent implements OnInit {
         });
       },
     });
+  }
+
+  onOpenDetail(entity: any, tab: 'enums' | 'bitfields' | 'objects') {
+    this.expandedEntity.set(entity);
+    this.expandedTab.set(tab);
+    this.expandedMode.set(true);
+  }
+
+  onCloseDetail() {
+    this.expandedEntity.set(null);
+    this.expandedTab.set(null);
+    this.expandedMode.set(false);
   }
 
   onParserChangeName(parserName: string) {

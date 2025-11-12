@@ -1,45 +1,53 @@
-<app-modal
-  [isOpen]="isOpen()"
-  [title]="enum()?.name || 'Enum Details'"
-  [wide]="true"
-  (close)="close.emit()"
->
-  @if (enum()) {
-    <div class="expanded-content">
+@if (isOpen() && enum()) {
+  <div class="expanded-pane">
+
+    <div class="expanded-header">
+      <h2>{{ enum()!.name }}</h2>        
+      <button class="icon-btn" (click)="onClose()" title="Close">
+        <app-icon name="chevron-down"></app-icon>
+      </button>
+    </div>
+
+    <div class="expanded-body">
       <div class="enum-info">
-        <div class="info-row">
-          <span class="label">Reference:</span>
-          <span class="value">{{ enum()!.reference }}</span>
+        <div class="info-item">
+          <h3>Reference:</h3>
+          <div class="info-label">{{ enum()!.reference }}</div>
         </div>
-        <div class="info-row">
-          <span class="label">Size:</span>
-          <span class="value">{{ enum()!.size }} bit</span>
+        <div class="info-item">
+          <h3>Size:</h3>
+          <div class="info-label">{{ enum()!.size }} bit</div>
         </div>
         @if (enum()!.note) {
-          <div class="info-row">
-            <span class="label">Note:</span>
-            <span class="value">{{ enum()!.note }}</span>
+          <div class="info-item">
+            <h3>Note:</h3>
+            <div class="info-label">{{ enum()!.note }}</div>
           </div>
         }
       </div>
-
+  
       <div class="values-section">
         <div class="section-header">
           <h3>Enum Values ({{ values().length }})</h3>
           <div class="header-actions">
-            <button class="btn btn-secondary" (click)="onBulkImport()">⬆ Bulk Import</button>
-            <button class="btn btn-primary" (click)="onAddValue()">+ Add Value</button>
+            <button class="icon-btn" (click)="onBulkImport()" title="Bulk Import">
+                <app-icon name="upload"></app-icon>
+              </button>
+
+              <button class="btn-add"(click)="onAddValue()" title="Add Value">
+                <app-icon name="plus-circle" [size]="20"></app-icon>
+              </button>
           </div>
         </div>
-
+  
         @if (loading()) {
           <div class="spinner"></div>
         }
-
+  
         @if (!loading() && values().length === 0) {
           <p class="empty-state">No enum values yet. Click "Add Value" to create one.</p>
         }
-
+  
         @if (values().length > 0) {
           <div class="table-container">
             <table class="values-table">
@@ -60,8 +68,14 @@
                     <td>{{ value.log_value }}</td>
                     <td>{{ value.field_note || '-' }}</td>
                     <td class="actions-cell">
-                      <button class="btn-icon" (click)="onEditValue(value)" title="Edit">✎</button>
-                      <button class="btn-icon danger" (click)="onDeleteValue(value)" title="Delete">🗑</button>
+                      <div class="action-buttons">
+                          <button class="icon-btn" (click)="onEditValue(value)" title="Edit">
+                              <app-icon name="pencil"></app-icon>
+                          </button>
+                          <button class="icon-btn danger" (click)="onDeleteValue(value)" title="Delete">
+                              <app-icon name="trash"></app-icon>
+                          </button>
+                        </div>
                     </td>
                   </tr>
                 }
@@ -70,20 +84,21 @@
           </div>
         }
       </div>
+  
+      <app-enums-value-form-modal
+        [isOpen]="showValueFormModal()"
+        [enumId]="enum()?.id || 0"
+        [valueToEdit]="editingValue()"
+        (save)="onSaveValue($event)"
+        (cancel)="onCancelValueForm()"
+      />
+      
+      <app-enums-bulk-import-modal
+        [isOpen]="showBulkImportModal()"
+        (save)="onSaveBulkImport($event)"
+        (cancel)="onCancelBulkImport()"
+      />
     </div>
-  }
-</app-modal>
+  </div>
+}
 
-<app-enums-value-form-modal
-  [isOpen]="showValueFormModal()"
-  [enumId]="enum()?.id || 0"
-  [valueToEdit]="editingValue()"
-  (save)="onSaveValue($event)"
-  (cancel)="onCancelValueForm()"
-/>
-
-<app-enums-bulk-import-modal
-  [isOpen]="showBulkImportModal()"
-  (save)="onSaveBulkImport($event)"
-  (cancel)="onCancelBulkImport()"
-/>

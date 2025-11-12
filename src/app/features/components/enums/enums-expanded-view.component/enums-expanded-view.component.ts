@@ -1,15 +1,15 @@
 import { Component, input, output, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { Enum, EnumValue } from '../../../../models/enum.model';
 import { EnumService } from '../../../../services/enum.service';
 import { EnumsValueFormModalComponent } from '../enums-value-form-modal.component/enums-value-form-modal.component';
 import { EnumsBulkImportModalComponent } from '../enums-bulk-import-modal.component/enums-bulk-import-modal.component';
+import { IconComponent } from '../../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-enums-expanded-view',
   standalone: true,
-  imports: [CommonModule, ModalComponent, EnumsValueFormModalComponent, EnumsBulkImportModalComponent],
+  imports: [CommonModule, IconComponent, EnumsValueFormModalComponent, EnumsBulkImportModalComponent],
   templateUrl: './enums-expanded-view.component.html',
   styleUrls: ['./enums-expanded-view.component.scss'],
 })
@@ -18,6 +18,7 @@ export class EnumsExpandedViewComponent {
 
   readonly isOpen = input.required<boolean>();
   readonly enum = input<Enum | null>(null);
+   readonly parserName = input.required<string>();
   readonly close = output<void>();
 
   readonly values = signal<EnumValue[]>([]);
@@ -46,6 +47,10 @@ export class EnumsExpandedViewComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  onClose() {
+    this.close.emit();
   }
 
   onAddValue() {
