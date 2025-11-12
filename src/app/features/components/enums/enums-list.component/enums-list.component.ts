@@ -6,11 +6,12 @@ import { Enum } from '../../../../models/enum.model';
 import { EnumsFormModalComponent } from '../enums-form-modal.component/enums-form-modal.component';
 import { EnumsExpandedViewComponent } from '../enums-expanded-view.component/enums-expanded-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { EnumsDeleteModalComponent } from '../enums-delete-modal.component/enums-delete-modal.component';
 
 @Component({
   selector: 'app-enums-list',
   standalone: true,
-  imports: [CommonModule, EnumsFormModalComponent, EnumsExpandedViewComponent, IconComponent],
+  imports: [CommonModule, EnumsDeleteModalComponent, EnumsFormModalComponent, EnumsExpandedViewComponent, IconComponent],
   templateUrl: './enums-list.component.html',
   styleUrls: ['./enums-list.component.scss'],
 })
@@ -21,7 +22,9 @@ export class EnumsListComponent implements OnInit {
   readonly enums = this.enumService.enums;
   readonly loading = this.enumService.loading;
   readonly showFormModal = signal(false);
+  readonly showDeleteModal = signal(false);
   readonly editingEnum = signal<Enum | null>(null);
+  readonly deletingEnum = signal<Enum | null>(null);
   readonly expandedEnum = signal<Enum | null>(null);
   readonly parserName = signal<string>('');
 
@@ -85,11 +88,21 @@ export class EnumsListComponent implements OnInit {
   }
 
   onDelete(enumItem: Enum) {
-    if (confirm(`Are you sure you want to delete "${enumItem.name}"?`)) {
-      this.enumService.deleteEnum(enumItem.id!).subscribe(() => {
-        this.loadEnums();
-      });
-    }
+    this.deletingEnum.set(enumItem);
+    this.showDeleteModal.set(true);
+  }
+
+  onConfirmDelete(enumId: number) {
+    this.enumService.deleteEnum(enumId).subscribe(() => {
+      this.loadEnums();
+      this.showDeleteModal.set(false);
+      this.deletingEnum.set(null);
+    });
+  }
+
+  onCancelDelete() {
+    this.showDeleteModal.set(false);
+    this.deletingEnum.set(null);
   }
 
   onDownload() {

@@ -9,6 +9,7 @@ import { ObjectsGraphViewComponent } from '../../objects/objects-graph-view.comp
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { DirectFieldService } from '../../../../services/direct-field.service';
 import { AngularSplitModule } from 'angular-split';
+import { ObjectsDeleteModalComponent } from '../objects-delete-modal.component/objects-delete-modal.component';
 
 @Component({
   selector: 'app-objects-list',
@@ -16,6 +17,7 @@ import { AngularSplitModule } from 'angular-split';
   imports: [
     CommonModule,
     IconComponent,
+    ObjectsDeleteModalComponent,
     ObjectsExpandedViewComponent,
     ObjectsFormModalComponent,
     ObjectsGraphViewComponent,
@@ -34,7 +36,9 @@ export class ObjectsListComponent implements OnInit {
   readonly loading = this.objectService.loading;
 
   readonly showFormModal = signal(false);
+  readonly showDeleteModal = signal(false);
   readonly editingObject = signal<ObjectEntity | null>(null);
+  readonly deletingObject = signal<ObjectEntity | null>(null);
   readonly expandedObject = signal<ObjectEntity | null>(null);
   readonly expandedObjectName = signal<string | null>(null);
   readonly viewMode = signal<'list' | 'graph'>('list');
@@ -115,22 +119,48 @@ export class ObjectsListComponent implements OnInit {
     }
   }
 
-  onDelete(objectName: string) {
-    if (confirm(`Are you sure you want to delete "${objectName}"?`)) {
-      this.objectService.deleteObject(objectName).subscribe({
-        next: () => {
-          this.loadObjects();
-          if (this.expandedObjectName() === objectName) {
-            this.expandedObject.set(null);
-            this.expandedObjectName.set(null);
-          }
+   onDelete(objectItem: ObjectEntity | string) {
+    // If only the name is available, fetch the full object first
+    if (typeof objectItem === 'string') {
+      this.objectService.getObject(objectItem).subscribe({
+        next: (object) => {
+          this.deletingObject.set(object);
+          this.showDeleteModal.set(true);
         },
         error: (err) => {
-          console.error('Error deleting object:', err);
-          alert('Failed to delete object');
+          console.error('Error fetching object for delete:', err);
+          alert('Failed to prepare object for deletion');
         },
       });
+    } else {
+      this.deletingObject.set(objectItem);
+      this.showDeleteModal.set(true);
     }
+  }
+
+  onConfirmDelete(objectName: string) {
+    this.objectService.deleteObject(objectName).subscribe({
+      next: () => {
+        this.loadObjects();
+        this.showDeleteModal.set(false);
+        this.deletingObject.set(null);
+
+        // Clear expanded panel if that object was open
+        if (this.expandedObject()?.name === objectName) {
+          this.expandedObject.set(null);
+          this.expandedObjectName.set(null);
+        }
+      },
+      error: (err) => {
+        console.error('Error deleting object:', err);
+        alert('Failed to delete object');
+      },
+    });
+  }
+
+  onCancelDelete() {
+    this.showDeleteModal.set(false);
+    this.deletingObject.set(null);
   }
 
   onSaveObject(event: { type: 'object' | 'direct-field'; data: any }) {

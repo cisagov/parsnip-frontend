@@ -71,6 +71,13 @@
   (save)="onSaveBitfield($event)"
   (cancel)="onCancelForm()" />
 
+<app-bitfields-delete-modal
+  [isOpen]="showDeleteModal()"
+  [bitfieldToDelete]="deletingBitfield()"
+  (confirm)="onConfirmDelete($event)"
+  (cancel)="onCancelDelete()"
+/>
+
 <app-bitfields-expanded-view
   [isOpen]="!!expandedBitfield()"
   [bitfield]="expandedBitfield()"

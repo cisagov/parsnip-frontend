@@ -75,6 +75,13 @@
   (cancel)="onCancelForm()"
 />
 
+<app-enums-delete-modal
+  [isOpen]="showDeleteModal()"
+  [enumToDelete]="deletingEnum()"
+  (confirm)="onConfirmDelete($event)"
+  (cancel)="onCancelDelete()"
+/>
+
 <app-enums-expanded-view
   [isOpen]="!!expandedEnum()"
   [enum]="expandedEnum()"

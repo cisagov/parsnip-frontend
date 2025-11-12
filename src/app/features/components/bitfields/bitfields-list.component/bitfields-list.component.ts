@@ -6,11 +6,12 @@ import { Bitfield } from '../../../../models/bitfield.model';
 import { BitfieldsFormModalComponent } from '../bitfields-form-modal.component/bitfields-form-modal.component';
 import { BitfieldsExpandedViewComponent } from '../bitfields-expanded-view.component/bitfields-expanded-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { BitfieldsDeleteModalComponent } from '../bitfields-delete-modal.component/bitfields-delete-modal.component';
 
 @Component({
   selector: 'app-bitfields-list',
   standalone: true,
-  imports: [CommonModule, BitfieldsFormModalComponent, BitfieldsExpandedViewComponent, IconComponent],
+  imports: [CommonModule, BitfieldsDeleteModalComponent, BitfieldsFormModalComponent, BitfieldsExpandedViewComponent, IconComponent],
   templateUrl: './bitfields-list.component.html',
   styleUrls: ['./bitfields-list.component.scss'],
 })
@@ -21,7 +22,9 @@ export class BitfieldsListComponent implements OnInit {
   readonly bitfields = this.bitfieldService.bitfields;
   readonly loading = this.bitfieldService.loading;
   readonly showFormModal = signal(false);
+  readonly showDeleteModal = signal(false);
   readonly editingBitfield = signal<Bitfield | null>(null);
+  readonly deletingBitfield = signal<Bitfield | null>(null);
   readonly expandedBitfield = signal<Bitfield | null>(null);
   readonly parserName = signal<string>('');
 
@@ -87,11 +90,21 @@ export class BitfieldsListComponent implements OnInit {
   }
 
   onDelete(bitfield: Bitfield) {
-    if (confirm(`Are you sure you want to delete "${bitfield.bitfield_name}"?`)) {
-      this.bitfieldService.deleteBitfield(bitfield.id!).subscribe(() => {
-        this.loadBitfields();
-      });
-    }
+    this.deletingBitfield.set(bitfield);
+    this.showDeleteModal.set(true);
+  }
+
+  onConfirmDelete(bitfieldId: number) {
+    this.bitfieldService.deleteBitfield(bitfieldId).subscribe(() => {
+      this.loadBitfields();
+      this.showDeleteModal.set(false);
+      this.deletingBitfield.set(null);
+    });
+  }
+
+  onCancelDelete() {
+    this.showDeleteModal.set(false);
+    this.deletingBitfield.set(null);
   }
 
   onDownload() {

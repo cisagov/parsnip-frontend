@@ -131,6 +131,13 @@
         (save)="onSaveObject($event)"
         (cancel)="onCancelForm()"
       />
+
+      <app-objects-delete-modal
+        [isOpen]="showDeleteModal()"
+        [objectToDelete]="deletingObject()"
+        (confirm)="onConfirmDelete($event)"
+        (cancel)="onCancelDelete()"
+      />
     </div>
   </as-split-area>
 
