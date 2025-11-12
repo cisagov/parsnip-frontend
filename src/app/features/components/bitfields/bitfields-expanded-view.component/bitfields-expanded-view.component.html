@@ -1,48 +1,57 @@
-<app-modal
-  [isOpen]="isOpen()"
-  [title]="bitfield()?.bitfield_name || 'BitField Details'"
-  [wide]="true"
-  (close)="close.emit()"
->
-  @if (bitfield()) {
-    <div class="expanded-content">
+
+@if (isOpen() && bitfield()) {
+
+  <div class="expanded-pane">
+
+    <div class="expanded-header">
+      <h2>{{ bitfield()!.bitfield_name }}</h2>        
+      <button class="icon-btn" (click)="onClose()" title="Close">
+        <app-icon name="chevron-down"></app-icon>
+      </button>
+    </div>
+
+    <div class="expanded-body">
       <div class="bitfield-info">
-        <div class="info-row">
-          <span class="label">Reference:</span>
-          <span class="value">{{ bitfield()!.bitfield_reference }}</span>
+        <div class="info-item">
+          <h3>Reference:</h3>
+          <div class="info-label">{{ bitfield()!.bitfield_reference }}</div>
         </div>
-        <div class="info-row">
-          <span class="label">Size:</span>
-          <span class="value">{{ bitfield()!.bitfield_size }} bit</span>
+        <div class="info-item">
+          <h3>Size:</h3>
+          <div class="info-label">{{ bitfield()!.bitfield_size }} bit</div>
         </div>
-        <div class="info-row">
-          <span class="label">Endianness:</span>
-          <span class="value">{{ bitfield()!.endianness }}</span>
+        <div class="info-item">
+          <h3>Endianness:</h3>
+          <div class="info-label">{{ bitfield()!.endianness }}</div>
         </div>
         @if (bitfield()!.bitfield_note) {
-          <div class="info-row">
-            <span class="label">Note:</span>
-            <span class="value">{{ bitfield()!.bitfield_note }}</span>
+          <div class="info-item">
+            <h3>Note:</h3>
+            <div class="info-label">{{ bitfield()!.bitfield_note }}</div>
           </div>
         }
       </div>
-
+  
       <div class="fields-section">
         <div class="section-header">
           <h3>BitField Fields</h3>
-          <button class="btn btn-primary" (click)="onAddField()">+ Add Field</button>
+          <div class="header-actions">
+              <button class="btn-add" (click)="onAddField()" title="Add Field">
+                <app-icon name="plus-circle" [size]="20"></app-icon>
+              </button>
+          </div>
         </div>
-
+  
         @if (loading()) {
           <div class="spinner"></div>
         }
-
+  
         @if (!loading() && fields().length === 0) {
           <p class="empty-state">
             No bitfield fields yet. Click "Add Field" to create one.
           </p>
         }
-
+  
         @if (fields().length > 0) {
           <div class="table-container">
             <table class="fields-table">
@@ -67,16 +76,14 @@
                     <td>{{ field.field_type }}</td>
                     <td>{{ field.reference_type || '-' }}</td>
                     <td class="actions-cell">
-                      <button class="btn-icon" (click)="onEditField(field)" title="Edit">
-                        <span>✎</span>
-                      </button>
-                      <button
-                        class="btn-icon danger"
-                        (click)="onDeleteField(field)"
-                        title="Delete"
-                      >
-                        <span>🗑</span>
-                      </button>
+                      <div class="action-buttons">
+                        <button class="icon-btn" (click)="onEditField(field)" title="Edit">
+                            <app-icon name="pencil"></app-icon>
+                        </button>
+                        <button class="icon-btn danger" (click)="onDeleteField(field)" title="Delete">
+                            <app-icon name="trash"></app-icon>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 }
@@ -86,8 +93,8 @@
         }
       </div>
     </div>
-  }
-</app-modal>
+  </div>
+}
 
 <app-bitfield-field-form-modal
   [isOpen]="showFieldFormModal()"

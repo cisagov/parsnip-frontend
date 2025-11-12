@@ -26,7 +26,6 @@ export class EnumsListComponent implements OnInit {
   readonly deletingEnum = signal<Enum | null>(null);
   readonly parserName = signal<string>('');
 
-  // 🧩 Communicates with parent layout
   @Output() openDetail = new EventEmitter<Enum>();
   @Output() closeDetail = new EventEmitter<void>();
 
@@ -61,7 +60,6 @@ export class EnumsListComponent implements OnInit {
     this.showFormModal.set(true);
   }
 
-  // 🧠 Instead of managing its own expanded view, it tells the parent which Enum to expand
   onExpand(enumItem: Enum) {
     this.openDetail.emit(enumItem);
   }

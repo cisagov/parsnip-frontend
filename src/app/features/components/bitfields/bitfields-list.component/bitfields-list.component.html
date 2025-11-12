@@ -47,7 +47,6 @@
           </button>
           <button
             class="icon-btn"
-            [class.active]="expandedBitfield()?.id === bitfield.id"
             (click)="onExpand(bitfield)"
             title="Expand"
           >
@@ -77,8 +76,3 @@
   (confirm)="onConfirmDelete($event)"
   (cancel)="onCancelDelete()"
 />
-
-<app-bitfields-expanded-view
-  [isOpen]="!!expandedBitfield()"
-  [bitfield]="expandedBitfield()"
-  (close)="onCloseExpanded()" />

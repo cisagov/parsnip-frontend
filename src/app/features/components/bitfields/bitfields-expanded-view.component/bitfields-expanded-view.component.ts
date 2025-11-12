@@ -1,14 +1,14 @@
 import { Component, input, output, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { Bitfield, BitfieldField } from '../../../../models/bitfield.model';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
+import { IconComponent } from '../../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-bitfields-expanded-view',
   standalone: true,
-  imports: [CommonModule, ModalComponent, BitfieldsFieldFormModalComponent],
+  imports: [CommonModule, IconComponent, BitfieldsFieldFormModalComponent],
   templateUrl: './bitfields-expanded-view.component.html',
   styleUrls: ['./bitfields-expanded-view.component.scss'],
 })
@@ -17,6 +17,7 @@ export class BitfieldsExpandedViewComponent {
 
   readonly isOpen = input.required<boolean>();
   readonly bitfield = input<Bitfield | null>(null);
+  readonly parserName = input.required<string>();
   readonly close = output<void>();
 
   readonly fields = signal<BitfieldField[]>([]);
@@ -42,6 +43,10 @@ export class BitfieldsExpandedViewComponent {
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  onClose() {
+    this.close.emit();
   }
 
   onAddField() {

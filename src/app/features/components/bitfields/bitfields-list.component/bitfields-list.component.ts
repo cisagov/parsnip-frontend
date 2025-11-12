@@ -1,17 +1,16 @@
-import { Component, inject, signal, OnInit, effect } from '@angular/core';
+import { Component, inject, signal, OnInit, effect, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { Bitfield } from '../../../../models/bitfield.model';
 import { BitfieldsFormModalComponent } from '../bitfields-form-modal.component/bitfields-form-modal.component';
-import { BitfieldsExpandedViewComponent } from '../bitfields-expanded-view.component/bitfields-expanded-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { BitfieldsDeleteModalComponent } from '../bitfields-delete-modal.component/bitfields-delete-modal.component';
 
 @Component({
   selector: 'app-bitfields-list',
   standalone: true,
-  imports: [CommonModule, BitfieldsDeleteModalComponent, BitfieldsFormModalComponent, BitfieldsExpandedViewComponent, IconComponent],
+  imports: [CommonModule, BitfieldsDeleteModalComponent, BitfieldsFormModalComponent, IconComponent],
   templateUrl: './bitfields-list.component.html',
   styleUrls: ['./bitfields-list.component.scss'],
 })
@@ -25,8 +24,10 @@ export class BitfieldsListComponent implements OnInit {
   readonly showDeleteModal = signal(false);
   readonly editingBitfield = signal<Bitfield | null>(null);
   readonly deletingBitfield = signal<Bitfield | null>(null);
-  readonly expandedBitfield = signal<Bitfield | null>(null);
   readonly parserName = signal<string>('');
+
+  @Output() openDetail = new EventEmitter<Bitfield>();
+  @Output() closeDetail = new EventEmitter<void>();
 
   constructor() {
     effect(() => {
@@ -60,11 +61,7 @@ export class BitfieldsListComponent implements OnInit {
   }
 
   onExpand(bitfield: Bitfield) {
-    this.expandedBitfield.set(bitfield);
-  }
-
-  onCloseExpanded() {
-    this.expandedBitfield.set(null);
+    this.openDetail.emit(bitfield);
   }
 
   onSaveBitfield(data: Partial<Bitfield>) {

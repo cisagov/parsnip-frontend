@@ -84,10 +84,18 @@
         <as-split-area [size]="55">
           <div class="detail-pane-vertical">
             @switch (expandedTab()) {
-               @case ('enums') {
+              @case ('enums') {
                 <app-enums-expanded-view
                   [isOpen]="expandedMode()"
                   [enum]="expandedEntity()"
+                  [parserName]="selectedParser()?.parser_name || ''"
+                  (close)="onCloseDetail()"
+                />
+              }
+              @case ('bitfields') {
+                <app-bitfields-expanded-view
+                  [isOpen]="expandedMode()"
+                  [bitfield]="expandedEntity()"
                   [parserName]="selectedParser()?.parser_name || ''"
                   (close)="onCloseDetail()"
                 />
