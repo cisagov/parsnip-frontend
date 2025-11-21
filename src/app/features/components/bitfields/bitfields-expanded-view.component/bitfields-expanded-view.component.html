@@ -103,3 +103,10 @@
   (save)="onSaveField($event)"
   (cancel)="onCancelFieldForm()"
 />
+
+<app-bitfield-field-delete-modal
+  [isOpen]="showDeleteModal()"
+  [fieldToDelete]="deletingField()"
+  (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()"
+/>

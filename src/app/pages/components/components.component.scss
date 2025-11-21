@@ -156,47 +156,52 @@ h1 {
   }
 }
 
-/* =========================
-   EXPAND VIEW
-   ========================= */
-.container {
-  position: relative;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 2rem;
+
+/* prevent multiple scrollbars */
+html, body, .app-container, .main-content {
+  overflow: hidden;
 }
 
-/* keep top content centered */
+/* main container scrolls only once */
+.container {
+  // position: relative;
+  // max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  overflow: hidden; /* prevent horizontal scroll bleed */
+}
+
+/* the split fills the view, but the page scroll is disabled */
+.components-split {
+  width: 100%;
+  height: calc(100vh - 180px); /* adjust if header height differs */
+  overflow: hidden; /* remove nested scrollbars */
+  padding-bottom: 60px;
+}
+
+/* keep top tab area scroll-free */
 .tab-content.constrained {
   max-width: 1200px;
   margin: 0 auto;
+  overflow: hidden;
 }
 
-/* the split takes full page width/height */
-.components-split {
-  width: 100vw;
-  height: calc(100vh - 150px);
-  margin-left: 50%;
-  transform: translateX(-50%);
-}
-
-/* the detail panel is full width */
+/* bottom detail scrolls internally */
 .detail-pane-vertical {
   background: #fff;
   width: 100%;
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   border-top: 1px solid #ddd;
   box-shadow: 0 -3px 6px rgba(0, 0, 0, 0.1);
 }
 
-/* keep the gutter visible and resizable */
+/* lock split gutter alignment */
 .as-split-gutter {
   background-color: #e0e0e0;
   cursor: row-resize;
-  transition: background-color 0.2s;
 }
 .as-split-gutter:hover {
   background-color: #ccc;
 }
-

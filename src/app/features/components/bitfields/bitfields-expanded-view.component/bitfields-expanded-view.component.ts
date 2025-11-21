@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { Bitfield, BitfieldField } from '../../../../models/bitfield.model';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
+import { BitfieldsFieldDeleteModalComponent } from '../bitfields-field-delete-modal.component/bitfields-field-delete-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-bitfields-expanded-view',
   standalone: true,
-  imports: [CommonModule, IconComponent, BitfieldsFieldFormModalComponent],
+  imports: [CommonModule, IconComponent, BitfieldsFieldFormModalComponent, BitfieldsFieldDeleteModalComponent],
   templateUrl: './bitfields-expanded-view.component.html',
   styleUrls: ['./bitfields-expanded-view.component.scss'],
 })
@@ -23,7 +24,9 @@ export class BitfieldsExpandedViewComponent {
   readonly fields = signal<BitfieldField[]>([]);
   readonly loading = signal(false);
   readonly showFieldFormModal = signal(false);
+  readonly showDeleteModal = signal(false);
   readonly editingField = signal<BitfieldField | null>(null);
+  readonly deletingField = signal<BitfieldField | null>(null);
 
   constructor() {
     effect(() => {
@@ -81,11 +84,33 @@ export class BitfieldsExpandedViewComponent {
     this.editingField.set(null);
   }
 
+  // onDeleteField(field: BitfieldField) {
+  //   if (confirm('Are you sure you want to delete this bitfield field?')) {
+  //     this.bitfieldService.deleteBitfieldField(field.id!).subscribe(() => {
+  //       this.loadFields(this.bitfield()!.id!);
+  //     });
+  //   }
+  // }
+
   onDeleteField(field: BitfieldField) {
-    if (confirm('Are you sure you want to delete this bitfield field?')) {
-      this.bitfieldService.deleteBitfieldField(field.id!).subscribe(() => {
-        this.loadFields(this.bitfield()!.id!);
-      });
-    }
+    this.deletingField.set(field);
+    this.showDeleteModal.set(true);
+  }
+
+  onConfirmDelete() {
+    const field = this.deletingField();
+    if (!field) return;
+
+    const fieldId = this.bitfield()!.id!;
+    this.bitfieldService.deleteBitfieldField(field.id!).subscribe(() => {
+      this.showDeleteModal.set(false);
+      this.deletingField.set(null);
+      this.loadFields(fieldId);
+    });
+  }
+
+  onCancelDelete() {
+    this.showDeleteModal.set(false);
+    this.deletingField.set(null);
   }
 }

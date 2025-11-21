@@ -92,6 +92,13 @@
         (save)="onSaveValue($event)"
         (cancel)="onCancelValueForm()"
       />
+
+      <app-enums-value-delete-modal
+        [isOpen]="showDeleteModal()"
+        [valueToDelete]="deletingValue()"
+        (confirm)="onConfirmDelete()"
+        (cancel)="onCancelDelete()"
+      />
       
       <app-enums-bulk-import-modal
         [isOpen]="showBulkImportModal()"

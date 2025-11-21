@@ -5,11 +5,12 @@ import { EnumService } from '../../../../services/enum.service';
 import { EnumsValueFormModalComponent } from '../enums-value-form-modal.component/enums-value-form-modal.component';
 import { EnumsBulkImportModalComponent } from '../enums-bulk-import-modal.component/enums-bulk-import-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { EnumsValueDeleteModalComponent } from '../enums-value-delete-modal.component/enums-value-delete-modal.component';
 
 @Component({
   selector: 'app-enums-expanded-view',
   standalone: true,
-  imports: [CommonModule, IconComponent, EnumsValueFormModalComponent, EnumsBulkImportModalComponent],
+  imports: [CommonModule, IconComponent, EnumsValueFormModalComponent, EnumsValueDeleteModalComponent, EnumsBulkImportModalComponent],
   templateUrl: './enums-expanded-view.component.html',
   styleUrls: ['./enums-expanded-view.component.scss'],
 })
@@ -24,7 +25,9 @@ export class EnumsExpandedViewComponent {
   readonly values = signal<EnumValue[]>([]);
   readonly loading = signal(false);
   readonly showValueFormModal = signal(false);
+  readonly showDeleteModal = signal(false);
   readonly editingValue = signal<EnumValue | null>(null);
+  readonly deletingValue = signal<EnumValue | null>(null);
   readonly showBulkImportModal = signal(false);
 
   constructor() {
@@ -88,13 +91,26 @@ export class EnumsExpandedViewComponent {
   }
 
   onDeleteValue(value: EnumValue) {
-    if (confirm(`Are you sure you want to delete this enum value?`)) {
-      const enumId = this.enum()!.id!;
-      this.enumService.deleteEnumValue(value.id!).subscribe(() => {
-        this.loadValues(enumId);
-        this.reloadParentEnum(enumId);
-      });
-    }
+    this.deletingValue.set(value);
+    this.showDeleteModal.set(true);
+  }
+
+  onConfirmDelete() {
+    const value = this.deletingValue();
+    if (!value) return;
+
+    const enumId = this.enum()!.id!;
+    this.enumService.deleteEnumValue(value.id!).subscribe(() => {
+      this.showDeleteModal.set(false);
+      this.deletingValue.set(null);
+      this.loadValues(enumId);
+      this.reloadParentEnum(enumId);
+    });
+  }
+
+  onCancelDelete() {
+    this.showDeleteModal.set(false);
+    this.deletingValue.set(null);
   }
 
   onBulkImport() {
