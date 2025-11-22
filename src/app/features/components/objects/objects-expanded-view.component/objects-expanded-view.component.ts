@@ -7,6 +7,8 @@ import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-imp
 import { SwitchService, Switch } from '../../../../services/switch.service';
 import { SwitchFormModalComponent } from '../../switches/switch-form-modal.component/switch-form-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.component/objects-field-delete-modal.component';
+import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
 
 @Component({
   selector: 'app-objects-expanded-view',
@@ -15,8 +17,10 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
     CommonModule,
     IconComponent,
     ObjectsFieldFormModalComponent,
-    SwitchFormModalComponent,
+    ObjectsFieldDeleteModalComponent,
     ObjectsFieldsBulkImportModalComponent,
+    SwitchFormModalComponent,
+    SwitchDeleteModalComponent
   ],
   templateUrl: './objects-expanded-view.component.html',
   styleUrls: ['./objects-expanded-view.component.scss'],
@@ -33,13 +37,17 @@ export class ObjectsExpandedViewComponent implements OnInit {
   readonly fields = signal<ObjectField[]>([]);
   readonly loadingFields = signal(false);
   readonly showFieldModal = signal(false);
+  readonly showFieldDeleteModal = signal(false);
   readonly editingField = signal<ObjectField | null>(null);
+  readonly deletingField = signal<ObjectField | null>(null);
   readonly showBulkImportModal = signal(false);
 
   readonly switches = signal<Switch[]>([]);
   readonly loadingSwitches = signal(false);
   readonly showSwitchModal = signal(false);
+  readonly showSwitchDeleteModal = signal(false);
   readonly editingSwitch = signal<Switch | null>(null);
+  readonly deletingSwitch = signal<Switch | null>(null);
 
   constructor() {
     effect(() => {
@@ -79,17 +87,43 @@ export class ObjectsExpandedViewComponent implements OnInit {
     this.showFieldModal.set(true);
   }
 
-  onDeleteField(field: ObjectField) {
-    if (!confirm(`Are you sure you want to delete field "${field.name}"?`)) return;
-    if (!field.id) return alert('Cannot delete field: missing ID');
+  // onDeleteField(field: ObjectField) {
+  //   if (!confirm(`Are you sure you want to delete field "${field.name}"?`)) return;
+  //   if (!field.id) return alert('Cannot delete field: missing ID');
 
+  //   this.objectService.deleteObjectField(field.id).subscribe({
+  //     next: () => this.reloadObject(),
+  //     error: err => {
+  //       console.error('Error deleting field:', err);
+  //       alert('Failed to delete field.');
+  //     },
+  //   });
+  // }
+
+  onDeleteField(field: ObjectField) {
+    this.deletingField.set(field);
+    this.showFieldDeleteModal.set(true);
+  }
+
+  onConfirmDeleteField() {
+    const field = this.deletingField();
+    if (!field?.id) return;
     this.objectService.deleteObjectField(field.id).subscribe({
-      next: () => this.reloadObject(),
+      next: () => {
+        this.reloadObject();
+        this.showFieldDeleteModal.set(false);
+        this.deletingField.set(null);
+      },
       error: err => {
         console.error('Error deleting field:', err);
         alert('Failed to delete field.');
       },
     });
+  }
+
+  onCancelDeleteField() {
+    this.showFieldDeleteModal.set(false);
+    this.deletingField.set(null);
   }
 
   onSaveField(fieldData: Partial<ObjectField>) {
@@ -231,17 +265,43 @@ export class ObjectsExpandedViewComponent implements OnInit {
     this.showSwitchModal.set(true);
   }
 
-  onDeleteSwitch(sw: Switch) {
-    if (!sw.id) return;
-    if (!confirm(`Delete switch "${sw.name}"?`)) return;
+  // onDeleteSwitch(sw: Switch) {
+  //   if (!sw.id) return;
+  //   if (!confirm(`Delete switch "${sw.name}"?`)) return;
 
+  //   this.switchService.deleteSwitch(sw.id).subscribe({
+  //     next: () => this.loadSwitches(),
+  //     error: err => {
+  //       console.error('Error deleting switch:', err);
+  //       alert('Failed to delete switch.');
+  //     },
+  //   });
+  // }
+
+  onDeleteSwitch(sw: Switch) {
+    this.deletingSwitch.set(sw);
+    this.showSwitchDeleteModal.set(true);
+  }
+
+  onConfirmDeleteSwitch() {
+    const sw = this.deletingSwitch();
+    if (!sw?.id) return;
     this.switchService.deleteSwitch(sw.id).subscribe({
-      next: () => this.loadSwitches(),
+      next: () => {
+        this.loadSwitches();
+        this.showSwitchDeleteModal.set(false);
+        this.deletingSwitch.set(null);
+      },
       error: err => {
         console.error('Error deleting switch:', err);
         alert('Failed to delete switch.');
       },
     });
+  }
+
+  onCancelDeleteSwitch() {
+    this.showSwitchDeleteModal.set(false);
+    this.deletingSwitch.set(null);
   }
 
   onSaveSwitch(data: any) {

@@ -69,6 +69,13 @@
             (cancel)="onCancelFieldForm()"
           />
 
+          <app-objects-field-delete-modal
+            [isOpen]="showFieldDeleteModal()"
+            [fieldToDelete]="deletingField()"
+            (confirm)="onConfirmDeleteField()"
+            (cancel)="onCancelDeleteField()"
+          />
+
           <app-objects-field-bulk-import-modal
             [isOpen]="showBulkImportModal()"
             (save)="onSaveBulkImportFields($event)"
@@ -144,6 +151,13 @@
             [objectId]="object()?.id || 0"
             (save)="onSaveSwitch($event)"
             (cancel)="onCancelSwitchForm()"
+          />
+
+          <app-switch-delete-modal
+            [isOpen]="showSwitchDeleteModal()"
+            [switchToDelete]="deletingSwitch()"
+            (confirm)="onConfirmDeleteSwitch()"
+            (cancel)="onCancelDeleteSwitch()"
           />
 
           @if (loadingSwitches()) {
