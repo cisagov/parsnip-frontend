@@ -1,5 +1,10 @@
 .container {
-  padding: 20px;
+  height: -webkit-fill-available;
+  transition: max-width 0.3s ease;
+  
+  &.expanded {
+    max-width: 100%;
+  }
 }
 
 /* =========================
@@ -205,3 +210,23 @@ html, body, .app-container, .main-content {
 .as-split-gutter:hover {
   background-color: #ccc;
 }
+
+
+.detail-pane-horizontal {
+  background: #fff;
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-left: 1px solid #ddd;
+  box-shadow: -3px 0 6px rgba(0, 0, 0, 0.1);
+}
+
+.as-split-gutter[style*="column"] {
+  cursor: col-resize;
+}
+
+
+// .components-split {
+//   transition: all 0.25s ease;
+// }
