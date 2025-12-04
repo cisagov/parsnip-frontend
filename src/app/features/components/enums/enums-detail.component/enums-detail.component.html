@@ -2,12 +2,130 @@
   @if (loading()) {
     <div class="loading">Loading enum...</div>
   } @else if (enum()) {
-    <app-enums-expanded-view
-      [isOpen]="true"
-      [enum]="enum()"
-      [parserName]="parserName()"
-      (close)="goBack()"
-    />
+    <div class="expanded-pane">
+      <div class="expanded-header">
+        <div class="name">
+            <h1>{{ enum()!.name }}</h1>
+            <span>Enum</span>
+        </div>
+        <div class="actions">
+            <button class="btn-icon" (click)="goBack()" title="Back to components">
+                <app-icon name="arrow-left"></app-icon>
+            </button>
+        </div> 
+      </div>
+
+      <div class="expanded-body">
+        <div class="enum-info">
+          <div class="info-item">
+            <h3>Reference:</h3>
+            <div class="info-label">{{ enum()!.reference }}</div>
+          </div>
+
+          <div class="info-item">
+            <h3>Size:</h3>
+            <div class="info-label">{{ enum()!.size }} bit</div>
+          </div>
+
+          @if (enum()!.note) {
+            <div class="info-item">
+              <h3>Note:</h3>
+              <div class="info-label">{{ enum()!.note }}</div>
+            </div>
+          }
+        </div>
+
+        <div class="values-section">
+          <div class="section-header">
+            <h3>Enum Values ({{ values().length }})</h3>
+            <div class="header-actions">
+              <button class="icon-btn" (click)="onBulkImport()" title="Bulk Import">
+                <app-icon name="upload"></app-icon>
+              </button>
+
+              <button class="btn-add" (click)="onAddValue()" title="Add Value">
+                <app-icon name="plus-circle" [size]="20"></app-icon>
+              </button>
+            </div>
+          </div>
+
+          @if (loading()) {
+            <div class="spinner"></div>
+          }
+
+          @if (!loading() && values().length === 0) {
+            <p class="empty-state">
+              No enum values yet. Click "Add Value" to create one.
+            </p>
+          }
+
+          @if (values().length > 0) {
+            <div class="table-container">
+              <table class="values-table">
+                <thead>
+                  <tr>
+                    <th>Field Value</th>
+                    <th>Field Name</th>
+                    <th>Log Value</th>
+                    <th>Field Note</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (value of values(); track value.id) {
+                    <tr>
+                      <td>{{ value.field_value }}</td>
+                      <td>{{ value.field_name }}</td>
+                      <td>{{ value.log_value }}</td>
+                      <td>{{ value.field_note || '-' }}</td>
+                      <td class="actions-cell">
+                        <div class="action-buttons">
+                          <button
+                            class="icon-btn"
+                            (click)="onEditValue(value)"
+                            title="Edit"
+                          >
+                            <app-icon name="pencil"></app-icon>
+                          </button>
+                          <button
+                            class="icon-btn danger"
+                            (click)="onDeleteValue(value)"
+                            title="Delete"
+                          >
+                            <app-icon name="trash"></app-icon>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <app-enums-value-form-modal
+          [isOpen]="showValueFormModal()"
+          [enumId]="enum()?.id || 0"
+          [valueToEdit]="editingValue()"
+          (save)="onSaveValue($event)"
+          (cancel)="onCancelValueForm()"
+        />
+
+        <app-enums-value-delete-modal
+          [isOpen]="showDeleteModal()"
+          [valueToDelete]="deletingValue()"
+          (confirm)="onConfirmDelete()"
+          (cancel)="onCancelDelete()"
+        />
+
+        <app-enums-bulk-import-modal
+          [isOpen]="showBulkImportModal()"
+          (save)="onSaveBulkImport($event)"
+          (cancel)="onCancelBulkImport()"
+        />
+      </div>
+    </div>
   } @else {
     <div class="error">Enum not found</div>
   }
