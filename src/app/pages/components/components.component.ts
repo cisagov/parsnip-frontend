@@ -48,8 +48,18 @@ export class ComponentsComponent implements OnInit {
   constructor() {
     // Watch for router state to pre-select parser from navigation
     const navigation = this.router.getCurrentNavigation();
-    if (navigation?.extras?.state?.['selectedParser']) {
-      const parserName = navigation.extras.state['selectedParser'];
+    const state = navigation?.extras?.state as
+      | { selectedParser?: string; activeTab?: 'enums' | 'bitfields' | 'objects' }
+      | undefined;
+
+    // Restore active tab if passed back from a detail page
+    if (state?.activeTab) {
+      this.activeTab.set(state.activeTab);
+    }
+
+    // Existing logic to restore parser from navigation state
+    if (state?.selectedParser) {
+      const parserName = state.selectedParser;
       effect(() => {
         const parsers = this.parsers();
         const parser = parsers.find((p) => p.parser_name === parserName);
@@ -58,6 +68,17 @@ export class ComponentsComponent implements OnInit {
         }
       });
     }
+
+    // if (navigation?.extras?.state?.['selectedParser']) {
+    //   const parserName = navigation.extras.state['selectedParser'];
+    //   effect(() => {
+    //     const parsers = this.parsers();
+    //     const parser = parsers.find((p) => p.parser_name === parserName);
+    //     if (parser && !this.selectedParser()) {
+    //       this.parserContext.setParser(parser);
+    //     }
+    //   });
+    // }
   }
 
   ngOnInit() {
@@ -87,9 +108,39 @@ export class ComponentsComponent implements OnInit {
   }
 
   onOpenDetail(entity: any, tab: 'enums' | 'bitfields' | 'objects') {
-    this.expandedEntity.set(entity);
-    this.expandedTab.set(tab);
-    this.expandedMode.set(true);
+    // this.expandedEntity.set(entity);
+    // this.expandedTab.set(tab);
+    // this.expandedMode.set(true);
+      const parser = this.selectedParser();
+    if (!parser) return;
+
+    const navState = {
+      selectedParser: parser.parser_name,
+      activeTab: tab,
+    };
+
+    switch (tab) {
+      case 'enums':
+        this.router.navigate(
+          ['/components', 'enums', entity.id], // assumes enum has .id
+          { state: navState },
+        );
+        break;
+
+      case 'bitfields':
+        this.router.navigate(
+          ['/components', 'bitfields', entity.id], // assumes bitfield has .id
+          { state: navState },
+        );
+        break;
+
+      case 'objects':
+        this.router.navigate(
+          ['/components', 'objects', entity.id], // assumes object has .id
+          { state: navState },
+        );
+        break;
+    }
   }
 
   onCloseDetail() {

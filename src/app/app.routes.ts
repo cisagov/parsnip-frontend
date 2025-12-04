@@ -26,6 +26,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/components/components.component')
       .then(m => m.ComponentsComponent)
   },
+    {
+    path: 'components/enums/:id',
+    loadComponent: () =>
+      import('./features/components/enums/enums-detail.component/enums-detail.component')
+        .then(m => m.EnumsDetailComponent),
+  },
   {
     path: 'review',
     loadComponent: () => import('./pages/review/review.component')

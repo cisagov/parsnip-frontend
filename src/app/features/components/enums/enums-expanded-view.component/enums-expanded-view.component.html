@@ -2,13 +2,21 @@
   <div class="expanded-pane">
 
     <div class="expanded-header">
-      <h2>{{ enum()!.name }}</h2>        
-      <button class="icon-btn" (click)="onClose()" title="Close">
-        <app-icon name="chevron-down"></app-icon>
-      </button>
+      <div class="name">
+        <h1>{{ enum()!.name }}</h1>
+         <span>Enum</span>
+      </div>
+      <div class="actions">
+        <button class="btn-icon" (click)="onClose()" title="Back to components">
+            <app-icon name="arrow-left"></app-icon>
+        </button>
+      </div> 
     </div>
 
     <div class="expanded-body">
+      <div>
+        Parser
+      </div>
       <div class="enum-info">
         <div class="info-item">
           <h3>Reference:</h3>

@@ -41,11 +41,20 @@
     transform: scale(1.1);
 }
 
-.header h1 {
+.header .name {
     flex: 1;
     margin: 0;
-    font-size: 28px;
-    color: var(--text-dark);
+    
+    h1 {
+        font-size: 28px;
+        color: var(--text-dark);
+    }
+
+    span {
+        font: 1em sans-serif;
+        font-style: italic;
+        color: var(--text-light);
+    }
 }
 
 /* BUTTONS (TOP ACTIONS) */

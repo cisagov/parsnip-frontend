@@ -1,0 +1,14 @@
+<div class="detail-page">
+  @if (loading()) {
+    <div class="loading">Loading enum...</div>
+  } @else if (enum()) {
+    <app-enums-expanded-view
+      [isOpen]="true"
+      [enum]="enum()"
+      [parserName]="parserName()"
+      (close)="goBack()"
+    />
+  } @else {
+    <div class="error">Enum not found</div>
+  }
+</div>

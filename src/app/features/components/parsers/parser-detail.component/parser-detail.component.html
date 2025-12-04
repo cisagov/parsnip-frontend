@@ -6,7 +6,10 @@
         <!-- <button class="btn-back" (click)="goBack()" title="Back to parser list">
         <app-icon name="arrow-left" [size]="30" color="#2C3034"></app-icon>
         </button> -->
-        <h1>{{ parser()!.parser_name }}</h1>
+        <div class="name">
+            <h1>{{ parser()!.parser_name }}</h1>
+            <span>Parser</span>
+        </div>
         <div class="actions">
         @if (!editMode()) {
             <button class="btn-icon" (click)="goBack()" title="Back to parser list">
