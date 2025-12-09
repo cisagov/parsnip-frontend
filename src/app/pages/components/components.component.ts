@@ -111,7 +111,7 @@ export class ComponentsComponent implements OnInit {
     // this.expandedEntity.set(entity);
     // this.expandedTab.set(tab);
     // this.expandedMode.set(true);
-      const parser = this.selectedParser();
+    const parser = this.selectedParser();
     if (!parser) return;
 
     const navState = {
@@ -130,7 +130,12 @@ export class ComponentsComponent implements OnInit {
       case 'bitfields':
         this.router.navigate(
           ['/components', 'bitfields', entity.id], // assumes bitfield has .id
-          { state: navState },
+          {
+            state: {
+              ...navState,
+              bitfield: entity, // used by BitfieldsDetailComponent
+            },
+          },
         );
         break;
 

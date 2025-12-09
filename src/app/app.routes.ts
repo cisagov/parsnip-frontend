@@ -33,6 +33,12 @@ export const routes: Routes = [
         .then(m => m.EnumsDetailComponent),
   },
   {
+    path: 'components/bitfields/:id',
+    loadComponent: () =>
+      import('./features/components/bitfields/bitfields-detail.component/bitfields-detail.component')
+        .then(m => m.BitfieldsDetailComponent),
+  },
+  {
     path: 'review',
     loadComponent: () => import('./pages/review/review.component')
       .then(m => m.ReviewComponent)
