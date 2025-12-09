@@ -108,7 +108,7 @@ export class ObjectsListComponent implements OnInit {
   onExpand(objectName: string) {
     this.objectService.getObject(objectName).subscribe({
       next: (object) => {
-        this.openDetail.emit(object); // tell parent to open the panel
+        this.openDetail.emit(object); // tell parent to go to detail view
       },
       error: (err) => {
         console.error('Error fetching object:', err);

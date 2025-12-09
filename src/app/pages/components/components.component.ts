@@ -142,7 +142,12 @@ export class ComponentsComponent implements OnInit {
       case 'objects':
         this.router.navigate(
           ['/components', 'objects', entity.id], // assumes object has .id
-          { state: navState },
+          {
+            state: {
+              ...navState,
+              object: entity, // used by ObjectsDetailComponent
+            },
+          },
         );
         break;
     }

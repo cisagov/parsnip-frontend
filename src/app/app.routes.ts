@@ -39,6 +39,12 @@ export const routes: Routes = [
         .then(m => m.BitfieldsDetailComponent),
   },
   {
+    path: 'components/objects/:id',
+    loadComponent: () =>
+      import('./features/components/objects/objects-detail.component/objects-detail.component')
+        .then(m => m.ObjectsDetailComponent),
+  },
+  {
     path: 'review',
     loadComponent: () => import('./pages/review/review.component')
       .then(m => m.ReviewComponent)
