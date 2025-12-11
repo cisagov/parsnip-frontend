@@ -53,3 +53,11 @@
   (save)="onSaveParser($event)"
   (cancel)="onCancelForm()"
 />
+
+<app-parser-delete-modal
+  [isOpen]="showDeleteModal()"
+  [parserToDelete]="deletingParser()"
+  (confirm)="onConfirmDelete($event)"
+  (cancel)="onCancelDelete()"
+/>
+

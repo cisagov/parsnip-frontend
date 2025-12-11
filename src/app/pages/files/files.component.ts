@@ -4,12 +4,13 @@ import { Router } from '@angular/router';
 import { ConfigurationService } from '../../services/configuration.service';
 import { Configuration } from '../../models/configuration.model';
 import { ParserFormModalComponent } from '../../features/components/parsers/parser-form-modal.component/parser-form-modal.component';
+import { ParserDeleteModalComponent } from '../../features/components/parsers/parser-delete-modal.component/parser-delete-modal.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-files',
   standalone: true,
-  imports: [CommonModule, IconComponent, ParserFormModalComponent],
+  imports: [CommonModule, IconComponent, ParserFormModalComponent, ParserDeleteModalComponent],
   templateUrl: './files.component.html',
   styleUrls: ['./files.component.scss'],
 })
@@ -20,7 +21,9 @@ export class FilesComponent implements OnInit {
   readonly configurations = this.configService.configurations;
   readonly loading = this.configService.loading;
   readonly showFormModal = signal(false);
+  readonly showDeleteModal = signal(false);
   readonly editingParser = signal<Configuration | null>(null);
+  readonly deletingParser = signal<Configuration | null>(null);
 
   ngOnInit() {
     this.loadConfigurations();
@@ -64,17 +67,29 @@ export class FilesComponent implements OnInit {
   }
 
   onDelete(config: Configuration) {
-    if (confirm(`Are you sure you want to delete parser "${config.parser_name}"?`)) {
-      this.configService.deleteConfiguration(config.parser_name).subscribe({
-        next: () => {
-          this.loadConfigurations();
-        },
-        error: (err: unknown) => {
-          alert('Delete endpoint not yet implemented in backend');
-          console.error(err);
-        },
-      });
-    }
+    this.deletingParser.set(config);
+    this.showDeleteModal.set(true);
+  }
+
+  onConfirmDelete(parserName: string) {
+    this.configService.deleteConfiguration(parserName).subscribe({
+      next: () => {
+        this.showDeleteModal.set(false);
+        this.deletingParser.set(null);
+        this.loadConfigurations();
+      },
+      error: (err: unknown) => {
+        alert('Delete endpoint not yet implemented in backend');
+        console.error(err);
+        this.showDeleteModal.set(false);
+        this.deletingParser.set(null);
+      },
+    });
+  }
+
+  onCancelDelete() {
+    this.showDeleteModal.set(false);
+    this.deletingParser.set(null);
   }
 
   onDownload(config: Configuration) {
