@@ -182,27 +182,33 @@
 
         <!-- Scope Section -->
         <div class="section">
-        <div class="section-header">
-            <h2>Scope</h2>
-            <button class="btn-add" (click)="addScope()">
-            <!-- <span>⊕</span> -->
-                <app-icon name="plus-circle" [size]="20"></app-icon>
-            </button>
-        </div>
-        
-        <div class="scope-list">
-            @for (scope of parser()!.scope; track scope) {
-            <div class="scope-item">
-                <span class="scope-badge">{{ scope }}</span>
-                <button class="btn-icon-small" (click)="removeScope(scope)">
-                <app-icon name="trash"></app-icon>
+            <div class="section-header">
+                <h2>Scope</h2>
+                <button class="btn-add" (click)="openScopeModal()">
+                    <app-icon name="plus-circle" [size]="20"></app-icon>
                 </button>
             </div>
-            }
-            @empty {
-            <div class="empty-state">No scopes defined</div>
-            }
-        </div>
+            
+            <div class="scope-list">
+                @for (scope of parser()!.scope; track scope) {
+                <div class="scope-item">
+                    <span class="scope-badge">{{ scope }}</span>
+                    <button class="btn-icon-small" (click)="removeScope(scope)">
+                    <app-icon name="trash"></app-icon>
+                    </button>
+                </div>
+                }
+                @empty {
+                <div class="empty-state">No scopes defined</div>
+                }
+            </div>
+            <app-scope-modal
+                [open]="scopeModalOpen"
+                [scopes]="parser()!.scope"
+                [parserName]="parser()!.parser_name"
+                (close)="onScopeModalClose()"
+                (save)="onScopesSaved($event)"
+            ></app-scope-modal>
         </div>
 
         <!-- User Types Section -->
@@ -210,7 +216,6 @@
         <div class="section-header">
             <h2>User Types</h2>
             <button class="btn-add" (click)="addUserType()">
-            <!-- <span>⊕</span> -->
                 <app-icon name="plus-circle" [size]="20"></app-icon>
             </button>
         </div>

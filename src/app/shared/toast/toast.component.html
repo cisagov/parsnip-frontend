@@ -1,0 +1,32 @@
+@if (toastService.toasts().length > 0) {
+  <div class="toast-container">
+    @for (toast of toastService.toasts(); track toast.id) {
+      <div class="toast" [ngClass]="'toast-' + toast.type">
+        <div class="toast-icon">
+          @if (toast.type === 'success') {
+            <app-icon name="check-circle"></app-icon>
+          } @else if (toast.type === 'error') {
+            <app-icon name="times-circle"></app-icon>
+          } @else if (toast.type === 'warning') {
+            <app-icon name="exclamation-triangle"></app-icon>
+          } @else {
+            <app-icon name="info-circle"></app-icon>
+          }
+        </div>
+
+        <div class="toast-message">
+          {{ toast.message }}
+        </div>
+
+        <button
+          class="toast-close"
+          type="button"
+          (click)="dismiss(toast.id)"
+          aria-label="Dismiss notification"
+        >
+          <app-icon name="x"></app-icon>
+        </button>
+      </div>
+    }
+  </div>
+}

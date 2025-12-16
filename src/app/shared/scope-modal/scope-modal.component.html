@@ -1,0 +1,84 @@
+@if (open) {
+  <div class="modal-backdrop" (click)="onBackdropClick($event)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title">Manage Scope</h2>
+
+        <button
+          type="button"
+          class="modal-close"
+          (click)="onCancel()"
+          aria-label="Close"
+        >
+          <app-icon name="x"></app-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Scope Name <span class="required">*</span></label>
+
+          <div class="input-row">
+            <input
+              type="text"
+              [(ngModel)]="newScope"
+              placeholder="Enter scope name"
+              class="form-control"
+            />
+
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="addScope()"
+              [disabled]="!canAddScope"
+              title="Add scope"
+            >
+              <!-- <app-icon name="plus-circle" [size]="18"></app-icon> -->
+              <span>Add</span>
+            </button>
+          </div>
+
+          <p class="helper-text">
+            Scopes describe where this parser is valid (for example, mission, environment, or deployment).
+          </p>
+        </div>
+
+        @if (draftScopes.length > 0) {
+          <div class="scope-list">
+            @for (scope of draftScopes; track scope) {
+              <div class="scope-item">
+                <span class="scope-badge">{{ scope }}</span>
+
+                <button
+                  type="button"
+                  class="btn-icon-small"
+                  (click)="removeScope(scope)"
+                  aria-label="Remove scope"
+                >
+                  <app-icon name="trash"></app-icon>
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">No scopes defined</div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button"  class="btn btn-secondary" (click)="onCancel()">
+          <span>✕</span> Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary" 
+          (click)="onSave()"
+          [disabled]="!hasChanges"
+        >
+          <span>✓</span> Save
+        </button>
+      </div>
+    </div>
+  </div>
+}

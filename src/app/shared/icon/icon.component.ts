@@ -28,3 +28,5 @@ export class IconComponent {
   /** icon size in px, e.g. <app-icon name="trash" size=20 */
   @Input() size = 15;
 }
+
+// https://primereact.org/icons/

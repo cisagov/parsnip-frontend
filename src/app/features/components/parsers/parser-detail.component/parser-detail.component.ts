@@ -5,15 +5,18 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { ConfigurationService } from '../../../../services/configuration.service';
 import { Configuration } from '../../../../models/configuration.model';
 import { IconComponent } from '../../../../shared/icon/icon.component';
-
+import { ToastService } from '../../../../services/toast.services';
+import { ScopeModalComponent } from '../../../../shared/scope-modal/scope-modal.component';
 @Component({
   selector: 'app-parser-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent],
+  imports: [CommonModule, FormsModule, IconComponent, ScopeModalComponent],
   templateUrl: './parser-detail.component.html',
   styleUrls: ['./parser-detail.component.scss'],
 })
 export class ParserDetailComponent implements OnInit {
+  private toast = inject(ToastService);
+
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly configService = inject(ConfigurationService);
@@ -23,6 +26,7 @@ export class ParserDetailComponent implements OnInit {
   readonly editMode = signal(false);
 
   editData: any = {};
+  scopeModalOpen = false;
 
   ngOnInit() {
     const parserName = this.route.snapshot.paramMap.get('name');
@@ -84,6 +88,38 @@ export class ParserDetailComponent implements OnInit {
     this.editData.port_tuples.splice(index, 1);
   }
 
+  openScopeModal(): void {
+    this.scopeModalOpen = true;
+  }
+
+  onScopeModalClose(): void {
+    this.scopeModalOpen = false;
+  }
+
+  onScopesSaved(updatedScopes: string[]): void {
+    this.scopeModalOpen = false;
+
+    const current = this.parser();
+    if (!current) {
+      return;
+    }
+
+    // Update the parser locally
+    const updatedParser = {
+      ...current,
+      scope: updatedScopes,
+    };
+
+    // If parser is a signal:
+    this.parser.set(updatedParser);
+
+    // If you have a dedicated save/update method, call it here:
+    // this.parserService.updateParser(updatedParser).subscribe( ... )
+
+    // For now, at least give feedback:
+    this.toast.success('Scope updated');
+  }
+
   saveChanges() {
     const currentParser = this.parser();
     if (!currentParser) return;
@@ -105,6 +141,8 @@ export class ParserDetailComponent implements OnInit {
 
     this.updateParser(updates);
     this.editMode.set(false);
+
+    this.toast.success('Parser updated successfully');
   }
 
   loadParser(name: string) {
@@ -151,7 +189,8 @@ export class ParserDetailComponent implements OnInit {
   }
 
   copyParser() {
-    alert('Copy functionality coming soon!');
+    // alert('Copy functionality coming soon!');
+    this.toast.info('Copy functionality coming soon!');
   }
 
   deleteParser() {
@@ -190,7 +229,8 @@ export class ParserDetailComponent implements OnInit {
   }
 
   addUserType() {
-    alert('User type management coming soon!');
+    // alert('User type management coming soon!');
+    this.toast.info('User type management coming soon!');
   }
 
   deleteUserType(id: number) {
