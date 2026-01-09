@@ -24,22 +24,27 @@ export const routes: Routes = [
   {
     path: 'components',
     loadComponent: () => import('./pages/components/components.component')
+    .then(m => m.ComponentsComponent)
+  },
+  {
+    path: 'components/:parserName',
+    loadComponent: () => import('./pages/components/components.component')
       .then(m => m.ComponentsComponent)
   },
   {
-    path: 'components/enums/:id',
+    path: 'components/:parserName/enums/:id',
     loadComponent: () =>
       import('./features/components/enums/enums-detail.component/enums-detail.component')
         .then(m => m.EnumsDetailComponent),
   },
   {
-    path: 'components/bitfields/:id',
+    path: 'components/:parserName/bitfields/:id',
     loadComponent: () =>
       import('./features/components/bitfields/bitfields-detail.component/bitfields-detail.component')
         .then(m => m.BitfieldsDetailComponent),
   },
   {
-    path: 'components/objects/:id',
+    path: 'components/:parserName/objects/:name',
     loadComponent: () =>
       import('./features/components/objects/objects-detail.component/objects-detail.component')
         .then(m => m.ObjectsDetailComponent),

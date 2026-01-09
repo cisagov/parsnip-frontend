@@ -5,8 +5,11 @@
     <div class="expanded-pane">
       <div class="expanded-header">
         <div class="name">
-            <h1>{{ enum()!.name }}</h1>
-            <span>Enum</span>
+            <span class="current-parser">Parser - {{ currentParser }}</span>
+            <h1>
+              {{ enum()!.name }}
+              <span>Enum</span>
+            </h1>
         </div>
         <div class="actions">
             <button class="btn-icon" (click)="goBack()" title="Back to components">

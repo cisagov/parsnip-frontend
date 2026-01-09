@@ -6,6 +6,7 @@ import { Bitfield } from '../../../../models/bitfield.model';
 import { BitfieldsFormModalComponent } from '../bitfields-form-modal.component/bitfields-form-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { BitfieldsDeleteModalComponent } from '../bitfields-delete-modal.component/bitfields-delete-modal.component';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-bitfields-list',
@@ -15,6 +16,8 @@ import { BitfieldsDeleteModalComponent } from '../bitfields-delete-modal.compone
   styleUrls: ['./bitfields-list.component.scss'],
 })
 export class BitfieldsListComponent implements OnInit {
+  private readonly router = inject(Router);
+
   private readonly bitfieldService = inject(BitfieldService);
   private readonly parserContext = inject(ParserContextService);
 
@@ -60,8 +63,18 @@ export class BitfieldsListComponent implements OnInit {
     this.showFormModal.set(true);
   }
 
+  // onExpand(bitfield: Bitfield) {
+  //   this.openDetail.emit(bitfield);
+  // }
+
   onExpand(bitfield: Bitfield) {
-    this.openDetail.emit(bitfield);
+    const parserName = this.parserContext.getParserName();
+    if (!parserName || !bitfield.id) {
+      this.openDetail.emit(bitfield); // fallback
+      return;
+    }
+
+    this.router.navigate([`/components/${parserName}/bitfields/${bitfield.id}`]);
   }
 
   onSaveBitfield(data: Partial<Bitfield>) {

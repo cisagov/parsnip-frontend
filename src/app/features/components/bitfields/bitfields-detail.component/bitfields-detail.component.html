@@ -6,8 +6,11 @@
     <div class="expanded-pane">
       <div class="expanded-header">
         <div class="name">
-            <h1>{{ bitfield()!.bitfield_name }}</h1>
-            <span>Bitfield</span>
+            <span class="current-parser">Parser - {{ currentParser }}</span>
+            <h1>
+              {{ bitfield()!.bitfield_name }}
+              <span>Bitfield</span>
+            </h1>
         </div>
         <div class="actions">
             <button class="btn-icon" (click)="goBack()" title="Back to components">

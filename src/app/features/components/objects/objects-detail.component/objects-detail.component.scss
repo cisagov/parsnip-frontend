@@ -30,15 +30,24 @@
             flex: 1;
             margin: 0;
             
+            .current-parser {
+                background-color: var(--primary-color);
+                color: white;
+                padding: 4px 12px;
+                border-radius: 12px;
+                font-size: 12px;
+                font-weight: 500;
+            }
+            
             h1 {
                 font-size: 28px;
                 color: var(--text-dark);
-            }
-        
-            span {
-                font: 1em sans-serif;
-                font-style: italic;
-                color: var(--text-light);
+                
+                span {
+                    font: 15px sans-serif;
+                    font-style: italic;
+                    color: var(--text-light);
+                }
             }
         }
     }

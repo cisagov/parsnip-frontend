@@ -6,6 +6,7 @@ import { Enum } from '../../../../models/enum.model';
 import { EnumsFormModalComponent } from '../enums-form-modal.component/enums-form-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { EnumsDeleteModalComponent } from '../enums-delete-modal.component/enums-delete-modal.component';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-enums-list',
@@ -15,6 +16,8 @@ import { EnumsDeleteModalComponent } from '../enums-delete-modal.component/enums
   styleUrls: ['./enums-list.component.scss'],
 })
 export class EnumsListComponent implements OnInit {
+  private readonly router = inject(Router);
+
   private readonly enumService = inject(EnumService);
   private readonly parserContext = inject(ParserContextService);
 
@@ -60,8 +63,18 @@ export class EnumsListComponent implements OnInit {
     this.showFormModal.set(true);
   }
 
+  // onExpand(enumItem: Enum) {
+  //   this.openDetail.emit(enumItem);
+  // }
+
   onExpand(enumItem: Enum) {
-    this.openDetail.emit(enumItem);
+    const parserName = this.parserContext.getParserName();
+    if (!parserName || !enumItem.id) {
+      this.openDetail.emit(enumItem); // fallback
+      return;
+    }
+
+    this.router.navigate([`/components/${parserName}/enums/${enumItem.id}`]);
   }
 
   onSaveEnum(data: Partial<Enum>) {

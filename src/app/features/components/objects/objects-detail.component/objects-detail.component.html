@@ -3,8 +3,11 @@
     <div class="expanded-pane">
       <div class="expanded-header">
         <div class="name">
-            <h1>{{ object()!.name }}</h1>
-            <span>Object</span>
+            <span class="current-parser">Parser - {{ currentParser }}</span>
+            <h1>
+              {{ object()!.name }}
+              <span>Object</span>
+            </h1>
         </div>
         <div class="actions">
             <button class="icon-btn" (click)="goBack()" title="Back to Components">

@@ -8,6 +8,7 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 import { EnumsValueFormModalComponent } from '../enums-value-form-modal.component/enums-value-form-modal.component';
 import { EnumsBulkImportModalComponent } from '../enums-bulk-import-modal.component/enums-bulk-import-modal.component';
 import { EnumsValueDeleteModalComponent } from '../enums-value-delete-modal.component/enums-value-delete-modal.component';
+import { ParserContextService } from '../../../../services/parser-context.service';
 
 @Component({
   selector: 'app-enums-detail',
@@ -26,6 +27,7 @@ export class EnumsDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly enumService = inject(EnumService);
+  private readonly parserContext = inject(ParserContextService);
 
   readonly enum = signal<Enum | null>(null);
   readonly parserName = signal<string>('');
@@ -37,15 +39,33 @@ export class EnumsDetailComponent implements OnInit {
   readonly editingValue = signal<EnumValue | null>(null);
   readonly deletingValue = signal<EnumValue | null>(null);
   readonly showBulkImportModal = signal(false);
+  currentParser: string | null = '';
 
   ngOnInit() {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    const state = history.state as { selectedParser?: string; activeTab?: string };
 
-    if (state?.selectedParser) {
-      this.parserName.set(state.selectedParser);
+    const parserName = this.parserContext.getParserName();
+    this.currentParser = parserName;
+    console.log("current parser:", parserName);
+
+    // const idParam = this.route.snapshot.paramMap.get('id');
+    // const state = history.state as { selectedParser?: string; activeTab?: string };
+
+    // if (state?.selectedParser) {
+    //   this.parserName.set(state.selectedParser);
+    // }
+
+    // if (!idParam) {
+    //   this.loading.set(false);
+    //   return;
+    // }
+    const parserNameParam = this.route.snapshot.paramMap.get('parserName');
+    
+    if (parserNameParam) {
+      this.parserName.set(parserNameParam);
+      this.parserContext.setParserName(parserNameParam); // keeps app-wide context in sync
     }
 
+    const idParam = this.route.snapshot.paramMap.get('id');
     if (!idParam) {
       this.loading.set(false);
       return;
@@ -66,13 +86,25 @@ export class EnumsDetailComponent implements OnInit {
     });
   }
 
+  // goBack() {
+  //   this.router.navigate(['/components'], {
+  //     state: {
+  //       selectedParser: this.parserName(),
+  //       activeTab: 'enums' as const,
+  //     },
+  //   });
+  // }
   goBack() {
-    this.router.navigate(['/components'], {
-      state: {
-        selectedParser: this.parserName(),
-        activeTab: 'enums' as const,
-      },
-    });
+    const p = this.parserName() ?? this.parserContext.getParserName();
+    if (p) {
+      this.router.navigate([`/components/${p}`], {
+        state: { activeTab: 'enums' as const },
+      });
+      return;
+    }
+
+    // fallback
+    this.router.navigate(['/components']);
   }
 
   loadValues(enumId: number) {

@@ -7,6 +7,7 @@ import { BitfieldService } from '../../../../services/bitfield.service';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
 import { BitfieldsFieldDeleteModalComponent } from '../bitfields-field-delete-modal.component/bitfields-field-delete-modal.component';
+import { ParserContextService } from '../../../../services/parser-context.service';
 
 @Component({
   selector: 'app-bitfields-detail',
@@ -24,6 +25,7 @@ export class BitfieldsDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly bitfieldService = inject(BitfieldService);
+  private readonly parserContext = inject(ParserContextService);
 
   readonly bitfield = signal<Bitfield | null>(null);
   readonly parserName = signal<string>('');
@@ -35,46 +37,64 @@ export class BitfieldsDetailComponent implements OnInit {
   readonly editingField = signal<BitfieldField | null>(null);
   readonly deletingField = signal<BitfieldField | null>(null);
 
-  ngOnInit() {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    const state = history.state as {
-      selectedParser?: string;
-      activeTab?: string;
-      bitfield?: Bitfield;
-    };
+  currentParser: string | null = '';
 
-    if (state?.selectedParser) {
-      this.parserName.set(state.selectedParser);
+  ngOnInit() {
+    const parserName = this.parserContext.getParserName();
+    this.currentParser = parserName;
+    console.log("current parser:", parserName);
+
+    const parserNameParam = this.route.snapshot.paramMap.get('parserName');
+    if (parserNameParam) {
+      this.parserName.set(parserNameParam);
+      this.parserContext.setParserName(parserNameParam);
     }
 
-    // We expect to come from Components page with the full bitfield in state
-    if (state?.bitfield) {
-      this.bitfield.set(state.bitfield);
-      if (state.bitfield.id != null) {
-        this.loadFields(state.bitfield.id);
-      }
+    const idParam = this.route.snapshot.paramMap.get('id');
+    if (!idParam) {
       this.loading.set(false);
       return;
     }
 
-    // Fallback: if we ever support deep-linking, we can add a
-    // this.bitfieldService.getBitfield(bitfieldId) call here.
-    if (idParam) {
-      const bitfieldId = Number(idParam);
-      this.loadFields(bitfieldId);
+    const bitfieldId = Number(idParam);
+    if (Number.isNaN(bitfieldId)) {
       this.loading.set(false);
-    } else {
-      this.loading.set(false);
+      return;
     }
-  }
 
-  goBack() {
-    this.router.navigate(['/components'], {
-      state: {
-        selectedParser: this.parserName(),
-        activeTab: 'bitfields' as const,
+    this.loading.set(true);
+
+    this.bitfieldService.getBitfield(bitfieldId).subscribe({
+      next: (bf) => {
+        this.bitfield.set(bf);
+        this.loadFields(bitfieldId); // loadFields will flip loading off
+      },
+      error: (err) => {
+        console.error('Error loading bitfield:', err);
+        this.loading.set(false);
       },
     });
+  }
+
+
+  // goBack() {
+  //   this.router.navigate(['/components'], {
+  //     state: {
+  //       selectedParser: this.parserName(),
+  //       activeTab: 'bitfields' as const,
+  //     },
+  //   });
+  // }
+
+  goBack() {
+    const p = this.parserName() ?? this.parserContext.getParserName();
+    if (p) {
+      this.router.navigate([`/components/${p}`], {
+        state: { activeTab: 'bitfields' as const },
+      });
+      return;
+    }
+    this.router.navigate(['/components']);
   }
 
   private loadFields(bitfieldId: number) {

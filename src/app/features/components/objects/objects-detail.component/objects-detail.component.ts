@@ -12,6 +12,7 @@ import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.
 import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-import-modal.component/objects-field-bulk-import-modal.component';
 import { SwitchFormModalComponent } from '../../switches/switch-form-modal.component/switch-form-modal.component';
 import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
+import { ParserContextService } from '../../../../services/parser-context.service';
 
 @Component({
   selector: 'app-objects-detail',
@@ -33,6 +34,7 @@ export class ObjectsDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly objectService = inject(ObjectService);
   private readonly switchService = inject(SwitchService);
+  private readonly parserContext = inject(ParserContextService);
 
   readonly object = signal<ObjectEntity | null>(null);
   readonly parserName = signal<string>('');
@@ -51,40 +53,59 @@ export class ObjectsDetailComponent implements OnInit {
   readonly showSwitchDeleteModal = signal(false);
   readonly editingSwitch = signal<Switch | null>(null);
   readonly deletingSwitch = signal<Switch | null>(null);
+  currentParser: string | null = '';
 
   ngOnInit() {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    const state = history.state as {
-      selectedParser?: string;
-      activeTab?: string;
-      object?: ObjectEntity;
-    };
+    const parserName = this.parserContext.getParserName();
+    this.currentParser = parserName;
+    console.log("current parser:", parserName);
 
-    if (state?.selectedParser) {
-      this.parserName.set(state.selectedParser);
+    const parserNameParam = this.route.snapshot.paramMap.get('parserName');
+
+    if (parserNameParam) {
+      this.parserName.set(parserNameParam);
+      this.parserContext.setParserName(parserNameParam);
     }
 
-    // We expect to get the full object from Components page
-    if (state?.object) {
-      this.object.set(state.object);
-      this.loadFields();
-      this.loadSwitches();
-      return;
-    }
+    // Route uses :name today, we treat it as objectName (string)
+    const rawParam = this.route.snapshot.paramMap.get('name');
+    if (!rawParam) return;
 
-    // Optional future: deep-link support by id/name can go here using idParam.
-    if (!idParam) {
-      return;
-    }
-  }
+    const objectName = decodeURIComponent(rawParam);
 
-  goBack() {
-    this.router.navigate(['/components'], {
-      state: {
-        selectedParser: this.parserName(),
-        activeTab: 'objects' as const,
+    // Always fetch object by name (deep-link safe)
+    this.objectService.getObject(objectName).subscribe({
+      next: (obj) => {
+        this.object.set(obj);
+        this.loadFields();
+        this.loadSwitches();
+      },
+      error: (err) => {
+        console.error('Error loading object:', err);
+        alert('Failed to load object details.');
       },
     });
+  }
+
+  // goBack() {
+  //   this.router.navigate(['/components'], {
+  //     state: {
+  //       selectedParser: this.parserName(),
+  //       activeTab: 'objects' as const,
+  //     },
+  //   });
+  // }
+
+  goBack() {
+    const p = this.parserName() ?? this.parserContext.getParserName();
+    if (p) {
+      this.router.navigate([`/components/${p}`], {
+        state: { activeTab: 'objects' as const },
+      });
+      return;
+    }
+
+    this.router.navigate(['/components']);
   }
 
   // -------------------- FIELDS --------------------

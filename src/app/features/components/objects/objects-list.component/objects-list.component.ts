@@ -17,6 +17,7 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 import { DirectFieldService } from '../../../../services/direct-field.service';
 import { AngularSplitModule } from 'angular-split';
 import { ObjectsDeleteModalComponent } from '../objects-delete-modal.component/objects-delete-modal.component';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-objects-list',
@@ -33,6 +34,8 @@ import { ObjectsDeleteModalComponent } from '../objects-delete-modal.component/o
   styleUrls: ['./objects-list.component.scss'],
 })
 export class ObjectsListComponent implements OnInit {
+  private readonly router = inject(Router);
+
   private readonly objectService = inject(ObjectService);
   readonly parserContext = inject(ParserContextService);
   private readonly directFieldService = inject(DirectFieldService);
@@ -105,17 +108,38 @@ export class ObjectsListComponent implements OnInit {
   }
 
   // Emits Expanded Panel to parent
+  // onExpand(objectName: string) {
+  //   this.objectService.getObject(objectName).subscribe({
+  //     next: (object) => {
+  //       this.openDetail.emit(object); // tell parent to go to detail view
+  //     },
+  //     error: (err) => {
+  //       console.error('Error fetching object:', err);
+  //       alert('Failed to load object details');
+  //     },
+  //   });
+  // }
+
   onExpand(objectName: string) {
+    const parserName = this.parserContext.getParserName();
+
+    // Deep-link route path
+    if (parserName && objectName) {
+      this.router.navigate([
+        `/components/${parserName}/objects/${encodeURIComponent(objectName)}`,
+      ]);
+      return;
+    }
+
+    // Fallback: old behavior (expanded panel)
     this.objectService.getObject(objectName).subscribe({
-      next: (object) => {
-        this.openDetail.emit(object); // tell parent to go to detail view
-      },
+      next: (object) => this.openDetail.emit(object),
       error: (err) => {
         console.error('Error fetching object:', err);
         alert('Failed to load object details');
       },
     });
-  }
+  } 
 
   onDelete(objectItem: ObjectEntity | string) {
     if (typeof objectItem === 'string') {
