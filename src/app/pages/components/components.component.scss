@@ -25,65 +25,6 @@ h1 {
 }
 
 /* =========================
-   PARSER SELECTOR
-   ========================= */
-.parser-selector {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-
-  label {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--text-dark);
-  }
-
-  .parser-dropdown {
-    min-width: 250px;
-    padding: 10px 16px;
-    border: 2px solid var(--border-color);
-    border-radius: 6px;
-    font-size: 14px;
-    background: white;
-    color: var(--text-dark);
-    cursor: pointer;
-    transition: all 0.2s;
-
-    &:hover {
-      border-color: var(--primary-color);
-    }
-
-    &:focus {
-      outline: none;
-      border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
-    }
-  }
-
-  .no-parsers {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-light);
-    font-size: 14px;
-  }
-
-  .link-btn {
-    background: none;
-    border: none;
-    color: var(--primary-color);
-    text-decoration: underline;
-    cursor: pointer;
-    font-size: 14px;
-    padding: 0;
-
-    &:hover {
-      color: #e88a2e;
-    }
-  }
-}
-
-/* =========================
    TABS
    ========================= */
 .tabs {

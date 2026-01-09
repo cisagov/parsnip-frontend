@@ -3,22 +3,16 @@
   <p class="subtitle">Review and validate your parser configuration</p>
 
   <!-- Parser Selection -->
-  <div class="parser-selector">
-    <label for="parser-select">Select Parser:</label>
-    <select
-      id="parser-select"
-      [(ngModel)]="selectedParser"
-      (change)="onParserChange()"
-      class="parser-dropdown"
-    >
-      <option value="">-- Select a Parser --</option>
-      @for (config of allParsers(); track config.parser_name) {
-        <option [value]="config.parser_name">{{ config.parser_name }}</option>
-      }
-    </select>
+  <div class="parser-selector-container">
+    <app-parser-selector
+      [parsers]="allParsers()"
+      [selectedParserName]="selectedParserName"
+      (selectedParserNameChange)="onParserChangeName($event)"
+      (createParser)="goToFiles()"
+    />
   </div>
 
-  @if (!selectedParser) {
+  @if (!selectedParser()) {
     <div class="card empty-state">
       <h2>No Parser Selected</h2>
       <p>

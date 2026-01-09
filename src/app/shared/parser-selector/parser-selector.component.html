@@ -1,0 +1,27 @@
+<div class="parser-selector">
+  <label for="parser-select">Select Parser:</label>
+
+  @if (parsers.length > 0) {
+    <select
+      id="parser-select"
+      class="parser-dropdown"
+      [ngModel]="selectedParserName"
+      (ngModelChange)="onChange($event)"
+    >
+      <option value="">-- Select a Parser --</option>
+
+      @for (parser of parsers; track parser.parser_name) {
+        <option [value]="parser.parser_name">
+          {{ parser.parser_name }}
+        </option>
+      }
+    </select>
+  } @else {
+    <div class="no-parsers">
+      No parsers available.
+      <button class="link-btn" type="button" (click)="onCreateParser()">
+        Create one first
+      </button>
+    </div>
+  }
+</div>

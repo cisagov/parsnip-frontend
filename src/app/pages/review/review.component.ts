@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, effect } from "@angular/core";
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -9,11 +9,12 @@ import { EnumService } from '../../services/enum.service';
 import { BitfieldService } from '../../services/bitfield.service';
 import { ObjectService } from '../../services/object.service';
 import { ParserContextService } from '../../services/parser-context.service';
+import { ParserSelectorComponent } from '../../shared/parser-selector/parser-selector.component';
 
 @Component({
   selector: 'app-review',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, ParserSelectorComponent, RouterLink],
   templateUrl: './review.component.html',
   styleUrls: ['./review.component.scss'],
 })
@@ -26,6 +27,8 @@ export class ReviewComponent implements OnInit {
   private readonly parserContext = inject(ParserContextService);
 
   readonly allParsers = this.configService.configurations;
+  readonly selectedParser = this.parserContext.selectedParser;
+  
   readonly enums = signal<any[]>([]);
   readonly bitfields = signal<any[]>([]);
   readonly objectNames = signal<string[]>([]);
@@ -34,42 +37,53 @@ export class ReviewComponent implements OnInit {
   readonly loading = signal(false);
   readonly validationMessages = signal<string[]>([]);
 
-  selectedParser: string = '';
+  selectedParserName: string = '';
+
+ constructor() {
+    // keep dropdown in sync with global parser selection
+    effect(() => {
+      const parser = this.selectedParser();
+      this.selectedParserName = parser?.parser_name ?? "";
+    });
+  }
 
   ngOnInit() {
     this.configService.getConfigurations().subscribe(() => {
-      const contextParser = this.parserContext.getParserName();
-      const parserExists = this.allParsers().some(
-        (p) => p.parser_name === contextParser
-      );
+      // makes global selection show up here
+      this.parserContext.restoreParser();
 
-      if (contextParser && parserExists) {
-        this.selectedParser = contextParser;
-        this.onParserChange();
-      } else if (contextParser && !parserExists) {
-        this.parserContext.setParserName('');
+      // If a parser is already selected globally, load the page data
+      const parser = this.selectedParser();
+      if (parser?.parser_name) {
+        this.loadParser(parser.parser_name);
       }
     });
   }
 
-  onParserChange() {
-    if (!this.selectedParser) {
-      this.enums.set([]);
-      this.bitfields.set([]);
-      this.objectNames.set([]);
-      this.objectDetails.set([]);
-      this.parserDetails.set(null);
+  onParserChangeName(parserName: string) {
+    this.selectedParserName = parserName;
+
+    if (!parserName) {
+      this.parserContext.clearParser();
+      this.clearPageData();
       return;
     }
 
+    const parser = this.allParsers().find((p) => p.parser_name === parserName);
+    if (parser) {
+      this.parserContext.setParser(parser);
+      this.loadParser(parser.parser_name);
+    }
+  }
+
+  private loadParser(parserName: string) {
     this.loading.set(true);
-    this.parserContext.setParserName(this.selectedParser);
 
     forkJoin({
-      parser: this.configService.getConfiguration(this.selectedParser),
-      enums: this.enumService.getEnums(this.selectedParser),
-      bitfields: this.bitfieldService.getBitfields(this.selectedParser),
-      objectNames: this.objectService.getObjects(this.selectedParser),
+      parser: this.configService.getConfiguration(parserName),
+      enums: this.enumService.getEnums(parserName),
+      bitfields: this.bitfieldService.getBitfields(parserName),
+      objectNames: this.objectService.getObjects(parserName),
     }).subscribe({
       next: (data) => {
         this.parserDetails.set(data.parser);
@@ -100,6 +114,19 @@ export class ReviewComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  private clearPageData() {
+    this.enums.set([]);
+    this.bitfields.set([]);
+    this.objectNames.set([]);
+    this.objectDetails.set([]);
+    this.parserDetails.set(null);
+    this.validationMessages.set([]);
+  }
+
+  goToFiles() {
+    this.router.navigate(["/files"]);
   }
 
   validateConfiguration() {

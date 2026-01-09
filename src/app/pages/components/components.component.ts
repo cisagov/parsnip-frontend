@@ -12,6 +12,7 @@ import { Configuration } from '../../models/configuration.model';
 import { EnumsExpandedViewComponent } from '../../features/components/enums/enums-expanded-view.component/enums-expanded-view.component';
 import { BitfieldsExpandedViewComponent } from '../../features/components/bitfields/bitfields-expanded-view.component/bitfields-expanded-view.component';
 import { AngularSplitModule } from 'angular-split';
+import { ParserSelectorComponent } from '../../shared/parser-selector/parser-selector.component';
 
 @Component({
   selector: 'app-components',
@@ -20,6 +21,7 @@ import { AngularSplitModule } from 'angular-split';
     AngularSplitModule,
     CommonModule,
     FormsModule,
+    ParserSelectorComponent,
     EnumsListComponent,
     EnumsExpandedViewComponent,
     BitfieldsListComponent,
