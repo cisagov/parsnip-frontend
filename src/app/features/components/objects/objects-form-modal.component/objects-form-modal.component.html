@@ -47,6 +47,9 @@
                 class="form-control"
                 placeholder="String"
               />
+              <small class="help-text">
+                Short identifier used for code generation and internal references.
+              </small>
             </div>
 
             <div class="form-group">
@@ -59,6 +62,9 @@
                 class="form-control"
                 placeholder="String"
               />
+              <small class="help-text">
+                Optional description of this object's purpose
+              </small>
             </div>
 
             <div class="form-group">
@@ -103,6 +109,9 @@
                   Log With Parent
                 </label>
               </div>
+              <small class="help-text">
+                Controls how this object is included in logging output.
+              </small>
             </div>
 
             <div class="form-group">
@@ -117,6 +126,9 @@
                 <option value="big">Big Endian</option>
                 <option value="little">Little Endian</option>
               </select>
+              <small class="help-text">
+                Byte order used when parsing multi-byte fields in this object.
+              </small>
             </div>
           </div>
         } @else {
@@ -132,6 +144,9 @@
                 class="form-control"
                 placeholder="String"
               />
+              <small class="help-text">
+                Short identifier used for code generation and internal references.
+              </small>
             </div>
 
             <div class="form-group">
@@ -144,6 +159,9 @@
                 class="form-control"
                 placeholder="String"
               />
+              <small class="help-text">
+                Optional description of this field’s purpose.
+              </small>
             </div>
 
             <div class="form-group">
@@ -163,6 +181,9 @@
                 <option value="void">Void</option>
                 <option value="list">List</option>
               </select>
+              <small class="help-text">
+                Defines how the value should be interpreted during parsing.
+              </small>
             </div>
           </div>
         }

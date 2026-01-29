@@ -41,7 +41,11 @@
             [(ngModel)]="formData.description" 
             class="form-control"
             placeholder="Describe this field's purpose"
-            rows="2"></textarea>
+            rows="2">
+        </textarea>
+            <small class="help-text">
+                Brief description of this field's purpose.
+            </small>
         </div>
     </div>
 
@@ -67,14 +71,17 @@
             <option value="void">Void</option>
             </optgroup>
             <optgroup label="Reference Types">
-            <option value="enum">🔗 Enum Reference</option>
-            <option value="bitfield">🔗 Bitfield Reference</option>
-            <option value="object">🔗 Object Reference</option>
+            <option value="enum">Enum Reference</option>
+            <option value="bitfield">Bitfield Reference</option>
+            <option value="object">Object Reference</option>
             </optgroup>
             <optgroup label="Collection Types">
-            <option value="list">📚 List/Array</option>
+            <option value="list">List/Array</option>
             </optgroup>
         </select>
+        <small class="help-text">
+            Determines how this field is parsed and interpreted.
+        </small>
         </div>
 
         <!-- Conditional: Integer subtype -->
@@ -132,14 +139,14 @@
             </select>
             <small class="help-text">
             @if (formData.type === 'object') {
-                <strong>🔗 Embedded Object:</strong> This field will contain a nested instance of the selected object.
+                <strong>Embedded Object:</strong> This field will contain a nested instance of the selected object.
             } @else if (formData.type === 'enum') {
-                <strong>🔗 Enum Reference:</strong> This field will use values from the selected enum.
+                <strong>Enum Reference:</strong> This field will use values from the selected enum.
             } @else if (formData.type === 'bitfield') {
-                <strong>🔗 Bitfield Reference:</strong> This field will use the selected bitfield structure.
+                <strong>Bitfield Reference:</strong> This field will use the selected bitfield structure.
             }
             @if (getAvailableReferences().length === 0 && !loadingReferences()) {
-                <span class="warning">⚠️ No {{ formData.type }}s have been created yet in this parser. Create one first!</span>
+                <span class="warning">No {{ formData.type }}s have been created yet in this parser. Create one first!</span>
             }
             </small>
         </div>
@@ -163,11 +170,11 @@
                 [(ngModel)]="formData.reference_scope" 
                 class="form-control"
                 placeholder="e.g., general, protocol, application">
-                <small class="help-text">⚠️ Custom scope - normally this inherits from the referenced {{ formData.type }}</small>
+                <small class="help-text">Custom scope - normally this inherits from the referenced {{ formData.type }}</small>
             } @else {
                 <div class="inherited-scope">
                 <small class="help-text">
-                    ℹ️ Scope will be inherited from <strong>{{ formData.reference_type }}</strong>
+                    Scope will be inherited from <strong>{{ formData.reference_type }}</strong>
                 </small>
                 </div>
             }
@@ -200,9 +207,9 @@
                 <option value="float">float</option>
             </optgroup>
             <optgroup label="Reference Types">
-                <option value="enum">🔗 Enum</option>
-                <option value="bitfield">🔗 Bitfield</option>
-                <option value="object">🔗 Object</option>
+                <option value="enum">Enum</option>
+                <option value="bitfield">Bitfield</option>
+                <option value="object">Object</option>
             </optgroup>
             </select>
             <small class="help-text">What type of elements does this list contain?</small>
@@ -251,7 +258,7 @@
 
     <!-- Advanced Section (Collapsible) -->
     <details class="advanced-section" [open]="showAdvanced()">
-        <summary (click)="toggleAdvanced($event)">⚙️ Advanced Options (Optional)</summary>
+        <summary (click)="toggleAdvanced($event)">Advanced Options (Optional)</summary>
         <div class="details-content">
         
         <div class="form-section">
