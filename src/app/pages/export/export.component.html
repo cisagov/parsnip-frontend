@@ -53,6 +53,7 @@
           class="btn btn-primary"
           (click)="exportConfiguration()"
           [disabled]="exporting()"
+          title="Exports as JSON"
         >
           {{ exporting() ? 'Exporting...' : 'Download Configuration' }}
         </button>
@@ -66,6 +67,7 @@
           class="btn btn-primary"
           (click)="exportEnums()"
           [disabled]="exporting() || enumCount() === 0"
+          title="Exports as JSON"
         >
           {{ exporting() ? 'Exporting...' : 'Download Enums' }}
         </button>
@@ -79,6 +81,7 @@
           class="btn btn-primary"
           (click)="exportBitfields()"
           [disabled]="exporting() || bitfieldCount() === 0"
+          title="Exports as JSON"
         >
           {{ exporting() ? 'Exporting...' : 'Download BitFields' }}
         </button>
@@ -92,6 +95,7 @@
           class="btn btn-primary"
           (click)="exportObjects()"
           [disabled]="exporting() || objectCount() === 0"
+          title="Exports as JSON"
         >
           {{ exporting() ? 'Exporting...' : 'Download Objects' }}
         </button>
@@ -105,6 +109,7 @@
           class="btn btn-primary btn-large"
           (click)="exportAll()"
           [disabled]="exporting()"
+          title="Exports as JSON"
         >
           {{ exporting() ? 'Exporting...' : '⬇ Download All' }}
         </button>
