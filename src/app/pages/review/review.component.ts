@@ -125,6 +125,21 @@ export class ReviewComponent implements OnInit {
     this.validationMessages.set([]);
   }
 
+  goToEnum(enumId: string | number) {
+    if (!this.selectedParserName) return;
+    this.router.navigate(['/components', this.selectedParserName, 'enums', enumId]);
+  }
+
+  goToBitfield(bitfieldId: string | number) {
+    if (!this.selectedParserName) return;
+    this.router.navigate(['/components', this.selectedParserName, 'bitfields', bitfieldId]);
+  }
+
+  goToObject(objectName: string) {
+    if (!this.selectedParserName) return;
+    this.router.navigate(['/components', this.selectedParserName, 'objects', objectName]);
+  }
+
   goToFiles() {
     this.router.navigate(["/files"]);
   }

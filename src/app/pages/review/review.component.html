@@ -124,7 +124,15 @@
       } @else {
         <div class="items-grid">
           @for (enum of enums(); track enum.id) {
-            <div class="item-card">
+            <div
+              class="item-card"
+              role="link"
+              tabindex="0"
+              [routerLink]="['/components', selectedParserName, 'enums', enum.id]"
+              [attr.aria-label]="'Open enum ' + enum.name"
+              (keydown.enter)="goToEnum(enum.id)"
+              (keydown.space)="goToEnum(enum.id); $event.preventDefault()"
+            >
               <div class="item-header">
                 <strong>{{ enum.name }}</strong>
                 <span class="badge">{{ enum.size }} bit</span>
@@ -153,7 +161,14 @@
       } @else {
         <div class="items-grid">
           @for (bitfield of bitfields(); track bitfield.id) {
-            <div class="item-card">
+            <div class="item-card"
+              role="link"
+              tabindex="0"
+              [routerLink]="['/components', selectedParserName, 'bitfields', bitfield.id]"
+              [attr.aria-label]="'Open bitfield ' + bitfield.bitfield_name"
+              (keydown.enter)="goToBitfield(bitfield.id)"
+              (keydown.space)="goToBitfield(bitfield.id); $event.preventDefault()"
+            >
               <div class="item-header">
                 <strong>{{ bitfield.bitfield_name }}</strong>
                 <span class="badge">{{ bitfield.bitfield_size }} bit</span>
@@ -186,7 +201,14 @@
       } @else {
         <div class="items-grid">
           @for (obj of objectDetails(); track obj.id) {
-            <div class="item-card">
+            <div class="item-card"
+              role="link"
+              tabindex="0"
+              [routerLink]="['/components', selectedParserName, 'objects', obj.name]"
+              [attr.aria-label]="'Open object ' + obj.name"
+              (keydown.enter)="goToObject(obj.name)"
+              (keydown.space)="goToObject(obj.name); $event.preventDefault()"
+            >
               <div class="item-header">
                 <strong>{{ obj.name }}</strong>
                 <span class="badge">{{ obj.scope }}</span>

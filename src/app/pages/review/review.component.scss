@@ -218,6 +218,8 @@ h1 {
   &:hover {
     background: #fff;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    transition: transform 120ms ease, box-shadow 120ms ease;
   }
 
   .item-header {
