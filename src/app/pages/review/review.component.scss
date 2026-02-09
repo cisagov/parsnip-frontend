@@ -87,10 +87,6 @@ h1 {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   transition: box-shadow 0.2s;
 
-  &:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  }
-
   .summary-icon {
     font-size: 32px;
   }
@@ -128,6 +124,14 @@ h1 {
         color: #ff9800;
       }
     }
+  }
+
+  &.clickable-card {
+      &:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+      }
   }
 }
 

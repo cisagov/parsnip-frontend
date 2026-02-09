@@ -140,6 +140,18 @@ export class ReviewComponent implements OnInit {
     this.router.navigate(['/components', this.selectedParserName, 'objects', objectName]);
   }
 
+  goToComponentsTab(tab: 'enums' | 'bitfields' | 'objects') {
+    const parserName = this.selectedParserName || this.selectedParser()?.parser_name;
+    if (!parserName) return;
+
+    this.router.navigate(['/components', parserName], {
+      state: {
+        selectedParser: parserName,
+        activeTab: tab,
+      },
+    });
+  }
+
   goToFiles() {
     this.router.navigate(["/files"]);
   }

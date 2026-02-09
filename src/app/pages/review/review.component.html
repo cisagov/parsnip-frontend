@@ -31,7 +31,13 @@
   } @else {
     <!-- Summary Cards -->
     <div class="summary-grid">
-      <div class="card summary-card">
+      <div class="card summary-card clickable-card"
+        role="link"
+        tabindex="0"
+        (click)="goToComponentsTab('enums')"
+        (keydown.enter)="goToComponentsTab('enums')"
+        (keydown.space)="goToComponentsTab('enums'); $event.preventDefault()"
+      >
         <div class="summary-icon">🔢</div>
         <div class="summary-content">
           <h3>{{ enums().length }}</h3>
@@ -39,7 +45,13 @@
         </div>
       </div>
 
-      <div class="card summary-card">
+      <div class="card summary-card clickable-card"
+        role="link"
+        tabindex="0"
+        (click)="goToComponentsTab('bitfields')"
+        (keydown.enter)="goToComponentsTab('bitfields')"
+        (keydown.space)="goToComponentsTab('bitfields'); $event.preventDefault()"
+      >
         <div class="summary-icon">🔲</div>
         <div class="summary-content">
           <h3>{{ bitfields().length }}</h3>
@@ -47,7 +59,13 @@
         </div>
       </div>
 
-      <div class="card summary-card">
+      <div class="card summary-card clickable-card"
+        role="link"
+        tabindex="0"
+        (click)="goToComponentsTab('objects')"
+        (keydown.enter)="goToComponentsTab('objects')"
+        (keydown.space)="goToComponentsTab('objects'); $event.preventDefault()"
+      >
         <div class="summary-icon">📦</div>
         <div class="summary-content">
           <h3>{{ objectNames().length }}</h3>

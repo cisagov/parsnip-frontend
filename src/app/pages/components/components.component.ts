@@ -50,7 +50,7 @@ export class ComponentsComponent implements OnInit {
   constructor() {
     // Watch for router state to pre-select parser from navigation
     const navigation = this.router.getCurrentNavigation();
-    const state = navigation?.extras?.state as
+    const state = navigation?.extras?.state ?? history.state as
       | { selectedParser?: string; activeTab?: 'enums' | 'bitfields' | 'objects' }
       | undefined;
 
@@ -124,14 +124,14 @@ export class ComponentsComponent implements OnInit {
     switch (tab) {
       case 'enums':
         this.router.navigate(
-          ['/components', 'enums', entity.id], // assumes enum has .id
+          ['/components', parser.parser_name, 'enums', entity.id], // assumes enum has .id
           { state: navState },
         );
         break;
 
       case 'bitfields':
         this.router.navigate(
-          ['/components', 'bitfields', entity.id], // assumes bitfield has .id
+          ['/components', parser.parser_name, 'bitfields', entity.id], // assumes bitfield has .id
           {
             state: {
               ...navState,
@@ -143,7 +143,7 @@ export class ComponentsComponent implements OnInit {
 
       case 'objects':
         this.router.navigate(
-          ['/components', 'objects', entity.id], // assumes object has .id
+          ['/components', parser.parser_name, 'objects', entity.name], // assumes object has .name
           {
             state: {
               ...navState,
