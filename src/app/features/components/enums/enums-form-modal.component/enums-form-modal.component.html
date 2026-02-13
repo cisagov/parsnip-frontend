@@ -72,6 +72,19 @@
       <button type="button" class="btn btn-secondary" (click)="onCancel()">
         ✕ Cancel
       </button>
+
+      @if (!enumToEdit()) {
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          [disabled]="!enumForm.form.valid"
+          (click)="onSaveAndAddAnother(enumForm)"
+          title="Saves current enum and keeps the modal open so you can add another"
+        >
+          ✓ Save + Add Another
+        </button>
+      }
+
       <button
         type="submit"
         class="btn btn-primary"

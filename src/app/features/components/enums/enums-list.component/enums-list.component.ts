@@ -92,6 +92,14 @@ export class EnumsListComponent implements OnInit {
     }
   }
 
+  onSaveAndAddAnotherEnum(data: Partial<Enum>) {
+    this.enumService.createEnum(data).subscribe(() => {
+      // this.showFormModal.set(false);
+      this.editingEnum.set(null);
+      this.loadEnums();
+    });
+  }
+
   onCancelForm() {
     this.showFormModal.set(false);
     this.editingEnum.set(null);

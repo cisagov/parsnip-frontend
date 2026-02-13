@@ -1,6 +1,6 @@
-import { Component, input, output, OnInit } from '@angular/core';
+import { Component, input, output, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { Enum } from '../../../../models/enum.model';
 
@@ -15,7 +15,10 @@ export class EnumsFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
   readonly enumToEdit = input<Enum | null>(null);
   readonly save = output<Partial<Enum>>();
+  readonly saveAndAddAnother = output<Partial<Enum>>();
   readonly cancel = output<void>();
+
+  @ViewChild('nameInput') nameInput?: ElementRef<HTMLInputElement>;
 
   formData: any = {
     name: '',
@@ -32,8 +35,9 @@ export class EnumsFormModalComponent implements OnInit {
     this.resetForm();
   }
 
-  private resetForm() {
+  private resetForm(keepSize = false) {
     const enumItem = this.enumToEdit();
+
     if (enumItem) {
       this.formData = {
         name: enumItem.name || '',
@@ -41,17 +45,20 @@ export class EnumsFormModalComponent implements OnInit {
         note: enumItem.note || '',
         size: enumItem.size || '',
       };
-    } else {
-      this.formData = {
-        name: '',
-        reference: '',
-        note: '',
-        size: '',
-      };
+      return;
     }
+
+    const previousSize = keepSize ? this.formData.size : '';
+
+    this.formData = {
+      name: '',
+      reference: '',
+      note: '',
+      size: previousSize,
+    };
   }
 
-  onSubmit() {
+  private buildPayload(): Partial<Enum> {
     const data: Partial<Enum> = {
       name: this.formData.name?.trim(),
       reference: this.formData.reference?.trim(),
@@ -66,7 +73,39 @@ export class EnumsFormModalComponent implements OnInit {
       data.id = this.enumToEdit()!.id;
     }
 
-    this.save.emit(data);
+    return data;
+  }
+
+  onSubmit() {
+    this.save.emit(this.buildPayload());
+  }
+
+  onSaveAndAddAnother(form: NgForm) {
+    if (this.enumToEdit()) return;
+
+    this.saveAndAddAnother.emit(this.buildPayload());
+
+    // Reset All fields
+     this.formData = {
+      name: '',
+      reference: '',
+      note: '',
+      size: '',
+    };
+
+    // Reset form state so validation looks clean
+    form.resetForm({
+      name: '',
+      reference: '',
+      note: '',
+      size: '',
+    });
+
+    // Focus name input
+    queueMicrotask(() => {
+      const el = document.getElementById('name') as HTMLInputElement | null;
+      el?.focus();
+    });
   }
 
   onCancel() {
