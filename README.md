@@ -2,16 +2,25 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.4.
 
-## 🐳 Recommended: Docker Development
+## Docker
 
-The easiest way to run the frontend with backend and database:
+### Docker Compose (Standalone)
+
+From `parsnip-frontend/`:
 
 ```bash
-# From project root
-docker-compose -f docker-compose.dev.yml up --build
+docker compose up --build
 ```
 
-Then open http://localhost:4200
+Then open http://localhost:4200.
+
+### Docker Compose (Root-level)
+
+From the repository root, run the full stack (frontend + backend + database):
+
+```bash
+docker compose up --build
+```
 
 ## Alternative: Local Development Server
 
