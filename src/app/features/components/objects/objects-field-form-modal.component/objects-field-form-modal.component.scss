@@ -231,6 +231,57 @@ option {
     color: var(--error-color);
 }
 
+.btn-add {
+    color: var(--primary-color);
+    border: none;
+    background: transparent;
+    /* padding: 10px 20px; */
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+
+.btn-add:hover {
+    transform: scale(1.1);
+}
+
+.btn-add span {
+    font-size: 18px;
+}
+
+.icon-btn {
+    width: 35px;
+    height: 35px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-radius: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s;
+    color: var(--text-light);
+    font-size: 18px;
+}
+
+.icon-btn:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    color: var(--text-dark);
+}
+
+.icon-btn.danger {
+    color: #ef5350;
+}
+
+.icon-btn.danger:hover {
+    background-color: #ffeeee;
+}
+
 /* Advanced features styling */
 .subsection {
     margin-bottom: 24px;
@@ -246,6 +297,13 @@ option {
     font-size: 14px;
     font-weight: 600;
     color: var(--text-dark);
+}
+
+.subsection-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
 }
 
 .input-list {

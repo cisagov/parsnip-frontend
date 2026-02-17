@@ -264,7 +264,12 @@
         <div class="form-section">
         <!-- Field Dependencies / Inputs -->
         <div class="subsection">
-            <h4>Field Dependencies</h4>
+            <div class="subsection-header">
+                <h4>Field Dependencies</h4>
+                <button type="button" class="btn-add" (click)="addInput()" title="Add Input">
+                    <app-icon name="plus-circle" [size]="20"></app-icon>
+                </button>
+            </div>
             <div class="input-list">
             @for (input of inputsList(); track $index) {
                 <div class="input-item">
@@ -274,20 +279,30 @@
                     name="input_{{$index}}"
                     class="form-control"
                     placeholder="Input parameter name">
-                <button type="button" class="btn-icon danger" (click)="removeInput($index)" title="Remove">
-                    <span>🗑</span>
-                </button>
+                    <button
+                        type="button"
+                        class="icon-btn danger"
+                        (click)="removeInput($index)"
+                        title="Delete"
+                    >
+                        <app-icon name="trash"></app-icon>
+                    </button>
                 </div>
             }
-            <button type="button" class="btn btn-sm btn-secondary" (click)="addInput()">
+            <!-- <button type="button" class="btn btn-sm btn-secondary" (click)="addInput()">
                 + Add Input
-            </button>
+            </button> -->
             </div>
             <small class="help-text">Fields this field depends on or requires as input</small>
         </div>
 
         <div class="subsection">
-            <h4>Additional Inputs</h4>
+            <div class="subsection-header">
+                <h4>Additional Inputs</h4>
+                <button type="button" class="btn-add" (click)="addAdditionalInput()" title="Add Input">
+                    <app-icon name="plus-circle" [size]="20"></app-icon>
+                </button>
+            </div>
             <div class="input-list">
             @for (input of additionalInputsList(); track $index) {
                 <div class="input-item">
@@ -297,14 +312,19 @@
                     name="additional_input_{{$index}}"
                     class="form-control"
                     placeholder="Additional parameter">
-                <button type="button" class="btn-icon danger" (click)="removeAdditionalInput($index)" title="Remove">
-                    <span>🗑</span>
-                </button>
+                    <button
+                        type="button"
+                        class="icon-btn danger"
+                        (click)="removeAdditionalInput($index)"
+                        title="Delete"
+                    >
+                        <app-icon name="trash"></app-icon>
+                    </button>
                 </div>
             }
-            <button type="button" class="btn btn-sm btn-secondary" (click)="addAdditionalInput()">
+            <!-- <button type="button" class="btn btn-sm btn-secondary" (click)="addAdditionalInput()">
                 + Add Additional Input
-            </button>
+            </button> -->
             </div>
             <small class="help-text">Extra parameters for complex field processing</small>
         </div>
@@ -403,7 +423,12 @@
 
         <!-- Conditional Fields -->
         <div class="subsection">
-            <h4>Conditional Fields</h4>
+            <div class="subsection-header">
+                <h4>Conditional Fields</h4>
+                <button type="button" class="btn-add" (click)="addCondition()" title="Add Condition">
+                    <app-icon name="plus-circle" [size]="20"></app-icon>
+                </button>
+            </div>
             <div class="checkbox-group">
             <input 
                 type="checkbox" 
@@ -469,15 +494,20 @@
                         name="cond_value_{{$index}}"
                         class="form-control"
                         placeholder="Value">
-                        <button type="button" class="btn-icon danger" (click)="removeCondition($index)" title="Remove">
-                        <span>🗑</span>
+                        <button
+                            type="button"
+                            class="icon-btn danger"
+                            (click)="removeCondition($index)"
+                            title="Delete"
+                        >
+                            <app-icon name="trash"></app-icon>
                         </button>
                     </div>
                     </div>
                 }
-                <button type="button" class="btn btn-sm btn-secondary" (click)="addCondition()">
+                <!-- <button type="button" class="btn btn-primary" (click)="addCondition()">
                     + Add Condition
-                </button>
+                </button> -->
                 </div>
             </div>
             }

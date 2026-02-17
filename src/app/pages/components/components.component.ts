@@ -50,7 +50,7 @@ export class ComponentsComponent implements OnInit {
   constructor() {
     // Watch for router state to pre-select parser from navigation
     const navigation = this.router.getCurrentNavigation();
-    const state = navigation?.extras?.state ?? history.state as
+    const state = (navigation?.extras?.state ?? history.state) as
       | { selectedParser?: string; activeTab?: 'enums' | 'bitfields' | 'objects' }
       | undefined;
 
@@ -81,30 +81,40 @@ export class ComponentsComponent implements OnInit {
     //     }
     //   });
     // }
+
+    // Keep dropdown reactive to parser changes (register ONCE)
+    effect(() => {
+      const parser = this.selectedParser();
+      this.selectedParserName = parser ? parser.parser_name : "";
+    });
   }
 
   ngOnInit() {
     // Load all parsers
     this.configService.getConfigurations().subscribe({
-      next: (parsers) => {
+      next: (_parsers) => {
         // Restore parser from session storage
         this.parserContext.restoreParser();
 
         // Sync immediately after restore
         const restored = this.parserContext.getParser();
         if (restored) {
-          this.selectedParserName = restored.parser_name;
-        }
+          const exists = this.parsers().some(
+            (p) => p.parser_name === restored.parser_name,
+          );
 
-        // Keep dropdown reactive to parser changes
-        effect(() => {
-          const parser = this.selectedParser();
-          if (parser) {
-            this.selectedParserName = parser.parser_name;
-          } else {
-            this.selectedParserName = '';
+          if (!exists) {
+            // Parser was deleted on Files page (or configs changed)
+            this.parserContext.clearParser();
+            this.selectedParserName = "";
+            return;
           }
-        });
+
+          // Sync immediately after restore (safe now)
+          this.selectedParserName = restored.parser_name;
+        } else {
+          this.selectedParserName = "";
+        }
       },
     });
   }
@@ -169,6 +179,7 @@ export class ComponentsComponent implements OnInit {
       }
     } else {
       this.parserContext.clearParser();
+      this.selectedParserName = "";
     }
   }
 

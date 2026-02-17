@@ -16,11 +16,12 @@ import { EnumService } from '../../../../services/enum.service';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { ObjectService } from '../../../../services/object.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
+import { IconComponent } from '../../../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-objects-field-form-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalComponent],
+  imports: [CommonModule, IconComponent, FormsModule, ModalComponent],
   templateUrl: './objects-field-form-modal.component.html',
   styleUrls: ['./objects-field-form-modal.component.scss'],
 })
