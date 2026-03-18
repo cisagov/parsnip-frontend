@@ -192,12 +192,24 @@
           <button type="button" class="btn btn-secondary" (click)="onCancel()">
             <span>✕</span> Cancel
           </button>
+
+          @if (!(activeTab() === 'object' && objectToEdit())) {
+            <button
+              type="button"
+              class="btn btn-outline-primary"
+              [disabled]="!objectForm.form.valid"
+              (click)="onSaveAndAddAnother(objectForm)"
+            >
+              ✓ Save + Add Another
+            </button>
+          }
+
           <button
             type="submit"
             class="btn btn-primary"
             [disabled]="!objectForm.form.valid"
           >
-            <span>✓</span> Save
+            <span>✓</span> {{ activeTab() === 'object' && objectToEdit() ? 'Update' : 'Save' }}
           </button>
         </div>
       </form>

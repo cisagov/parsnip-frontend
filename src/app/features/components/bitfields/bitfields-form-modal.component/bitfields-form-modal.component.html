@@ -3,100 +3,113 @@
   [title]="bitfieldToEdit() ? 'Edit BitField' : 'Add BitField'"
   (close)="onCancel()"
 >
-    <form (ngSubmit)="onSubmit()" #bitfieldForm="ngForm">
-        <div class="form-group">
-        <label for="bitfield_name">BitField Name *</label>
-        <input
-            type="text"
-            id="bitfield_name"
-            name="bitfield_name"
-            [(ngModel)]="formData.bitfield_name"
-            required
-            class="form-control"
-            placeholder="Enter bitfield name"
-        />
-        </div>
+  <form (ngSubmit)="onSubmit()" #bitfieldForm="ngForm">
+    <div class="form-group">
+      <label for="bitfield_name">BitField Name *</label>
+      <input
+        type="text"
+        id="bitfield_name"
+        name="bitfield_name"
+        [(ngModel)]="formData.bitfield_name"
+        required
+        class="form-control"
+        placeholder="Enter bitfield name"
+      />
+    </div>
 
-        <div class="form-group">
-        <label for="bitfield_reference">BitField Reference *</label>
-        <input
-            type="text"
-            id="bitfield_reference"
-            name="bitfield_reference"
-            [(ngModel)]="formData.bitfield_reference"
-            required
-            class="form-control"
-            placeholder="e.g., flags, status_bits, ctrl_bits"
-        />
-        <small class="help-text">
-            Short identifier for code generation (e.g., flags for ProtocolFlags)
-        </small>
-        </div>
+    <div class="form-group">
+      <label for="bitfield_reference">BitField Reference *</label>
+      <input
+        type="text"
+        id="bitfield_reference"
+        name="bitfield_reference"
+        [(ngModel)]="formData.bitfield_reference"
+        required
+        class="form-control"
+        placeholder="e.g., flags, status_bits, ctrl_bits"
+      />
+      <small class="help-text">
+        Short identifier for code generation (e.g., flags for ProtocolFlags)
+      </small>
+    </div>
 
-        <div class="form-group">
-        <label for="bitfield_note">BitField Note</label>
-        <input
-            type="text"
-            id="bitfield_note"
-            name="bitfield_note"
-            [(ngModel)]="formData.bitfield_note"
-            class="form-control"
-            placeholder="e.g., Control and status flags for the protocol header"
-        />
-        <small class="help-text">
-            Optional description of this bitfield's purpose
-        </small>
-        </div>
+    <div class="form-group">
+      <label for="bitfield_note">BitField Note</label>
+      <input
+        type="text"
+        id="bitfield_note"
+        name="bitfield_note"
+        [(ngModel)]="formData.bitfield_note"
+        class="form-control"
+        placeholder="e.g., Control and status flags for the protocol header"
+      />
+      <small class="help-text">
+        Optional description of this bitfield's purpose
+      </small>
+    </div>
 
-        <div class="form-group">
-        <label for="bitfield_size">BitField Size *</label>
-        <select
-            id="bitfield_size"
-            name="bitfield_size"
-            [(ngModel)]="formData.bitfield_size"
-            required
-            class="form-control"
-        >
-            <option value="">Select size</option>
-            <option [value]="8">8 bit</option>
-            <option [value]="16">16 bit</option>
-            <option [value]="32">32 bit</option>
-            <option [value]="64">64 bit</option>
-        </select>
-        <small class="help-text">
-            Specifies the bit length used to represent this field.
-        </small>
-        </div>
+    <div class="form-group">
+      <label for="bitfield_size">BitField Size *</label>
+      <select
+        id="bitfield_size"
+        name="bitfield_size"
+        [(ngModel)]="formData.bitfield_size"
+        required
+        class="form-control"
+      >
+        <option value="">Select size</option>
+        <option [value]="8">8 bit</option>
+        <option [value]="16">16 bit</option>
+        <option [value]="32">32 bit</option>
+        <option [value]="64">64 bit</option>
+      </select>
+      <small class="help-text">
+        Specifies the bit length used to represent this field.
+      </small>
+    </div>
 
-        <div class="form-group">
-        <label for="endianness">Endianness *</label>
-        <select
-            id="endianness"
-            name="endianness"
-            [(ngModel)]="formData.endianness"
-            required
-            class="form-control"
-        >
-            <option value="">Select endianness</option>
-            <option value="big">Big Endian</option>
-            <option value="little">Little Endian</option>
-        </select>
-        <small class="help-text">
-            Byte order for multi-byte bitfields (Big = most significant byte first, Little = least significant byte first)
-        </small>
-        </div>
+    <div class="form-group">
+      <label for="endianness">Endianness *</label>
+      <select
+        id="endianness"
+        name="endianness"
+        [(ngModel)]="formData.endianness"
+        required
+        class="form-control"
+      >
+        <option value="">Select endianness</option>
+        <option value="big">Big Endian</option>
+        <option value="little">Little Endian</option>
+      </select>
+      <small class="help-text">
+        Byte order for multi-byte bitfields (Big = most significant byte first, Little = least significant byte first)
+      </small>
+    </div>
 
-        <div class="form-actions">
-        <button type="button" class="btn btn-secondary" (click)="onCancel()">
-            <span>✕</span> Cancel
-        </button>
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        <span>✕</span> Cancel
+      </button>
+
+      @if (!bitfieldToEdit()) {
         <button
-            type="submit"
-            class="btn btn-primary"
-            [disabled]="!bitfieldForm.form.valid"
+          type="button"
+          class="btn btn-outline-primary"
+          [disabled]="!bitfieldForm.form.valid"
+          (click)="onSaveAndAddAnother(bitfieldForm)"
+          title="Saves this bitfield and keeps the modal open so you can add another"
         >
-            <span>✓</span> {{ bitfieldToEdit() ? 'Update' : 'Save' }}
+          ✓ Save + Add Another
         </button>
-        </div>
-    </form>
+      }
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!bitfieldForm.form.valid"
+      >
+        <span>✓</span> {{ bitfieldToEdit() ? 'Update' : 'Save' }}
+      </button>
+    </div>
+  </form>
 </app-modal>

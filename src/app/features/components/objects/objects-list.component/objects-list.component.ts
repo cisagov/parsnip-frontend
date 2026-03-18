@@ -210,13 +210,40 @@ export class ObjectsListComponent implements OnInit {
       }
     } else {
       this.directFieldService.createDirectField(event.data).subscribe({
-        next: () => this.loadDirectFields(),
+        next: () => {
+          this.showFormModal.set(false);
+          this.loadDirectFields();
+        },
         error: (err) => {
           console.error('Error creating direct field:', err);
           alert('Failed to create direct field');
         },
       });
-      this.showFormModal.set(false);
+    }
+  }
+
+  onSaveAndAddAnotherObject(event: { type: 'object' | 'direct-field'; data: any }) {
+    if (event.type === 'object') {
+      this.objectService.createObject(event.data).subscribe({
+        next: () => {
+          this.editingObject.set(null);
+          this.loadObjects();
+        },
+        error: (err) => {
+          console.error('Error creating object:', err);
+          alert('Failed to create object');
+        },
+      });
+    } else {
+      this.directFieldService.createDirectField(event.data).subscribe({
+        next: () => {
+          this.loadDirectFields();
+        },
+        error: (err) => {
+          console.error('Error creating direct field:', err);
+          alert('Failed to create direct field');
+        },
+      });
     }
   }
 

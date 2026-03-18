@@ -68,7 +68,9 @@
   [isOpen]="showFormModal()"
   [bitfieldToEdit]="editingBitfield()"
   (save)="onSaveBitfield($event)"
-  (cancel)="onCancelForm()" />
+  (saveAndAddAnother)="onSaveAndAddAnotherBitfield($event)"
+  (cancel)="onCancelForm()"
+/>
 
 <app-bitfields-delete-modal
   [isOpen]="showDeleteModal()"

@@ -94,6 +94,14 @@ export class BitfieldsListComponent implements OnInit {
     }
   }
 
+  onSaveAndAddAnotherBitfield(data: Partial<Bitfield>) {
+    this.bitfieldService.createBitfield(data).subscribe(() => {
+      // keep modal open
+      this.editingBitfield.set(null);
+      this.loadBitfields();
+    });
+  }
+
   onCancelForm() {
     this.showFormModal.set(false);
     this.editingBitfield.set(null);

@@ -182,3 +182,19 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+.btn-outline-primary {
+  border: 1px solid var(--primary-color);
+  background-color: white;
+  color: var(--primary-color);
+}
+
+.btn-outline-primary:hover:not(:disabled) {
+  border-color: #e88a2e;
+  box-shadow: 0 2px 8px rgba(255, 153, 51, 0.3);
+}
+
+.btn-outline-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
