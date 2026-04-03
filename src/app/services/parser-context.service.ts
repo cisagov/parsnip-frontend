@@ -1,77 +1,78 @@
-import { Injectable, signal, effect } from '@angular/core';
-import { Configuration } from '../models/configuration.model';
+import { Injectable, signal } from '@angular/core';
+import { ParserRef } from '../models/parser.model';
+
+const SELECTED_PARSER_KEY = 'selectedParser';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ParserContextService {
-  // Currently selected parser
-  readonly selectedParser = signal<Configuration | null>(null);
-  readonly selectedParserName = signal<string | null>(null);
-  
-  // Set the selected parser
-  setParser(parser: Configuration | null) {
+  readonly selectedParser = signal<ParserRef | null>(null);
+
+  setParser(parser: ParserRef | null): void {
     this.selectedParser.set(parser);
-    // Store in sessionStorage for persistence across page refreshes
+
     if (parser) {
-      sessionStorage.setItem('selectedParser', JSON.stringify(parser));
-      sessionStorage.setItem('selectedParserName', parser.parser_name);
+      sessionStorage.setItem(SELECTED_PARSER_KEY, JSON.stringify(parser));
     } else {
-      sessionStorage.removeItem('selectedParser');
-      sessionStorage.removeItem('selectedParserName');
+      sessionStorage.removeItem(SELECTED_PARSER_KEY);
     }
   }
 
-  // Get the selected parser
-  getParser(): Configuration | null {
+  setParserName(parserName: string | null): void {
+    if (!parserName) {
+      this.clearParser();
+      return;
+    }
+
+    const current = this.selectedParser();
+
+    // if already matches, do nothing
+    if (current?.name === parserName) return;
+
+    // fallback minimal parser object
+    this.setParser({
+      id: -1, // temporary placeholder
+      name: parserName,
+      configurationId: null
+    });
+  }
+
+  getParser(): ParserRef | null {
     return this.selectedParser();
   }
 
-  // Get parser name (convenience method)
+  getParserId(): number | null {
+    return this.selectedParser()?.id ?? null;
+  }
+
   getParserName(): string | null {
-    // Try to get from signal first
-    const parserName = this.selectedParser()?.parser_name;
-    if (parserName) {
-      return parserName;
-    }
-    // Fall back to session storage
-    return sessionStorage.getItem('selectedParserName');
+    return this.selectedParser()?.name ?? null;
   }
 
-  // Set parser by name (convenience method)
-  setParserName(parserName: string | null) {
-    this.selectedParserName.set(parserName);
-
-    if (parserName) {
-      sessionStorage.setItem('selectedParserName', parserName);
-    } else {
-      sessionStorage.removeItem('selectedParserName');
-    }
+  getConfigurationId(): number | null {
+    return this.selectedParser()?.configurationId ?? null;
   }
 
-  // Clear selection
-  clearParser() {
+  clearParser(): void {
     this.selectedParser.set(null);
-    this.selectedParserName.set(null);
-    sessionStorage.removeItem('selectedParser');
-    sessionStorage.removeItem('selectedParserName');
+    sessionStorage.removeItem(SELECTED_PARSER_KEY);
   }
 
-  // Restore parser from sessionStorage on init
-  restoreParser() {
-    const storedName = sessionStorage.getItem('selectedParserName');
-    if (storedName) this.selectedParserName.set(storedName);
+  restoreParser(): void {
+    const stored = sessionStorage.getItem(SELECTED_PARSER_KEY);
 
-    const stored = sessionStorage.getItem('selectedParser');
-    if (stored) {
-      try {
-        const parser = JSON.parse(stored) as Configuration;
-        this.selectedParser.set(parser);
-        this.selectedParserName.set(parser.parser_name);
-      } catch (e) {
-        console.error('Failed to restore parser from storage', e);
-      }
+    if (!stored) {
+      this.selectedParser.set(null);
+      return;
+    }
+
+    try {
+      const parser = JSON.parse(stored) as ParserRef;
+      this.selectedParser.set(parser);
+    } catch (error) {
+      console.error('Failed to restore parser from storage', error);
+      this.clearParser();
     }
   }
 }
-

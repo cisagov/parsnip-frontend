@@ -72,7 +72,7 @@ export class ObjectsGraphViewComponent implements OnInit {
 
   async loadObjectsAndConnections() {
     const parser = this.parserContext.selectedParser();
-    if (!parser || !parser.parser_name) {
+    if (!parser || !parser.name) {
       this.error.set('No parser selected');
       return;
     }
@@ -81,7 +81,7 @@ export class ObjectsGraphViewComponent implements OnInit {
     this.error.set(null);
 
     try {
-      this.objectService.getObjects(parser.parser_name).subscribe({
+      this.objectService.getObjects(parser.name).subscribe({
         next: async (objectNames: string[]) => {
           const objectPromises = objectNames.map(
             (name: string) =>

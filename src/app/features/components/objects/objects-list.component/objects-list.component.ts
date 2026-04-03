@@ -59,7 +59,7 @@ export class ObjectsListComponent implements OnInit {
     effect(() => {
       const parser = this.parserContext.selectedParser();
       if (parser) {
-        this.parserName.set(parser.parser_name);
+        this.parserName.set(parser.name);
         this.loadObjects();
       } else {
         this.parserName.set('');

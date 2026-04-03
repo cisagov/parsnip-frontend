@@ -1,11 +1,14 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+
 import { ConfigurationService } from '../../services/configuration.service';
-import { Configuration } from '../../models/configuration.model';
+import { ParserApiService } from '../../services/parser-api.service';
+import { ParserRef } from '../../models/parser.model';
 import { ParserFormModalComponent } from '../../features/components/parsers/parser-form-modal.component/parser-form-modal.component';
 import { ParserDeleteModalComponent } from '../../features/components/parsers/parser-delete-modal.component/parser-delete-modal.component';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { Configuration } from '../../models/configuration.model';
 
 @Component({
   selector: 'app-files',
@@ -15,91 +18,130 @@ import { IconComponent } from '../../shared/icon/icon.component';
   styleUrls: ['./files.component.scss'],
 })
 export class FilesComponent implements OnInit {
+  private readonly parserApi = inject(ParserApiService);
   private readonly configService = inject(ConfigurationService);
   private readonly router = inject(Router);
 
-  readonly configurations = this.configService.configurations;
-  readonly loading = this.configService.loading;
+  readonly parsers = signal<ParserRef[]>([]);
+  readonly loading = signal(false);
   readonly showFormModal = signal(false);
   readonly showDeleteModal = signal(false);
-  readonly editingParser = signal<Configuration | null>(null);
-  readonly deletingParser = signal<Configuration | null>(null);
+  readonly editingParser = signal<ParserRef | null>(null);
+  readonly deletingParser = signal<ParserRef | null>(null);
 
-  ngOnInit() {
-    this.loadConfigurations();
+  ngOnInit(): void {
+    this.loadParsers();
   }
 
-  loadConfigurations() {
-    this.configService.getConfigurations().subscribe();
+  loadParsers(): void {
+    this.loading.set(true);
+
+    this.parserApi.getParsers().subscribe({
+      next: (parsers) => {
+        this.parsers.set(parsers);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to load parsers', err);
+        this.loading.set(false);
+      },
+    });
   }
 
-  onAddConfiguration() {
+  onAddConfiguration(): void {
     this.editingParser.set(null);
     this.showFormModal.set(true);
   }
 
-  onEdit(config: Configuration) {
-    this.router.navigate(['/files', config.parser_name]);
+  onEdit(parser: ParserRef): void {
+    this.router.navigate(['/files', parser.name]);
   }
 
-  onSaveParser(data: Partial<Configuration>) {
-    if (this.editingParser()) {
-      // Update existing parser
-      this.configService
-        .updateConfiguration(this.editingParser()!.parser_name, data)
-        .subscribe(() => {
+  onSaveParser(data: Partial<Configuration>): void {
+    const parser_name = data.parser_name?.trim();
+
+    if (!parser_name) {
+      console.error('parser_name is required');
+      return;
+    }
+
+    const payload = {
+      parser_name,
+      configuration_id: data.id ?? null,
+    };
+
+    const editing = this.editingParser();
+
+    if (editing) {
+      this.parserApi.updateParser(editing.id, payload).subscribe({
+        next: () => {
           this.showFormModal.set(false);
           this.editingParser.set(null);
-          this.loadConfigurations();
-        });
+          this.loadParsers();
+        },
+        error: (err) => {
+          console.error('Failed to update parser', err);
+        },
+      });
     } else {
-      // Create new parser
-      this.configService.createConfiguration(data).subscribe(() => {
-        this.showFormModal.set(false);
-        this.loadConfigurations();
+      this.parserApi.createParser(payload).subscribe({
+        next: () => {
+          this.showFormModal.set(false);
+          this.loadParsers();
+        },
+        error: (err) => {
+          console.error('Failed to create parser', err);
+        },
       });
     }
   }
 
-  onCancelForm() {
+  onCancelForm(): void {
     this.showFormModal.set(false);
     this.editingParser.set(null);
   }
 
-  onDelete(config: Configuration) {
-    this.deletingParser.set(config);
+  onDelete(parser: ParserRef): void {
+    this.deletingParser.set(parser);
     this.showDeleteModal.set(true);
   }
 
-  onConfirmDelete(parserName: string) {
-    this.configService.deleteConfiguration(parserName).subscribe({
+  onConfirmDelete(_parserName?: number): void {
+    const parser = this.deletingParser();
+    if (!parser) return;
+
+    this.parserApi.deleteParser(parser.id).subscribe({
       next: () => {
         this.showDeleteModal.set(false);
         this.deletingParser.set(null);
-        this.loadConfigurations();
+        this.loadParsers();
       },
-      error: (err: unknown) => {
-        alert('Delete endpoint not yet implemented in backend');
-        console.error(err);
+      error: (err) => {
+        console.error('Failed to delete parser', err);
         this.showDeleteModal.set(false);
         this.deletingParser.set(null);
       },
     });
   }
 
-  onCancelDelete() {
+  onCancelDelete(): void {
     this.showDeleteModal.set(false);
     this.deletingParser.set(null);
   }
 
-  onDownload(config: Configuration) {
-    this.configService.downloadConfiguration(config.parser_name).subscribe((blob: Blob) => {
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${config.parser_name}.zip`;
-      a.click();
-      window.URL.revokeObjectURL(url);
+  onDownload(parser: ParserRef): void {
+    this.configService.downloadConfiguration(parser.name).subscribe({
+      next: (blob: Blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${parser.name}.zip`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Failed to download configuration', err);
+      },
     });
   }
 }

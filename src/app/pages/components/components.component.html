@@ -72,7 +72,7 @@
                 <app-enums-expanded-view
                   [isOpen]="expandedMode()"
                   [enum]="expandedEntity()"
-                  [parserName]="selectedParser()?.parser_name || ''"
+                  [parserName]="selectedParser()?.name || ''"
                   (close)="onCloseDetail()"
                 />
               }
@@ -80,7 +80,7 @@
                 <app-bitfields-expanded-view
                   [isOpen]="expandedMode()"
                   [bitfield]="expandedEntity()"
-                  [parserName]="selectedParser()?.parser_name || ''"
+                  [parserName]="selectedParser()?.name || ''"
                   (close)="onCloseDetail()"
                 />
               }
@@ -88,7 +88,7 @@
                 <app-objects-expanded-view
                   [isOpen]="expandedMode()"
                   [object]="expandedEntity()"
-                  [parserName]="selectedParser()?.parser_name || ''"
+                  [parserName]="selectedParser()?.name || ''"
                   (close)="onCloseDetail()"
                 />
               }

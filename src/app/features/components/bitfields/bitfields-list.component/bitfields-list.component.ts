@@ -36,7 +36,7 @@ export class BitfieldsListComponent implements OnInit {
     effect(() => {
       const parser = this.parserContext.selectedParser();
       if (parser) {
-        this.parserName.set(parser.parser_name);
+        this.parserName.set(parser.name);
         this.loadBitfields();
       } else {
         this.parserName.set('');

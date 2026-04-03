@@ -10,9 +10,9 @@
     >
       <option value="">-- Select a Parser --</option>
 
-      @for (parser of parsers; track parser.parser_name) {
-        <option [value]="parser.parser_name">
-          {{ parser.parser_name }}
+      @for (parser of parsers; track parser.name) {
+        <option [value]="parser.name">
+          {{ parser.name }}
         </option>
       }
     </select>

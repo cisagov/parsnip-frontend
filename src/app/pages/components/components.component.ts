@@ -8,11 +8,12 @@ import { ObjectsListComponent } from '../../features/components/objects/objects-
 import { ObjectsExpandedViewComponent } from '../../features/components/objects/objects-expanded-view.component/objects-expanded-view.component';
 import { ConfigurationService } from '../../services/configuration.service';
 import { ParserContextService } from '../../services/parser-context.service';
-import { Configuration } from '../../models/configuration.model';
 import { EnumsExpandedViewComponent } from '../../features/components/enums/enums-expanded-view.component/enums-expanded-view.component';
 import { BitfieldsExpandedViewComponent } from '../../features/components/bitfields/bitfields-expanded-view.component/bitfields-expanded-view.component';
 import { AngularSplitModule } from 'angular-split';
 import { ParserSelectorComponent } from '../../shared/parser-selector/parser-selector.component';
+import { ParserRef } from '../../models/parser.model';
+import { ParserApiService } from '../../services/parser-api.service';
 
 @Component({
   selector: 'app-components',
@@ -33,12 +34,12 @@ import { ParserSelectorComponent } from '../../shared/parser-selector/parser-sel
   styleUrls: ['./components.component.scss'],
 })
 export class ComponentsComponent implements OnInit {
-  private readonly configService = inject(ConfigurationService);
+  private readonly parserApi = inject(ParserApiService);
   private readonly parserContext = inject(ParserContextService);
   private readonly router = inject(Router);
 
   readonly activeTab = signal<'enums' | 'bitfields' | 'objects'>('enums');
-  readonly parsers = this.configService.configurations;
+  readonly parsers = signal<ParserRef[]>([]);
   readonly selectedParser = this.parserContext.selectedParser;
 
   readonly expandedMode = signal(false);
@@ -48,104 +49,85 @@ export class ComponentsComponent implements OnInit {
   selectedParserName = '';
 
   constructor() {
-    // Watch for router state to pre-select parser from navigation
     const navigation = this.router.getCurrentNavigation();
     const state = (navigation?.extras?.state ?? history.state) as
       | { selectedParser?: string; activeTab?: 'enums' | 'bitfields' | 'objects' }
       | undefined;
 
-    // Restore active tab if passed back from a detail page
     if (state?.activeTab) {
       this.activeTab.set(state.activeTab);
     }
 
-    // Existing logic to restore parser from navigation state
+    // Restore parser from navigation state
     if (state?.selectedParser) {
       const parserName = state.selectedParser;
+
       effect(() => {
-        const parsers = this.parsers();
-        const parser = parsers.find((p) => p.parser_name === parserName);
+        const parser = this.parsers().find((p) => p.name === parserName);
         if (parser && !this.selectedParser()) {
           this.parserContext.setParser(parser);
         }
       });
     }
 
-    // if (navigation?.extras?.state?.['selectedParser']) {
-    //   const parserName = navigation.extras.state['selectedParser'];
-    //   effect(() => {
-    //     const parsers = this.parsers();
-    //     const parser = parsers.find((p) => p.parser_name === parserName);
-    //     if (parser && !this.selectedParser()) {
-    //       this.parserContext.setParser(parser);
-    //     }
-    //   });
-    // }
-
-    // Keep dropdown reactive to parser changes (register ONCE)
+    // Keep dropdown synced
     effect(() => {
       const parser = this.selectedParser();
-      this.selectedParserName = parser ? parser.parser_name : "";
+      this.selectedParserName = parser?.name ?? '';
     });
   }
 
-  ngOnInit() {
-    // Load all parsers
-    this.configService.getConfigurations().subscribe({
-      next: (_parsers) => {
-        // Restore parser from session storage
+  ngOnInit(): void {
+    this.parserApi.getParsers().subscribe({
+      next: (parsers) => {
+        this.parsers.set(parsers);
+
         this.parserContext.restoreParser();
 
-        // Sync immediately after restore
         const restored = this.parserContext.getParser();
+
         if (restored) {
-          const exists = this.parsers().some(
-            (p) => p.parser_name === restored.parser_name,
-          );
+          const exists = this.parsers().some((p) => p.name === restored.name);
 
           if (!exists) {
-            // Parser was deleted on Files page (or configs changed)
             this.parserContext.clearParser();
-            this.selectedParserName = "";
+            this.selectedParserName = '';
             return;
           }
 
-          // Sync immediately after restore (safe now)
-          this.selectedParserName = restored.parser_name;
+          this.selectedParserName = restored.name;
         } else {
-          this.selectedParserName = "";
+          this.selectedParserName = '';
         }
       },
+      error: (err) => console.error('Failed to load parsers', err),
     });
   }
 
   onOpenDetail(entity: any, tab: 'enums' | 'bitfields' | 'objects') {
-    // this.expandedEntity.set(entity);
-    // this.expandedTab.set(tab);
-    // this.expandedMode.set(true);
     const parser = this.selectedParser();
     if (!parser) return;
 
     const navState = {
-      selectedParser: parser.parser_name,
+      selectedParser: parser.name,
       activeTab: tab,
     };
 
     switch (tab) {
       case 'enums':
         this.router.navigate(
-          ['/components', parser.parser_name, 'enums', entity.id], // assumes enum has .id
+          ['/components', parser.name, 'enums', entity.id],
           { state: navState },
         );
         break;
 
       case 'bitfields':
         this.router.navigate(
-          ['/components', parser.parser_name, 'bitfields', entity.id], // assumes bitfield has .id
+          ['/components', parser.name, 'bitfields', entity.id],
           {
             state: {
               ...navState,
-              bitfield: entity, // used by BitfieldsDetailComponent
+              bitfield: entity,
             },
           },
         );
@@ -153,11 +135,11 @@ export class ComponentsComponent implements OnInit {
 
       case 'objects':
         this.router.navigate(
-          ['/components', parser.parser_name, 'objects', entity.name], // assumes object has .name
+          ['/components', parser.name, 'objects', entity.name],
           {
             state: {
               ...navState,
-              object: entity, // used by ObjectsDetailComponent
+              object: entity,
             },
           },
         );
@@ -172,14 +154,15 @@ export class ComponentsComponent implements OnInit {
   }
 
   onParserChangeName(parserName: string) {
-    if (parserName) {
-      const parser = this.parsers().find((p) => p.parser_name === parserName);
-      if (parser) {
-        this.parserContext.setParser(parser);
-      }
-    } else {
+    if (!parserName) {
       this.parserContext.clearParser();
-      this.selectedParserName = "";
+      this.selectedParserName = '';
+      return;
+    }
+
+    const parser = this.parsers().find((p) => p.name === parserName);
+    if (parser) {
+      this.parserContext.setParser(parser);
     }
   }
 

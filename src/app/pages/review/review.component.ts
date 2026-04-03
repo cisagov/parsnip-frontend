@@ -8,8 +8,10 @@ import { ConfigurationService } from '../../services/configuration.service';
 import { EnumService } from '../../services/enum.service';
 import { BitfieldService } from '../../services/bitfield.service';
 import { ObjectService } from '../../services/object.service';
+import { ParserApiService } from '../../services/parser-api.service';
 import { ParserContextService } from '../../services/parser-context.service';
 import { ParserSelectorComponent } from '../../shared/parser-selector/parser-selector.component';
+import { ParserRef } from '../../models/parser.model';
 
 @Component({
   selector: 'app-review',
@@ -24,11 +26,12 @@ export class ReviewComponent implements OnInit {
   private readonly enumService = inject(EnumService);
   private readonly bitfieldService = inject(BitfieldService);
   private readonly objectService = inject(ObjectService);
+  private readonly parserApi = inject(ParserApiService);
   private readonly parserContext = inject(ParserContextService);
 
-  readonly allParsers = this.configService.configurations;
+  readonly allParsers = signal<ParserRef[]>([]);
   readonly selectedParser = this.parserContext.selectedParser;
-  
+
   readonly enums = signal<any[]>([]);
   readonly bitfields = signal<any[]>([]);
   readonly objectNames = signal<string[]>([]);
@@ -37,30 +40,34 @@ export class ReviewComponent implements OnInit {
   readonly loading = signal(false);
   readonly validationMessages = signal<string[]>([]);
 
-  selectedParserName: string = '';
+  selectedParserName = '';
 
- constructor() {
-    // keep dropdown in sync with global parser selection
+  constructor() {
     effect(() => {
       const parser = this.selectedParser();
-      this.selectedParserName = parser?.parser_name ?? "";
+      this.selectedParserName = parser?.name ?? '';
     });
   }
 
-  ngOnInit() {
-    this.configService.getConfigurations().subscribe(() => {
-      // makes global selection show up here
-      this.parserContext.restoreParser();
+  ngOnInit(): void {
+    this.parserApi.getParsers().subscribe({
+      next: (parsers) => {
+        this.allParsers.set(parsers);
 
-      // If a parser is already selected globally, load the page data
-      const parser = this.selectedParser();
-      if (parser?.parser_name) {
-        this.loadParser(parser.parser_name);
-      }
+        this.parserContext.restoreParser();
+
+        const parser = this.selectedParser();
+        if (parser?.name) {
+          this.loadParser(parser.name);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load parsers', err);
+      },
     });
   }
 
-  onParserChangeName(parserName: string) {
+  onParserChangeName(parserName: string): void {
     this.selectedParserName = parserName;
 
     if (!parserName) {
@@ -69,14 +76,14 @@ export class ReviewComponent implements OnInit {
       return;
     }
 
-    const parser = this.allParsers().find((p) => p.parser_name === parserName);
+    const parser = this.allParsers().find((p) => p.name === parserName);
     if (parser) {
       this.parserContext.setParser(parser);
-      this.loadParser(parser.parser_name);
+      this.loadParser(parser.name);
     }
   }
 
-  private loadParser(parserName: string) {
+  private loadParser(parserName: string): void {
     this.loading.set(true);
 
     forkJoin({
@@ -95,13 +102,17 @@ export class ReviewComponent implements OnInit {
           const objectRequests = data.objectNames.map((name) =>
             this.objectService.getObject(name)
           );
+
           forkJoin(objectRequests).subscribe({
             next: (objects) => {
               this.objectDetails.set(objects);
               this.validateConfiguration();
               this.loading.set(false);
             },
-            error: () => this.loading.set(false),
+            error: (err) => {
+              console.error('Error loading object details:', err);
+              this.loading.set(false);
+            },
           });
         } else {
           this.objectDetails.set([]);
@@ -116,7 +127,7 @@ export class ReviewComponent implements OnInit {
     });
   }
 
-  private clearPageData() {
+  private clearPageData(): void {
     this.enums.set([]);
     this.bitfields.set([]);
     this.objectNames.set([]);
@@ -125,23 +136,23 @@ export class ReviewComponent implements OnInit {
     this.validationMessages.set([]);
   }
 
-  goToEnum(enumId: string | number) {
+  goToEnum(enumId: string | number): void {
     if (!this.selectedParserName) return;
     this.router.navigate(['/components', this.selectedParserName, 'enums', enumId]);
   }
 
-  goToBitfield(bitfieldId: string | number) {
+  goToBitfield(bitfieldId: string | number): void {
     if (!this.selectedParserName) return;
     this.router.navigate(['/components', this.selectedParserName, 'bitfields', bitfieldId]);
   }
 
-  goToObject(objectName: string) {
+  goToObject(objectName: string): void {
     if (!this.selectedParserName) return;
     this.router.navigate(['/components', this.selectedParserName, 'objects', objectName]);
   }
 
-  goToComponentsTab(tab: 'enums' | 'bitfields' | 'objects') {
-    const parserName = this.selectedParserName || this.selectedParser()?.parser_name;
+  goToComponentsTab(tab: 'enums' | 'bitfields' | 'objects'): void {
+    const parserName = this.selectedParserName || this.selectedParser()?.name;
     if (!parserName) return;
 
     this.router.navigate(['/components', parserName], {
@@ -152,11 +163,11 @@ export class ReviewComponent implements OnInit {
     });
   }
 
-  goToFiles() {
-    this.router.navigate(["/files"]);
+  goToFiles(): void {
+    this.router.navigate(['/files']);
   }
 
-  validateConfiguration() {
+  validateConfiguration(): void {
     const messages: string[] = [];
     const parser = this.parserDetails();
 
@@ -165,7 +176,7 @@ export class ReviewComponent implements OnInit {
     }
 
     if (this.objectDetails().length === 0) {
-      messages.push('No objects defined - parser may not function correctly');
+      messages.push('No objects defined, parser may not function correctly');
     }
 
     const emptyObjects = this.objectDetails().filter(
@@ -197,7 +208,7 @@ export class ReviewComponent implements OnInit {
     return this.validationMessages().length === 0;
   }
 
-  goToExport() {
+  goToExport(): void {
     this.router.navigate(['/export']);
   }
 }

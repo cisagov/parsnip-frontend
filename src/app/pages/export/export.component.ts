@@ -2,12 +2,15 @@ import { Component, effect, inject, OnInit, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
+
 import { ConfigurationService } from "../../services/configuration.service";
 import { EnumService } from "../../services/enum.service";
 import { BitfieldService } from "../../services/bitfield.service";
 import { ObjectService } from "../../services/object.service";
+import { ParserApiService } from "../../services/parser-api.service";
 import { ParserContextService } from "../../services/parser-context.service";
 import { ParserSelectorComponent } from "../../shared/parser-selector/parser-selector.component";
+import { ParserRef } from "../../models/parser.model";
 
 @Component({
   selector: "app-export",
@@ -22,9 +25,10 @@ export class ExportComponent implements OnInit {
   private readonly enumService = inject(EnumService);
   private readonly bitfieldService = inject(BitfieldService);
   private readonly objectService = inject(ObjectService);
+  private readonly parserApi = inject(ParserApiService);
   private readonly parserContext = inject(ParserContextService);
 
-  readonly allParsers = this.configService.configurations;
+  readonly allParsers = signal<ParserRef[]>([]);
   readonly selectedParser = this.parserContext.selectedParser;
 
   readonly exporting = signal(false);
@@ -32,36 +36,40 @@ export class ExportComponent implements OnInit {
   readonly bitfieldCount = signal(0);
   readonly objectCount = signal(0);
 
-  selectedParserName: string = '';
+  selectedParserName = "";
 
   constructor() {
-    // keep dropdown synced with global parser selection
     effect(() => {
       const parser = this.selectedParser();
-      this.selectedParserName = parser?.parser_name ?? "";
+      this.selectedParserName = parser?.name ?? "";
     });
   }
 
-  ngOnInit() {
-    this.configService.getConfigurations().subscribe(() => {
-      // make global selection show up here
-      this.parserContext.restoreParser();
+  ngOnInit(): void {
+    // Load parsers from new API
+    this.parserApi.getParsers().subscribe({
+      next: (parsers) => {
+        this.allParsers.set(parsers);
 
-      // If a parser is already selected globally, load counts
-      const parser = this.selectedParser();
-      if (parser?.parser_name) {
-        this.loadParser(parser.parser_name);
-      }
+        this.parserContext.restoreParser();
+
+        const parser = this.selectedParser();
+        if (parser?.name) {
+          this.loadParser(parser.name);
+        }
+      },
+      error: (err) => console.error("Failed to load parsers", err),
     });
 
+    // React to parser changes
     effect(() => {
-      const parserName = this.selectedParser()?.parser_name ?? "";
+      const parserName = this.selectedParser()?.name ?? "";
       if (parserName) this.loadParser(parserName);
       else this.clearCounts();
     });
   }
 
-  onParserChangeName(parserName: string) {
+  onParserChangeName(parserName: string): void {
     this.selectedParserName = parserName;
 
     if (!parserName) {
@@ -70,14 +78,14 @@ export class ExportComponent implements OnInit {
       return;
     }
 
-    const parser = this.allParsers().find((p) => p.parser_name === parserName);
+    const parser = this.allParsers().find((p) => p.name === parserName);
     if (parser) {
       this.parserContext.setParser(parser);
-      this.loadParser(parser.parser_name);
+      this.loadParser(parser.name);
     }
   }
 
-  private loadParser(parserName: string) {
+  private loadParser(parserName: string): void {
     this.enumService.getEnums(parserName).subscribe((enums) => {
       this.enumCount.set(enums.length);
     });
@@ -91,21 +99,22 @@ export class ExportComponent implements OnInit {
     });
   }
 
-  goToFiles() {
-    this.router.navigate(["/files"]);
-  }
-
-  private clearCounts() {
+  private clearCounts(): void {
     this.enumCount.set(0);
     this.bitfieldCount.set(0);
     this.objectCount.set(0);
   }
 
-  exportConfiguration() {
-    const parserName = this.selectedParser()?.parser_name;
+  goToFiles(): void {
+    this.router.navigate(["/files"]);
+  }
+
+  exportConfiguration(): void {
+    const parserName = this.selectedParser()?.name;
     if (!parserName) return;
 
     this.exporting.set(true);
+
     this.configService.downloadConfiguration(parserName).subscribe({
       next: (blob) => {
         this.downloadFile(blob, `${parserName}_configuration.zip`);
@@ -119,11 +128,12 @@ export class ExportComponent implements OnInit {
     });
   }
 
-  exportEnums() {
-    const parserName = this.selectedParser()?.parser_name;
+  exportEnums(): void {
+    const parserName = this.selectedParser()?.name;
     if (!parserName) return;
 
     this.exporting.set(true);
+
     this.enumService.downloadEnums(parserName).subscribe({
       next: (blob) => {
         this.downloadFile(blob, `${parserName}_enums.zip`);
@@ -137,11 +147,12 @@ export class ExportComponent implements OnInit {
     });
   }
 
-  exportBitfields() {
-    const parserName = this.selectedParser()?.parser_name;
+  exportBitfields(): void {
+    const parserName = this.selectedParser()?.name;
     if (!parserName) return;
 
     this.exporting.set(true);
+
     this.bitfieldService.downloadBitfields(parserName).subscribe({
       next: (blob) => {
         this.downloadFile(blob, `${parserName}_bitfields.zip`);
@@ -155,11 +166,12 @@ export class ExportComponent implements OnInit {
     });
   }
 
-  exportObjects() {
-    const parserName = this.selectedParser()?.parser_name;
+  exportObjects(): void {
+    const parserName = this.selectedParser()?.name;
     if (!parserName) return;
 
     this.exporting.set(true);
+
     this.objectService.downloadObjects(parserName).subscribe({
       next: (blob) => {
         this.downloadFile(blob, `${parserName}_objects.zip`);
@@ -173,8 +185,8 @@ export class ExportComponent implements OnInit {
     });
   }
 
-  exportAll() {
-    const parserName = this.selectedParser()?.parser_name;
+  exportAll(): void {
+    const parserName = this.selectedParser()?.name;
     if (!parserName) return;
 
     this.exporting.set(true);
@@ -190,7 +202,7 @@ export class ExportComponent implements OnInit {
     setTimeout(() => this.exporting.set(false), 2000);
   }
 
-  private downloadFile(blob: Blob, filename: string) {
+  private downloadFile(blob: Blob, filename: string): void {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
