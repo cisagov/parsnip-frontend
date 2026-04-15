@@ -4,9 +4,25 @@ import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { ParserRef } from '../../../../models/parser.model';
 
+export interface ParserFormConfigurationSeed {
+  entry_point: string;
+  uses_tcp: boolean;
+  uses_udp: boolean;
+  uses_layer_2: boolean;
+  ethernet_protocol_number?: number | null;
+}
+
+export interface ParserFormPortTuple {
+  number: number;
+  tcp_or_udp: 'tcp' | 'udp';
+}
+
 export interface ParserFormResult {
   parser_name: string;
   configuration_id: number | null;
+  configuration?: ParserFormConfigurationSeed;
+  scopes?: string[];
+  port_tuples?: ParserFormPortTuple[];
 }
 
 @Component({
@@ -106,6 +122,46 @@ export class ParserFormModalComponent implements OnInit {
       parser_name: parserName,
       configuration_id: this.parserToEdit()?.configurationId ?? null,
     };
+
+    // In edit mode only the parser_name is editable from this modal; config edits
+    // happen in parser-detail. Emit just the name + existing configuration_id.
+    if (!this.parserToEdit()) {
+      data.configuration = {
+        entry_point: this.formData.entry_point?.trim() ?? '',
+        uses_tcp: !!this.formData.uses_tcp,
+        uses_udp: !!this.formData.uses_udp,
+        uses_layer_2: !!this.formData.uses_layer_2,
+        ethernet_protocol_number: this.formData.ethernet_protocol_number ?? null,
+      };
+
+      const scopes: string[] = (this.formData.scopes ?? [])
+        .map((s: string) => s?.trim())
+        .filter((s: string) => !!s);
+      if (scopes.length > 0) {
+        data.scopes = scopes;
+      }
+
+      const port_tuples: ParserFormPortTuple[] = [];
+      if (this.formData.uses_tcp_ip && this.formData.uses_tcp) {
+        for (const p of this.formData.tcp_ports ?? []) {
+          const n = Number(p);
+          if (Number.isFinite(n) && n > 0) {
+            port_tuples.push({ number: n, tcp_or_udp: 'tcp' });
+          }
+        }
+      }
+      if (this.formData.uses_tcp_ip && this.formData.uses_udp) {
+        for (const p of this.formData.udp_ports ?? []) {
+          const n = Number(p);
+          if (Number.isFinite(n) && n > 0) {
+            port_tuples.push({ number: n, tcp_or_udp: 'udp' });
+          }
+        }
+      }
+      if (port_tuples.length > 0) {
+        data.port_tuples = port_tuples;
+      }
+    }
 
     this.save.emit(data);
   }

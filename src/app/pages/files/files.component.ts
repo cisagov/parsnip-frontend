@@ -1,10 +1,16 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { switchMap, tap } from 'rxjs/operators';
 
 import { ParserApiService } from '../../services/parser-api.service';
+import { ConfigurationService } from '../../services/configuration.service';
 import { ParserRef } from '../../models/parser.model';
-import { ParserFormModalComponent } from '../../features/components/parsers/parser-form-modal.component/parser-form-modal.component';
+import {
+  ParserFormModalComponent,
+  ParserFormResult,
+} from '../../features/components/parsers/parser-form-modal.component/parser-form-modal.component';
 import { ParserDeleteModalComponent } from '../../features/components/parsers/parser-delete-modal.component/parser-delete-modal.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 
@@ -17,6 +23,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
 })
 export class FilesComponent implements OnInit {
   private readonly parserApi = inject(ParserApiService);
+  private readonly configService = inject(ConfigurationService);
   private readonly router = inject(Router);
 
   readonly parsers = signal<ParserRef[]>([]);
@@ -51,46 +58,86 @@ export class FilesComponent implements OnInit {
   }
 
   onEdit(parser: ParserRef): void {
-    this.router.navigate(['/files', parser.id]);
+    this.router.navigate(['/parsers', parser.id]);
   }
 
-  onSaveParser(data: { parser_name?: string; configuration_id?: number | null }): void {
+  onSaveParser(data: ParserFormResult): void {
     const parser_name = data.parser_name?.trim();
-
     if (!parser_name) {
       console.error('parser_name is required');
       return;
     }
 
-    const payload = {
-      parser_name,
-      configuration_id: data.configuration_id ?? null,
-    };
-
     const editing = this.editingParser();
 
     if (editing) {
-      this.parserApi.updateParser(editing.id, payload).subscribe({
-        next: () => {
-          this.showFormModal.set(false);
-          this.editingParser.set(null);
-          this.loadParsers();
-        },
-        error: (err) => {
-          console.error('Failed to update parser', err);
-        },
-      });
-    } else {
-      this.parserApi.createParser(payload).subscribe({
-        next: () => {
-          this.showFormModal.set(false);
-          this.loadParsers();
-        },
-        error: (err) => {
-          console.error('Failed to create parser', err);
-        },
-      });
+      this.parserApi
+        .updateParser(editing.id, {
+          parser_name,
+          configuration_id: data.configuration_id ?? null,
+        })
+        .subscribe({
+          next: () => {
+            this.showFormModal.set(false);
+            this.editingParser.set(null);
+            this.loadParsers();
+          },
+          error: (err) => console.error('Failed to update parser', err),
+        });
+      return;
     }
+
+    // Create flow — chain parser → configuration → scopes/port_tuples.
+    this.parserApi
+      .createParser({ parser_name, configuration_id: null })
+      .pipe(
+        switchMap(({ parser_id }) => {
+          if (!data.configuration) {
+            return of({ parser_id, configuration_id: null as number | null });
+          }
+          return this.configService
+            .createAndLinkConfigurationForParser(parser_id, {
+              entry_point: data.configuration.entry_point ?? '',
+              uses_tcp: data.configuration.uses_tcp,
+              uses_udp: data.configuration.uses_udp,
+              uses_layer_2: data.configuration.uses_layer_2,
+              ethernet_protocol_number:
+                data.configuration.ethernet_protocol_number ?? null,
+              version: '1.0',
+            })
+            .pipe(
+              switchMap(({ configuration_id }) => {
+                const subresources$ = [];
+                for (const name of data.scopes ?? []) {
+                  subresources$.push(
+                    this.configService.createAndLinkScope(configuration_id, { name }),
+                  );
+                }
+                for (const pt of data.port_tuples ?? []) {
+                  subresources$.push(
+                    this.configService.createAndLinkPortTuple(configuration_id, {
+                      number: pt.number,
+                      tcp_or_udp: pt.tcp_or_udp,
+                    }),
+                  );
+                }
+                return subresources$.length > 0
+                  ? forkJoin(subresources$).pipe(
+                      tap({ error: (err) => console.error('sub-resource chain failed', err) }),
+                      switchMap(() => of({ parser_id, configuration_id })),
+                    )
+                  : of({ parser_id, configuration_id });
+              }),
+            );
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.showFormModal.set(false);
+          this.loadParsers();
+        },
+        error: (err) => console.error('Failed to create parser', err),
+      });
   }
 
   onCancelForm(): void {
@@ -127,6 +174,25 @@ export class FilesComponent implements OnInit {
   }
 
   onDownload(parser: ParserRef): void {
-    console.warn('Download not yet supported by backend; see compiler pipeline.', parser);
+    this.parserApi.generateIL(parser.id).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${parser.name}.pil`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Failed to generate PIL package:', err);
+        const msg =
+          err?.status === 404
+            ? 'generate_il endpoint not available on the backend yet.'
+            : 'Failed to generate PIL package.';
+        alert(msg);
+      },
+    });
   }
 }
