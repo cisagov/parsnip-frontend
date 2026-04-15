@@ -22,7 +22,7 @@
         </div>
         <div class="info-item">
           <h3>Endianness:</h3>
-          <div class="info-label">{{ bitfield()!.endianness }}</div>
+          <div class="info-label">{{ bitfield()!.bitfield_endianness }}</div>
         </div>
         @if (bitfield()!.bitfield_note) {
           <div class="info-item">
@@ -67,14 +67,14 @@
                 </tr>
               </thead>
               <tbody>
-                @for (field of fields(); track field.id) {
+                @for (field of fields(); track field.bitfield_field_id) {
                   <tr>
-                    <td>{{ field.starting_bit }}</td>
-                    <td>{{ field.ending_bit }}</td>
-                    <td>{{ field.field_name }}</td>
-                    <td>{{ field.field_description || '-' }}</td>
-                    <td>{{ field.field_type }}</td>
-                    <td>{{ field.reference_type || '-' }}</td>
+                    <td>{{ field.bitfield_field_starting_bit }}</td>
+                    <td>{{ field.bitfield_field_ending_bit }}</td>
+                    <td>{{ field.bitfield_field_name }}</td>
+                    <td>{{ field.bitfield_field_description || '-' }}</td>
+                    <td>{{ field.bitfield_field_type }}</td>
+                    <td>{{ field.bitfield_field_reference_type || '-' }}</td>
                     <td class="actions-cell">
                       <div class="action-buttons">
                         <button class="icon-btn" (click)="onEditField(field)" title="Edit">
@@ -98,7 +98,7 @@
 
 <app-bitfield-field-form-modal
   [isOpen]="showFieldFormModal()"
-  [bitfieldId]="bitfield()?.id || 0"
+  [bitfieldId]="bitfield()?.bitfield_id || 0"
   [fieldToEdit]="editingField()"
   (save)="onSaveField($event)"
   (cancel)="onCancelFieldForm()"

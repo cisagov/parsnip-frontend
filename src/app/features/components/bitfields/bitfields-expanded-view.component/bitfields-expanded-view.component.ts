@@ -1,6 +1,10 @@
 import { Component, input, output, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Bitfield, BitfieldField } from '../../../../models/bitfield.model';
+import {
+  BitfieldDto,
+  BitfieldFieldDto,
+  BitfieldFieldCreatePayload,
+} from '../../../../models/bitfield.model';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
 import { BitfieldsFieldDeleteModalComponent } from '../bitfields-field-delete-modal.component/bitfields-field-delete-modal.component';
@@ -17,22 +21,22 @@ export class BitfieldsExpandedViewComponent {
   private readonly bitfieldService = inject(BitfieldService);
 
   readonly isOpen = input.required<boolean>();
-  readonly bitfield = input<Bitfield | null>(null);
+  readonly bitfield = input<BitfieldDto | null>(null);
   readonly parserName = input.required<string>();
   readonly close = output<void>();
 
-  readonly fields = signal<BitfieldField[]>([]);
+  readonly fields = signal<BitfieldFieldDto[]>([]);
   readonly loading = signal(false);
   readonly showFieldFormModal = signal(false);
   readonly showDeleteModal = signal(false);
-  readonly editingField = signal<BitfieldField | null>(null);
-  readonly deletingField = signal<BitfieldField | null>(null);
+  readonly editingField = signal<BitfieldFieldDto | null>(null);
+  readonly deletingField = signal<BitfieldFieldDto | null>(null);
 
   constructor() {
     effect(() => {
       const bitfield = this.bitfield();
       if (bitfield && this.isOpen()) {
-        this.loadFields(bitfield.id!);
+        this.loadFields(bitfield.bitfield_id);
       }
     });
   }
@@ -57,22 +61,25 @@ export class BitfieldsExpandedViewComponent {
     this.showFieldFormModal.set(true);
   }
 
-  onEditField(field: BitfieldField) {
+  onEditField(field: BitfieldFieldDto) {
     this.editingField.set(field);
     this.showFieldFormModal.set(true);
   }
 
-  onSaveField(data: Partial<BitfieldField>) {
-    const bitfieldId = this.bitfield()!.id!;
+  onSaveField(data: BitfieldFieldCreatePayload) {
+    const bf = this.bitfield();
+    if (!bf) return;
+    const bitfieldId = bf.bitfield_id;
+    const editing = this.editingField();
 
-    if (this.editingField()) {
-      this.bitfieldService.updateBitfieldField(this.editingField()!.id!, data).subscribe(() => {
+    if (editing) {
+      this.bitfieldService.updateBitfieldField(editing.bitfield_field_id, data).subscribe(() => {
         this.showFieldFormModal.set(false);
         this.editingField.set(null);
         this.loadFields(bitfieldId);
       });
     } else {
-      this.bitfieldService.createBitfieldField(bitfieldId, data).subscribe(() => {
+      this.bitfieldService.createBitfieldFieldForBitfield(bitfieldId, data).subscribe(() => {
         this.showFieldFormModal.set(false);
         this.loadFields(bitfieldId);
       });
@@ -84,28 +91,21 @@ export class BitfieldsExpandedViewComponent {
     this.editingField.set(null);
   }
 
-  // onDeleteField(field: BitfieldField) {
-  //   if (confirm('Are you sure you want to delete this bitfield field?')) {
-  //     this.bitfieldService.deleteBitfieldField(field.id!).subscribe(() => {
-  //       this.loadFields(this.bitfield()!.id!);
-  //     });
-  //   }
-  // }
-
-  onDeleteField(field: BitfieldField) {
+  onDeleteField(field: BitfieldFieldDto) {
     this.deletingField.set(field);
     this.showDeleteModal.set(true);
   }
 
   onConfirmDelete() {
     const field = this.deletingField();
-    if (!field) return;
+    const bf = this.bitfield();
+    if (!field || !bf) return;
 
-    const fieldId = this.bitfield()!.id!;
-    this.bitfieldService.deleteBitfieldField(field.id!).subscribe(() => {
+    const bitfieldId = bf.bitfield_id;
+    this.bitfieldService.deleteBitfieldField(field.bitfield_field_id).subscribe(() => {
       this.showDeleteModal.set(false);
       this.deletingField.set(null);
-      this.loadFields(fieldId);
+      this.loadFields(bitfieldId);
     });
   }
 

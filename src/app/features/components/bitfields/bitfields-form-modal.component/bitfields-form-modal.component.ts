@@ -2,7 +2,7 @@ import { Component, input, output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { Bitfield } from '../../../../models/bitfield.model';
+import { BitfieldDto, BitfieldCreatePayload } from '../../../../models/bitfield.model';
 
 @Component({
   selector: 'app-bitfields-form-modal',
@@ -13,10 +13,10 @@ import { Bitfield } from '../../../../models/bitfield.model';
 })
 export class BitfieldsFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
-  readonly bitfieldToEdit = input<Bitfield | null>(null);
+  readonly bitfieldToEdit = input<BitfieldDto | null>(null);
 
-  readonly save = output<Partial<Bitfield>>();
-  readonly saveAndAddAnother = output<Partial<Bitfield>>();
+  readonly save = output<BitfieldCreatePayload>();
+  readonly saveAndAddAnother = output<BitfieldCreatePayload>();
   readonly cancel = output<void>();
 
   formData: any = {
@@ -24,7 +24,7 @@ export class BitfieldsFormModalComponent implements OnInit {
     bitfield_reference: '',
     bitfield_note: '',
     bitfield_size: '',
-    endianness: '',
+    bitfield_endianness: 'big',
   };
 
   ngOnInit() {
@@ -44,7 +44,7 @@ export class BitfieldsFormModalComponent implements OnInit {
         bitfield_reference: bitfield.bitfield_reference || '',
         bitfield_note: bitfield.bitfield_note || '',
         bitfield_size: bitfield.bitfield_size || '',
-        endianness: bitfield.endianness || '',
+        bitfield_endianness: bitfield.bitfield_endianness || '',
       };
     } else {
       this.formData = {
@@ -52,28 +52,19 @@ export class BitfieldsFormModalComponent implements OnInit {
         bitfield_reference: '',
         bitfield_note: '',
         bitfield_size: '',
-        endianness: '',
+        bitfield_endianness: 'big',
       };
     }
   }
 
-  private buildPayload(): Partial<Bitfield> {
-    const data: Partial<Bitfield> = {
+  private buildPayload(): BitfieldCreatePayload {
+    return {
       bitfield_name: this.formData.bitfield_name?.trim(),
-      bitfield_reference: this.formData.bitfield_reference?.trim(),
-      bitfield_size: Number(this.formData.bitfield_size) as 8 | 16 | 32 | 64,
-      endianness: this.formData.endianness,
+      bitfield_reference: this.formData.bitfield_reference?.trim() || '',
+      bitfield_size: Number(this.formData.bitfield_size),
+      bitfield_endianness: this.formData.bitfield_endianness || 'big',
+      bitfield_note: this.formData.bitfield_note?.trim() || '',
     };
-
-    if (this.formData.bitfield_note?.trim()) {
-      data.bitfield_note = this.formData.bitfield_note.trim();
-    }
-
-    if (this.bitfieldToEdit()) {
-      data.id = this.bitfieldToEdit()!.id;
-    }
-
-    return data;
   }
 
   onSubmit() {
@@ -90,7 +81,7 @@ export class BitfieldsFormModalComponent implements OnInit {
       bitfield_reference: '',
       bitfield_note: '',
       bitfield_size: '',
-      endianness: '',
+      bitfield_endianness: 'big',
     };
 
     form.resetForm({
@@ -98,7 +89,7 @@ export class BitfieldsFormModalComponent implements OnInit {
       bitfield_reference: '',
       bitfield_note: '',
       bitfield_size: '',
-      endianness: '',
+      bitfield_endianness: 'big',
     });
 
     queueMicrotask(() => {

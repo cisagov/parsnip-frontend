@@ -2,7 +2,11 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { Bitfield, BitfieldField } from '../../../../models/bitfield.model';
+import {
+  BitfieldDto,
+  BitfieldFieldDto,
+  BitfieldFieldCreatePayload,
+} from '../../../../models/bitfield.model';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
@@ -27,30 +31,30 @@ export class BitfieldsDetailComponent implements OnInit {
   private readonly bitfieldService = inject(BitfieldService);
   private readonly parserContext = inject(ParserContextService);
 
-  readonly bitfield = signal<Bitfield | null>(null);
+  readonly bitfield = signal<BitfieldDto | null>(null);
   readonly parserName = signal<string>('');
   readonly loading = signal(true);
 
-  readonly fields = signal<BitfieldField[]>([]);
+  readonly fields = signal<BitfieldFieldDto[]>([]);
   readonly showFieldFormModal = signal(false);
   readonly showDeleteModal = signal(false);
-  readonly editingField = signal<BitfieldField | null>(null);
-  readonly deletingField = signal<BitfieldField | null>(null);
+  readonly editingField = signal<BitfieldFieldDto | null>(null);
+  readonly deletingField = signal<BitfieldFieldDto | null>(null);
 
   currentParser: string | null = '';
 
   ngOnInit() {
-    const parserName = this.parserContext.getParserName();
-    this.currentParser = parserName;
-    console.log("current parser:", parserName);
-
-    const parserNameParam = this.route.snapshot.paramMap.get('parserName');
-    if (parserNameParam) {
-      this.parserName.set(parserNameParam);
-      this.parserContext.setParserName(parserNameParam);
+    const parserIdParam = this.route.snapshot.paramMap.get('parserId');
+    if (parserIdParam && !Number.isNaN(Number(parserIdParam))) {
+      // ensure context is populated even if user navigated directly via URL
+      const existing = this.parserContext.getParser();
+      if (!existing || existing.id !== Number(parserIdParam)) {
+        // minimal placeholder; pages that need parser name will refetch
+        this.parserContext.setParser({ id: Number(parserIdParam), name: '', configurationId: null });
+      }
     }
 
-    const idParam = this.route.snapshot.paramMap.get('id');
+    const idParam = this.route.snapshot.paramMap.get('bitfieldId');
     if (!idParam) {
       this.loading.set(false);
       return;
@@ -76,20 +80,10 @@ export class BitfieldsDetailComponent implements OnInit {
     });
   }
 
-
-  // goBack() {
-  //   this.router.navigate(['/components'], {
-  //     state: {
-  //       selectedParser: this.parserName(),
-  //       activeTab: 'bitfields' as const,
-  //     },
-  //   });
-  // }
-
   goBack() {
-    const p = this.parserName() ?? this.parserContext.getParserName();
-    if (p) {
-      this.router.navigate([`/components/${p}`], {
+    const parserId = this.parserContext.getParserId();
+    if (parserId != null) {
+      this.router.navigate([`/components/${parserId}`], {
         state: { activeTab: 'bitfields' as const },
       });
       return;
@@ -113,30 +107,33 @@ export class BitfieldsDetailComponent implements OnInit {
     this.showFieldFormModal.set(true);
   }
 
-  onEditField(field: BitfieldField) {
+  onEditField(field: BitfieldFieldDto) {
     this.editingField.set(field);
     this.showFieldFormModal.set(true);
   }
 
-  onSaveField(data: Partial<BitfieldField>) {
+  onSaveField(data: BitfieldFieldCreatePayload) {
     const currentBitfield = this.bitfield();
-    if (!currentBitfield?.id) return;
+    if (!currentBitfield) return;
 
-    const bitfieldId = currentBitfield.id;
+    const bitfieldId = currentBitfield.bitfield_id;
+    const editing = this.editingField();
 
-    if (this.editingField()) {
+    if (editing) {
       this.bitfieldService
-        .updateBitfieldField(this.editingField()!.id!, data)
+        .updateBitfieldField(editing.bitfield_field_id, data)
         .subscribe(() => {
           this.showFieldFormModal.set(false);
           this.editingField.set(null);
           this.loadFields(bitfieldId);
         });
     } else {
-      this.bitfieldService.createBitfieldField(bitfieldId, data).subscribe(() => {
-        this.showFieldFormModal.set(false);
-        this.loadFields(bitfieldId);
-      });
+      this.bitfieldService
+        .createBitfieldFieldForBitfield(bitfieldId, data)
+        .subscribe(() => {
+          this.showFieldFormModal.set(false);
+          this.loadFields(bitfieldId);
+        });
     }
   }
 
@@ -145,7 +142,7 @@ export class BitfieldsDetailComponent implements OnInit {
     this.editingField.set(null);
   }
 
-  onDeleteField(field: BitfieldField) {
+  onDeleteField(field: BitfieldFieldDto) {
     this.deletingField.set(field);
     this.showDeleteModal.set(true);
   }
@@ -153,11 +150,11 @@ export class BitfieldsDetailComponent implements OnInit {
   onConfirmDelete() {
     const field = this.deletingField();
     const currentBitfield = this.bitfield();
-    if (!field || !currentBitfield?.id) return;
+    if (!field || !currentBitfield) return;
 
-    const bitfieldId = currentBitfield.id;
+    const bitfieldId = currentBitfield.bitfield_id;
 
-    this.bitfieldService.deleteBitfieldField(field.id!).subscribe(() => {
+    this.bitfieldService.deleteBitfieldField(field.bitfield_field_id).subscribe(() => {
       this.showDeleteModal.set(false);
       this.deletingField.set(null);
       this.loadFields(bitfieldId);

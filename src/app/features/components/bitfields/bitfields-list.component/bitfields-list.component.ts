@@ -2,7 +2,7 @@ import { Component, inject, signal, OnInit, effect, Output, EventEmitter } from 
 import { CommonModule } from '@angular/common';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
-import { Bitfield } from '../../../../models/bitfield.model';
+import { BitfieldDto, BitfieldCreatePayload } from '../../../../models/bitfield.model';
 import { BitfieldsFormModalComponent } from '../bitfields-form-modal.component/bitfields-form-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { BitfieldsDeleteModalComponent } from '../bitfields-delete-modal.component/bitfields-delete-modal.component';
@@ -21,15 +21,15 @@ export class BitfieldsListComponent implements OnInit {
   private readonly bitfieldService = inject(BitfieldService);
   private readonly parserContext = inject(ParserContextService);
 
-  readonly bitfields = this.bitfieldService.bitfields;
-  readonly loading = this.bitfieldService.loading;
+  readonly bitfields = signal<BitfieldDto[]>([]);
+  readonly loading = signal(false);
   readonly showFormModal = signal(false);
   readonly showDeleteModal = signal(false);
-  readonly editingBitfield = signal<Bitfield | null>(null);
-  readonly deletingBitfield = signal<Bitfield | null>(null);
+  readonly editingBitfield = signal<BitfieldDto | null>(null);
+  readonly deletingBitfield = signal<BitfieldDto | null>(null);
   readonly parserName = signal<string>('');
 
-  @Output() openDetail = new EventEmitter<Bitfield>();
+  @Output() openDetail = new EventEmitter<BitfieldDto>();
   @Output() closeDetail = new EventEmitter<void>();
 
   constructor() {
@@ -40,7 +40,7 @@ export class BitfieldsListComponent implements OnInit {
         this.loadBitfields();
       } else {
         this.parserName.set('');
-        this.bitfieldService.bitfields.set([]);
+        this.bitfields.set([]);
       }
     });
   }
@@ -50,7 +50,19 @@ export class BitfieldsListComponent implements OnInit {
   }
 
   loadBitfields() {
-    this.bitfieldService.getBitfields().subscribe();
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) {
+      this.bitfields.set([]);
+      return;
+    }
+    this.loading.set(true);
+    this.bitfieldService.getBitfieldsForParser(parserId).subscribe({
+      next: (bfs) => {
+        this.bitfields.set(bfs);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   onAdd() {
@@ -58,44 +70,53 @@ export class BitfieldsListComponent implements OnInit {
     this.showFormModal.set(true);
   }
 
-  onEdit(bitfield: Bitfield) {
+  onEdit(bitfield: BitfieldDto) {
     this.editingBitfield.set(bitfield);
     this.showFormModal.set(true);
   }
 
-  // onExpand(bitfield: Bitfield) {
-  //   this.openDetail.emit(bitfield);
-  // }
-
-  onExpand(bitfield: Bitfield) {
-    const parserName = this.parserContext.getParserName();
-    if (!parserName || !bitfield.id) {
+  onExpand(bitfield: BitfieldDto) {
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null || bitfield.bitfield_id == null) {
       this.openDetail.emit(bitfield); // fallback
       return;
     }
 
-    this.router.navigate([`/components/${parserName}/bitfields/${bitfield.id}`]);
+    this.router.navigate([`/components/${parserId}/bitfields/${bitfield.bitfield_id}`]);
   }
 
-  onSaveBitfield(data: Partial<Bitfield>) {
-    if (this.editingBitfield()) {
+  onSaveBitfield(data: BitfieldCreatePayload) {
+    const editing = this.editingBitfield();
+    if (editing) {
       this.bitfieldService
-        .updateBitfield(this.editingBitfield()!.id!, data)
+        .updateBitfield(editing.bitfield_id, data)
         .subscribe(() => {
           this.showFormModal.set(false);
           this.editingBitfield.set(null);
           this.loadBitfields();
         });
     } else {
-      this.bitfieldService.createBitfield(data).subscribe(() => {
-        this.showFormModal.set(false);
-        this.loadBitfields();
-      });
+      const parserId = this.parserContext.getParserId();
+      if (parserId == null) {
+        this.bitfieldService.createBitfield(data).subscribe(() => {
+          this.showFormModal.set(false);
+          this.loadBitfields();
+        });
+      } else {
+        this.bitfieldService.createBitfieldForParser(parserId, data).subscribe(() => {
+          this.showFormModal.set(false);
+          this.loadBitfields();
+        });
+      }
     }
   }
 
-  onSaveAndAddAnotherBitfield(data: Partial<Bitfield>) {
-    this.bitfieldService.createBitfield(data).subscribe(() => {
+  onSaveAndAddAnotherBitfield(data: BitfieldCreatePayload) {
+    const parserId = this.parserContext.getParserId();
+    const obs = parserId == null
+      ? this.bitfieldService.createBitfield(data)
+      : this.bitfieldService.createBitfieldForParser(parserId, data);
+    obs.subscribe(() => {
       // keep modal open
       this.editingBitfield.set(null);
       this.loadBitfields();
@@ -107,7 +128,7 @@ export class BitfieldsListComponent implements OnInit {
     this.editingBitfield.set(null);
   }
 
-  onDelete(bitfield: Bitfield) {
+  onDelete(bitfield: BitfieldDto) {
     this.deletingBitfield.set(bitfield);
     this.showDeleteModal.set(true);
   }
@@ -126,27 +147,6 @@ export class BitfieldsListComponent implements OnInit {
   }
 
   onDownload() {
-    const parserName = this.parserContext.getParserName();
-    if (!parserName) {
-      alert('Please select a parser first.');
-      return;
-    }
-
-    this.bitfieldService.downloadBitfields().subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${parserName}_bitfields.zip`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      },
-      error: (err) => {
-        console.error('Download failed:', err);
-        alert('Failed to download bitfields. Please try again.');
-      },
-    });
+    console.warn('downloadBitfields is no longer supported by BitfieldService');
   }
 }

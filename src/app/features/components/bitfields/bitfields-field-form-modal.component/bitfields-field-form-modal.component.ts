@@ -2,7 +2,10 @@ import { Component, input, output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { BitfieldField } from '../../../../models/bitfield.model';
+import {
+  BitfieldFieldDto,
+  BitfieldFieldCreatePayload,
+} from '../../../../models/bitfield.model';
 
 @Component({
   selector: 'app-bitfield-field-form-modal',
@@ -14,8 +17,8 @@ import { BitfieldField } from '../../../../models/bitfield.model';
 export class BitfieldsFieldFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
   readonly bitfieldId = input.required<number>();
-  readonly fieldToEdit = input<BitfieldField | null>(null);
-  readonly save = output<Partial<BitfieldField>>();
+  readonly fieldToEdit = input<BitfieldFieldDto | null>(null);
+  readonly save = output<BitfieldFieldCreatePayload>();
   readonly cancel = output<void>();
 
   formData: any = {
@@ -40,13 +43,13 @@ export class BitfieldsFieldFormModalComponent implements OnInit {
     const field = this.fieldToEdit();
     if (field) {
       this.formData = {
-        starting_bit: field.starting_bit ?? '',
-        ending_bit: field.ending_bit ?? '',
-        field_name: field.field_name || '',
-        field_description: field.field_description || '',
-        field_note: field.field_note || '',
-        field_type: field.field_type || '',
-        reference_type: field.reference_type || '',
+        starting_bit: field.bitfield_field_starting_bit ?? '',
+        ending_bit: field.bitfield_field_ending_bit ?? '',
+        field_name: field.bitfield_field_name || '',
+        field_description: field.bitfield_field_description || '',
+        field_note: field.bitfield_field_note || '',
+        field_type: field.bitfield_field_type || '',
+        reference_type: field.bitfield_field_reference_type || '',
       };
     } else {
       this.formData = {
@@ -68,22 +71,18 @@ export class BitfieldsFieldFormModalComponent implements OnInit {
   }
 
   onSubmit() {
-    const data: Partial<BitfieldField> = {
+    const data: BitfieldFieldCreatePayload = {
       starting_bit: Number(this.formData.starting_bit),
       ending_bit: Number(this.formData.ending_bit),
-      field_name: this.formData.field_name,
-      field_description: this.formData.field_description || null,
-      field_note: this.formData.field_note || null,
+      field_name: this.formData.field_name?.trim(),
+      field_description: this.formData.field_description?.trim() || '',
+      field_note: this.formData.field_note?.trim() || '',
       field_type: this.formData.field_type,
+      reference_type:
+        this.formData.field_type === 'enum'
+          ? this.formData.reference_type?.trim() || ''
+          : '',
     };
-
-    if (this.formData.field_type === 'enum' && this.formData.reference_type) {
-      data.reference_type = this.formData.reference_type;
-    }
-
-    if (this.fieldToEdit()) {
-      data.id = this.fieldToEdit()!.id;
-    }
 
     this.save.emit(data);
   }

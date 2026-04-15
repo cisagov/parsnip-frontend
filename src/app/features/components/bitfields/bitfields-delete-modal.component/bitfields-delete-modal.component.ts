@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { Bitfield } from '../../../../models/bitfield.model';
+import { BitfieldDto } from '../../../../models/bitfield.model';
 
 @Component({
   selector: 'app-bitfields-delete-modal',
@@ -11,13 +11,14 @@ import { Bitfield } from '../../../../models/bitfield.model';
 })
 export class BitfieldsDeleteModalComponent {
   readonly isOpen = input.required<boolean>();
-  readonly bitfieldToDelete = input<Bitfield | null>(null);
+  readonly bitfieldToDelete = input<BitfieldDto | null>(null);
   readonly confirm = output<number>();
   readonly cancel = output<void>();
 
   onConfirmDelete() {
-    if (this.bitfieldToDelete() && this.bitfieldToDelete()!.id) {
-      this.confirm.emit(this.bitfieldToDelete()!.id!);
+    const bf = this.bitfieldToDelete();
+    if (bf && bf.bitfield_id != null) {
+      this.confirm.emit(bf.bitfield_id);
     }
   }
 

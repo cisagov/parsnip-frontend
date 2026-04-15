@@ -27,7 +27,7 @@
     </div>
   }
 
-  @for (bitfield of bitfields(); track bitfield.id) {
+  @for (bitfield of bitfields(); track bitfield.bitfield_id) {
     <div class="card bitfield-item">
       <div class="bitfield-header">
         <div class="bitfield-info">
@@ -39,7 +39,7 @@
         </div>
         <div class="bitfield-meta">
           <span class="size-badge">{{ bitfield.bitfield_size }} bit</span>
-          <span class="fields-count">{{ bitfield.fields?.length || 0 }} fields</span>
+          <span class="fields-count">{{ bitfield.bitfield_field_ids?.length || 0 }} fields</span>
         </div>
         <div class="bitfield-actions">
           <button class="icon-btn" (click)="onEdit(bitfield)" title="Edit">
