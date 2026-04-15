@@ -2,7 +2,7 @@ import { Component, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { ObjectField } from '../../../../models/object.model';
+import { ObjectFieldCreatePayload } from '../../../../models/object.model';
 
 interface ParsedField {
   offset: number | null;
@@ -24,7 +24,7 @@ interface ParsedField {
 })
 export class ObjectsFieldsBulkImportModalComponent {
   readonly isOpen = input.required<boolean>();
-  readonly save = output<Partial<ObjectField>[]>();
+  readonly save = output<ObjectFieldCreatePayload[]>();
   readonly cancel = output<void>();
 
   inputText = '';
@@ -160,7 +160,11 @@ export class ObjectsFieldsBulkImportModalComponent {
     return isNaN(num) ? undefined : num;
   }
 
-  validateField(field: Partial<ObjectField>, index: number, customError?: string): ParsedField {
+  validateField(
+    field: { offset?: number; name?: string; description?: string; type?: string; size?: number; notes?: string },
+    index: number,
+    customError?: string,
+  ): ParsedField {
     const result: ParsedField = {
       offset: typeof field.offset === 'number' ? field.offset : null,
       name: field.name || '',
@@ -211,18 +215,18 @@ export class ObjectsFieldsBulkImportModalComponent {
       return;
     }
 
-    const validFields: Partial<ObjectField>[] = this.parsedFields()
+    const validFields: ObjectFieldCreatePayload[] = this.parsedFields()
       .filter(f => f.valid)
       .map(f => {
-        const field: Partial<ObjectField> = {
-          offset: f.offset!,
-          name: f.name,
-          type: f.type,
+        const field: ObjectFieldCreatePayload = {
+          object_field_offset: f.offset!,
+          object_field_name: f.name,
+          object_field_type: f.type,
         };
 
-        if (f.description) field.description = f.description;
-        if (f.size !== null) field.size = f.size;
-        if (f.notes) field.notes = f.notes;
+        if (f.description) field.object_field_description = f.description;
+        if (f.size !== null) field.object_field_size = f.size;
+        if (f.notes) field.object_field_notes = f.notes;
 
         return field;
       });

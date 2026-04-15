@@ -10,7 +10,11 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ObjectField } from '../../../../models/object.model';
+import {
+  ObjectDto,
+  ObjectFieldCreatePayload,
+  ObjectFieldDto,
+} from '../../../../models/object.model';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { EnumService } from '../../../../services/enum.service';
 import { BitfieldService } from '../../../../services/bitfield.service';
@@ -27,9 +31,9 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 })
 export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   readonly isOpen = input.required<boolean>();
-  readonly fieldToEdit = input<ObjectField | null>(null);
+  readonly fieldToEdit = input<ObjectFieldDto | null>(null);
   readonly currentObjectName = input<string>('');
-  readonly save = output<Partial<ObjectField>>();
+  readonly save = output<ObjectFieldCreatePayload>();
   readonly cancel = output<void>();
 
   private readonly enumService = inject(EnumService);
@@ -90,27 +94,27 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
 
   // ---- Reference Loading ----
   loadAvailableReferences() {
-    const parserName = this.parserContext.getParserName();
-    if (!parserName) return;
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) return;
 
     this.loadingReferences.set(true);
 
-    this.enumService.getEnums(parserName).subscribe({
-      next: (enums) => this.availableEnums.set(enums.map((e) => e.name)),
-      error: (err) => console.error('Error loading enums:', err),
+    this.enumService.getEnumsForParser(parserId).subscribe({
+      next: (enums) => this.availableEnums.set(enums.map((e) => e.enum_name)),
+      error: (err: unknown) => console.error('Error loading enums:', err),
     });
 
-    this.bitfieldService.getBitfields(parserName).subscribe({
+    this.bitfieldService.getBitfieldsForParser(parserId).subscribe({
       next: (bfs) => this.availableBitfields.set(bfs.map((b) => b.bitfield_name)),
-      error: (err) => console.error('Error loading bitfields:', err),
+      error: (err: unknown) => console.error('Error loading bitfields:', err),
     });
 
-    this.objectService.getObjects(parserName).subscribe({
-      next: (objs) => {
-        this.availableObjects.set(objs);
+    this.objectService.getObjectsForParser(parserId).subscribe({
+      next: (objs: ObjectDto[]) => {
+        this.availableObjects.set(objs.map((o) => o.object_name));
         this.loadingReferences.set(false);
       },
-      error: (err) => {
+      error: (err: unknown) => {
         console.error('Error loading objects:', err);
         this.loadingReferences.set(false);
       },
@@ -122,58 +126,34 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     const field = this.fieldToEdit();
     if (field) {
       this.formData = {
-        name: field.name || '',
-        offset: field.offset || 0,
-        description: field.description || '',
-        type: field.type || '',
-        size: field.size || null,
-        notes: field.notes || '',
-        reference_type: field.reference_type || '',
-        element_type: field.element_type || '',
-        reference_scope: field.reference_scope || '',
-        inputs_str: field.inputs ? JSON.stringify(field.inputs) : '',
-        additional_inputs_str: field.additional_inputs
-          ? JSON.stringify(field.additional_inputs)
-          : '',
-        conditional_fields_str: field.conditional_fields
-          ? JSON.stringify(field.conditional_fields)
-          : '',
-        until_condition_str: field.until_condition
-          ? JSON.stringify(field.until_condition)
-          : '',
+        name: field.object_field_name || '',
+        offset: field.object_field_offset || 0,
+        description: field.object_field_description || '',
+        type: field.object_field_type || '',
+        size: field.object_field_size || null,
+        notes: field.object_field_notes || '',
+        reference_type: field.object_field_reference_type || '',
+        element_type: field.object_field_element_type || '',
+        reference_scope: field.object_field_reference_scope || '',
+        inputs_str: '',
+        additional_inputs_str: '',
+        conditional_fields_str: '',
+        until_condition_str: '',
       };
 
-      this.inputsList.set(field.inputs ?? []);
-      this.additionalInputsList.set(field.additional_inputs ?? []);
-
-      if (field.conditional_fields) {
-        this.hasConditionalFields = true;
-        this.conditionalLogic =
-          field.conditional_fields.logic ?? 'AND';
-        this.conditionalFieldsList.set(
-          field.conditional_fields.conditions ?? []
-        );
-        this.showAdvanced.set(true);
-      } else {
-        this.hasConditionalFields = false;
-        this.conditionalFieldsList.set([]);
-        this.conditionalLogic = 'AND';
-      }
-
-      if (field.until_condition) {
-        this.hasUntilCondition = true;
-        this.untilConditionData = { ...field.until_condition };
-        this.showAdvanced.set(true);
-      } else {
-        this.hasUntilCondition = false;
-        this.untilConditionData = {
-          type: '',
-          indicator: '',
-          operator: '',
-          value: '',
-          minus: '',
-        };
-      }
+      this.inputsList.set([]);
+      this.additionalInputsList.set([]);
+      this.conditionalFieldsList.set([]);
+      this.hasConditionalFields = false;
+      this.conditionalLogic = 'AND';
+      this.hasUntilCondition = false;
+      this.untilConditionData = {
+        type: '',
+        indicator: '',
+        operator: '',
+        value: '',
+        minus: '',
+      };
     } else {
       this.formData = {
         name: '',
@@ -312,36 +292,27 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
 
   // ---- Submit / Cancel ----
   onSubmit() {
-    const data: Partial<ObjectField> = {
-      name: this.formData.name,
-      offset: Number(this.formData.offset),
-      type: this.formData.type,
+    const data: ObjectFieldCreatePayload = {
+      object_field_name: this.formData.name,
+      object_field_offset: Number(this.formData.offset),
+      object_field_type: this.formData.type,
     };
 
-    if (this.formData.description?.trim()) data.description = this.formData.description;
-    if (this.formData.notes?.trim()) data.notes = this.formData.notes;
-    if (this.formData.size) data.size = Number(this.formData.size);
-    if (this.formData.reference_type) data.reference_type = this.formData.reference_type;
-    if (this.formData.element_type) data.element_type = this.formData.element_type;
+    if (this.formData.description?.trim())
+      data.object_field_description = this.formData.description;
+    if (this.formData.notes?.trim())
+      data.object_field_notes = this.formData.notes;
+    if (this.formData.size) data.object_field_size = Number(this.formData.size);
+    if (this.formData.reference_type)
+      data.object_field_reference_type = this.formData.reference_type;
+    if (this.formData.element_type)
+      data.object_field_element_type = this.formData.element_type;
     if (this.useCustomScope && this.formData.reference_scope?.trim())
-      data.reference_scope = this.formData.reference_scope;
+      data.object_field_reference_scope = this.formData.reference_scope;
 
-    const inputs = this.inputsList().filter((i) => i.trim());
-    if (inputs.length) data.inputs = inputs;
-
-    const addInputs = this.additionalInputsList().filter((i) => i.trim());
-    if (addInputs.length) data.additional_inputs = addInputs;
-
-    if (this.hasConditionalFields && this.conditionalFieldsList().length)
-      data.conditional_fields = {
-        logic: this.conditionalLogic,
-        conditions: this.conditionalFieldsList(),
-      };
-
-    if (this.hasUntilCondition && this.untilConditionData.type)
-      data.until_condition = { ...this.untilConditionData };
-
-    if (this.fieldToEdit()) data.id = this.fieldToEdit()!.id;
+    // Note: inputs / conditional_fields / until_condition are separate entities now;
+    // they need to be created via dedicated ObjectService methods after the field
+    // is saved. Not emitted as part of the create payload.
 
     this.save.emit(data);
   }

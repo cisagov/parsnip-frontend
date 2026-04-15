@@ -3,10 +3,36 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ConfigurationService } from '../../../../services/configuration.service';
-import { Configuration } from '../../../../models/configuration.model';
+import {
+  ConfigurationDto,
+  ConfigurationUpdatePayload,
+} from '../../../../models/configuration.model';
+import { ParserApiService } from '../../../../services/parser-api.service';
+import { ParserRef } from '../../../../models/parser.model';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { ToastService } from '../../../../services/toast.services';
 import { ScopeModalComponent } from '../../../../shared/scope-modal/scope-modal.component';
+
+interface ParserDetailViewModel {
+  id: number;
+  parser_name: string;
+  configuration_id: number | null;
+  entry_point: string;
+  uses_tcp_ip: boolean;
+  uses_tcp: boolean;
+  uses_udp: boolean;
+  uses_layer_2: boolean;
+  ethernet_protocol_number: number | null;
+  port_tuples: Array<{ protocol: string; port: number }>;
+  scope: string[];
+  user_types: Array<{
+    id: number;
+    type_name: string;
+    func_name: string | null;
+    return_type: string | null;
+  }>;
+}
+
 @Component({
   selector: 'app-parser-detail',
   standalone: true,
@@ -20,8 +46,9 @@ export class ParserDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly configService = inject(ConfigurationService);
+  private readonly parserApi = inject(ParserApiService);
 
-  readonly parser = signal<Configuration | null>(null);
+  readonly parser = signal<ParserDetailViewModel | null>(null);
   readonly loading = signal(true);
   readonly editMode = signal(false);
 
@@ -29,8 +56,13 @@ export class ParserDetailComponent implements OnInit {
   scopeModalOpen = false;
 
   ngOnInit() {
-    const parserName = this.route.snapshot.paramMap.get('name');
-    if (parserName) this.loadParser(parserName);
+    const idParam = this.route.snapshot.paramMap.get('parserId');
+    const parserId = idParam != null ? Number(idParam) : NaN;
+    if (!Number.isNaN(parserId)) {
+      this.loadParser(parserId);
+    } else {
+      this.loading.set(false);
+    }
   }
 
   enterEditMode() {
@@ -104,19 +136,13 @@ export class ParserDetailComponent implements OnInit {
       return;
     }
 
-    // Update the parser locally
-    const updatedParser = {
+    const updatedParser: ParserDetailViewModel = {
       ...current,
       scope: updatedScopes,
     };
 
-    // If parser is a signal:
     this.parser.set(updatedParser);
 
-    // If you have a dedicated save/update method, call it here:
-    // this.parserService.updateParser(updatedParser).subscribe( ... )
-
-    // For now, at least give feedback:
     this.toast.success('Scope updated');
   }
 
@@ -124,33 +150,50 @@ export class ParserDetailComponent implements OnInit {
     const currentParser = this.parser();
     if (!currentParser) return;
 
-    let cleanedPortTuples = this.editData.port_tuples || [];
-    if (!this.editData.uses_tcp)
-      cleanedPortTuples = cleanedPortTuples.filter((pt: any) => pt.protocol !== 'tcp');
-    if (!this.editData.uses_udp)
-      cleanedPortTuples = cleanedPortTuples.filter((pt: any) => pt.protocol !== 'udp');
+    const configurationId = currentParser.configuration_id;
+    if (configurationId == null) {
+      this.toast.error('No configuration linked to this parser');
+      return;
+    }
 
-    const updates: Partial<Configuration> = {
+    const updates: ConfigurationUpdatePayload = {
       entry_point: this.editData.entry_point,
-      uses_tcp_ip: this.editData.uses_tcp_ip,
-      uses_layer_2: this.editData.uses_layer_2,
-      uses_udp: this.editData.uses_udp,
-      port_tuples: cleanedPortTuples,
-      ethernet_protocol_number: this.editData.ethernet_protocol_number,
+      uses_tcp: !!this.editData.uses_tcp,
+      uses_udp: !!this.editData.uses_udp,
+      uses_layer_2: !!this.editData.uses_layer_2,
+      ethernet_protocol_number: this.editData.ethernet_protocol_number ?? null,
     };
 
-    this.updateParser(updates);
-    this.editMode.set(false);
-
-    this.toast.success('Parser updated successfully');
+    this.configService.updateConfiguration(configurationId, updates).subscribe({
+      next: () => {
+        this.loadParser(currentParser.id);
+        this.editMode.set(false);
+        this.toast.success('Parser updated successfully');
+      },
+      error: (err) => console.error('Update failed:', err),
+    });
   }
 
-  loadParser(name: string) {
+  loadParser(parserId: number) {
     this.loading.set(true);
-    this.configService.getConfiguration(name).subscribe({
-      next: (config) => {
-        this.parser.set(config);
-        this.loading.set(false);
+    this.parserApi.getParser(parserId).subscribe({
+      next: (parserRef: ParserRef) => {
+        if (parserRef.configurationId != null) {
+          this.configService.getParserConfiguration(parserRef.id).subscribe({
+            next: (config) => {
+              this.parser.set(this.toViewModel(parserRef, config));
+              this.loading.set(false);
+            },
+            error: (err) => {
+              console.error('Error loading configuration:', err);
+              this.parser.set(this.toViewModel(parserRef, null));
+              this.loading.set(false);
+            },
+          });
+        } else {
+          this.parser.set(this.toViewModel(parserRef, null));
+          this.loading.set(false);
+        }
       },
       error: (err) => {
         console.error('Error loading parser:', err);
@@ -164,48 +207,34 @@ export class ParserDetailComponent implements OnInit {
   }
 
   goToComponents() {
-    this.router.navigate(['/components'], {
-      state: { selectedParser: this.parser()?.parser_name },
-    });
-  }
-
-  downloadParser() {
-    const parserName = this.parser()?.parser_name;
-    if (parserName) {
-      this.configService.downloadConfiguration(parserName).subscribe({
-        next: (blob) => {
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${parserName}.zip`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
-        },
-        error: (err) => console.error('Download failed:', err),
-      });
+    const current = this.parser();
+    if (current) {
+      this.router.navigate(['/components', current.id]);
+    } else {
+      this.router.navigate(['/components']);
     }
   }
 
+  downloadParser() {
+    this.toast.info('Download not yet wired to new API');
+  }
+
   copyParser() {
-    // alert('Copy functionality coming soon!');
     this.toast.info('Copy functionality coming soon!');
   }
 
   deleteParser() {
+    const current = this.parser();
+    if (!current) return;
     if (
       confirm(
-        `Are you sure you want to delete parser "${this.parser()?.parser_name}"? This will delete all associated enums, bitfields, and objects.`,
+        `Are you sure you want to delete parser "${current.parser_name}"? This will delete all associated enums, bitfields, and objects.`,
       )
     ) {
-      const parserName = this.parser()?.parser_name;
-      if (parserName) {
-        this.configService.deleteConfiguration(parserName).subscribe({
-          next: () => this.router.navigate(['/files']),
-          error: (err) => console.error('Delete failed:', err),
-        });
-      }
+      this.parserApi.deleteParser(current.id).subscribe({
+        next: () => this.router.navigate(['/files']),
+        error: (err) => console.error('Delete failed:', err),
+      });
     }
   }
 
@@ -215,7 +244,7 @@ export class ParserDetailComponent implements OnInit {
       const currentParser = this.parser();
       if (currentParser) {
         const updatedScopes = [...(currentParser.scope || []), scope.trim()];
-        this.updateParser({ scope: updatedScopes });
+        this.parser.set({ ...currentParser, scope: updatedScopes });
       }
     }
   }
@@ -224,12 +253,11 @@ export class ParserDetailComponent implements OnInit {
     const currentParser = this.parser();
     if (currentParser) {
       const updatedScopes = currentParser.scope.filter((s) => s !== scope);
-      this.updateParser({ scope: updatedScopes });
+      this.parser.set({ ...currentParser, scope: updatedScopes });
     }
   }
 
   addUserType() {
-    // alert('User type management coming soon!');
     this.toast.info('User type management coming soon!');
   }
 
@@ -237,20 +265,10 @@ export class ParserDetailComponent implements OnInit {
     if (confirm('Are you sure you want to delete this user type?')) {
       this.configService.deleteUserType(id).subscribe({
         next: () => {
-          const parserName = this.parser()?.parser_name;
-          if (parserName) this.loadParser(parserName);
+          const current = this.parser();
+          if (current) this.loadParser(current.id);
         },
         error: (err) => console.error('Delete failed:', err),
-      });
-    }
-  }
-
-  private updateParser(updates: Partial<Configuration>) {
-    const currentParser = this.parser();
-    if (currentParser) {
-      this.configService.updateConfiguration(currentParser.parser_name, updates).subscribe({
-        next: () => this.loadParser(currentParser.parser_name),
-        error: (err) => console.error('Update failed:', err),
       });
     }
   }
@@ -260,16 +278,38 @@ export class ParserDetailComponent implements OnInit {
   }
 
   getTcpPorts(): string {
-    const ports = this.parser()?.port_tuples
-      ?.filter((pt) => pt.protocol === 'tcp')
+    const ports = this.parser()
+      ?.port_tuples?.filter((pt) => pt.protocol === 'tcp')
       .map((pt) => pt.port);
     return ports && ports.length > 0 ? ports.join(', ') : 'Not configured';
   }
 
   getUdpPorts(): string {
-    const ports = this.parser()?.port_tuples
-      ?.filter((pt) => pt.protocol === 'udp')
+    const ports = this.parser()
+      ?.port_tuples?.filter((pt) => pt.protocol === 'udp')
       .map((pt) => pt.port);
     return ports && ports.length > 0 ? ports.join(', ') : 'Not configured';
+  }
+
+  private toViewModel(
+    parserRef: ParserRef,
+    config: ConfigurationDto | null,
+  ): ParserDetailViewModel {
+    return {
+      id: parserRef.id,
+      parser_name: parserRef.name,
+      configuration_id: parserRef.configurationId ?? null,
+      entry_point: config?.entry_point ?? '',
+      // The old "uses_tcp_ip" flag does not exist on the new DTO; derive it
+      // from whether tcp/udp transports are enabled.
+      uses_tcp_ip: !!(config && (config.uses_tcp || config.uses_udp)),
+      uses_tcp: !!config?.uses_tcp,
+      uses_udp: !!config?.uses_udp,
+      uses_layer_2: !!config?.uses_layer_2,
+      ethernet_protocol_number: config?.ethernet_protocol_number ?? null,
+      port_tuples: [],
+      scope: parserRef.scope ?? [],
+      user_types: [],
+    };
   }
 }

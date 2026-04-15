@@ -15,7 +15,7 @@
     </div>
   } @else {
     <div class="objects-flow">
-      @for (item of flowItems(); track item.object.name + item.index) {
+      @for (item of flowItems(); track item.object.object_id + '-' + item.index) {
         <div class="object-card">
           <div class="object-header">
             <span class="object-label">Object</span>
@@ -23,20 +23,20 @@
               <button class="icon-btn" title="Add component">
                 <app-icon name="plus"></app-icon>
               </button>
-              <button class="icon-btn" (click)="onEditClick(item.object.name!)" title="Edit">
+              <button class="icon-btn" (click)="onEditClick(item.object.object_id)" title="Edit">
                  <app-icon name="pencil"></app-icon>
               </button>
-              <button class="icon-btn" (click)="onExpandClick(item.object.name!)" title="Expand">
+              <button class="icon-btn" (click)="onExpandClick(item.object.object_id)" title="Expand">
                  <app-icon name="window-maximize"></app-icon>
               </button>
-              <button class="icon-btn danger" (click)="onDeleteClick(item.object.name!)" title="Delete">
+              <button class="icon-btn danger" (click)="onDeleteClick(item.object.object_id)" title="Delete">
                 <app-icon name="trash"></app-icon>
               </button>
             </div>
           </div>
 
           <div class="object-body">
-            <h3>{{ item.object.name }}</h3>
+            <h3>{{ item.object.object_name }}</h3>
           </div>
         </div>
 
@@ -76,7 +76,7 @@
                   }
                   <div class="popover-row">
                     <span class="label">Target:</span>
-                    <span class="value">{{ item.connection.to.name }}</span>
+                    <span class="value">{{ item.connection.to.object_name }}</span>
                   </div>
                 </div>
               </div>

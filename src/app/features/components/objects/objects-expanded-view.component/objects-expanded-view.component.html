@@ -1,8 +1,7 @@
 @if (isOpen() && object()) {
   <div class="expanded-pane">
-    <!-- <div class="expanded-content"> -->
       <div class="expanded-header">
-        <h2>{{ object()!.name }}</h2>        
+        <h2>{{ object()!.object_name }}</h2>
         <button class="icon-btn" (click)="onClose()" title="Close">
           <app-icon name="chevron-down"></app-icon>
         </button>
@@ -13,20 +12,16 @@
         <div class="object-info">
           <div class="info-item">
             <h3>Reference</h3>
-            <div class="info-label">{{ object()!.reference || 'N/A' }}</div>
+            <div class="info-label">{{ object()!.object_reference || 'N/A' }}</div>
           </div>
 
-          @if (object()!.note) {
+          @if (object()!.object_note) {
             <div class="info-item">
               <h3>Note</h3>
-              <div class="info-label">{{ object()!.note }}</div>
+              <div class="info-label">{{ object()!.object_note }}</div>
             </div>
           }
 
-          <div class="info-item">
-            <h3>Scope</h3>
-            <div class="info-label">{{ object()!.scope }}</div>
-          </div>
           <div class="info-item">
             <h3>Log Independently</h3>
             <div class="info-label">{{ object()!.log_independently ? 'Yes' : 'No' }}</div>
@@ -35,15 +30,6 @@
             <h3>Log With Parent</h3>
             <div class="info-label">{{ object()!.log_with_parent ? 'Yes' : 'No' }}</div>
           </div>
-
-          @if (object()!.endianness) {
-            <div class="info-item">
-              <h3>Endianness</h3>
-              <div class="info-label">
-                {{ object()!.endianness === 'big' ? 'Big Endian' : 'Little Endian' }}
-              </div>
-            </div>
-          }
         </div>
 
         <!-- Fields Section -->
@@ -64,7 +50,7 @@
           <app-objects-field-form-modal
             [isOpen]="showFieldModal()"
             [fieldToEdit]="editingField()"
-            [currentObjectName]="object()?.name || ''"
+            [currentObjectName]="object()?.object_name || ''"
             (save)="onSaveField($event)"
             (cancel)="onCancelFieldForm()"
           />
@@ -106,17 +92,17 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (field of fields(); track field.id) {
+                  @for (field of fields(); track field.object_field_id) {
                     <tr>
-                      <td>{{ field.offset }}</td>
-                      <td>{{ field.name }}</td>
-                      <td>{{ field.description || '-' }}</td>
-                      <td>{{ field.type }}</td>
-                      <td>{{ field.size || '-' }}</td>
-                      <td>{{ field.reference_scope || '-' }}</td>
-                      <td>{{ field.element_type || '-' }}</td>
-                      <td>{{ field.reference_type || '-' }}</td>
-                      <td>{{ field.notes || '-' }}</td>
+                      <td>{{ field.object_field_offset }}</td>
+                      <td>{{ field.object_field_name }}</td>
+                      <td>{{ field.object_field_description || '-' }}</td>
+                      <td>{{ field.object_field_type }}</td>
+                      <td>{{ field.object_field_size || '-' }}</td>
+                      <td>{{ field.object_field_reference_scope || '-' }}</td>
+                      <td>{{ field.object_field_element_type || '-' }}</td>
+                      <td>{{ field.object_field_reference_type || '-' }}</td>
+                      <td>{{ field.object_field_notes || '-' }}</td>
                       <td>
                         <div class="action-buttons">
                           <button class="icon-btn" (click)="onEditField(field)" title="Edit">
@@ -147,8 +133,7 @@
           <app-switch-form-modal
             [isOpen]="showSwitchModal()"
             [switchToEdit]="editingSwitch()"
-            [parserName]="parserName()"
-            [objectId]="object()?.id || 0"
+            [parserId]="parserContext.getParserId() || 0"
             (save)="onSaveSwitch($event)"
             (cancel)="onCancelSwitchForm()"
           />
@@ -168,11 +153,11 @@
             </p>
           } @else {
             <div class="switches-list">
-              @for (sw of switches(); track sw.id) {
+              @for (sw of switches(); track sw.switch_id) {
                 <div class="switch-card">
                   <div class="switch-header">
                     <div class="switch-title">
-                      <strong>{{ sw.name }}</strong>
+                      <strong>{{ sw.switch_name }}</strong>
                     </div>
                     <div class="switch-actions">
                       <button class="icon-btn" (click)="onEditSwitch(sw)" title="Edit">
@@ -186,36 +171,10 @@
 
                   <div class="switch-body">
                     <div class="switch-info">
-                      <span class="label">Dependencies:</span>
-                      @if (sw.dependencies && sw.dependencies.length > 0) {
-                        <span class="value">
-                          {{ sw.dependencies.length }} dependency(ies)
-                        </span>
-                      } @else {
-                        <span class="value text-muted">None</span>
-                      }
-                    </div>
-
-                    <div class="switch-info">
                       <span class="label">Options:</span>
-                      @if (sw.options && sw.options.length > 0) {
-                        <span class="value">
-                          {{ sw.options.length }} option(s)
-                        </span>
-                      } @else {
-                        <span class="value text-muted">None</span>
-                      }
-                    </div>
-
-                    <div class="switch-info">
-                      <span class="label">Default Action:</span>
-                      @if (sw.default_action) {
-                        <span class="value">
-                          {{ sw.default_action.type }} - {{ sw.default_action.name }}
-                        </span>
-                      } @else {
-                        <span class="value text-muted">None</span>
-                      }
+                      <span class="value">
+                        {{ sw.switch_option_ids.length }} option(s)
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -224,6 +183,5 @@
           }
         </div>
       </div>
-    <!-- </div> -->
   </div>
 }

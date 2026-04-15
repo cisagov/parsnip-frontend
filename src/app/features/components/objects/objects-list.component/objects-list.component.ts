@@ -6,15 +6,17 @@ import {
   effect,
   Output,
   EventEmitter,
-} from '@angular/core'; // 🧹 Removed HostBinding import since we won’t use expandedMode class binding
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ObjectService } from '../../../../services/object.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
-import { ObjectEntity } from '../../../../models/object.model';
+import {
+  ObjectCreatePayload,
+  ObjectDto,
+} from '../../../../models/object.model';
 import { ObjectsFormModalComponent } from '../../objects/objects-form-modal.component/objects-form-modal.component';
 import { ObjectsGraphViewComponent } from '../../objects/objects-graph-view.component/objects-graph-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
-import { DirectFieldService } from '../../../../services/direct-field.service';
 import { AngularSplitModule } from 'angular-split';
 import { ObjectsDeleteModalComponent } from '../objects-delete-modal.component/objects-delete-modal.component';
 import { Router } from '@angular/router';
@@ -38,21 +40,19 @@ export class ObjectsListComponent implements OnInit {
 
   private readonly objectService = inject(ObjectService);
   readonly parserContext = inject(ParserContextService);
-  private readonly directFieldService = inject(DirectFieldService);
 
-  readonly directFields = this.directFieldService.directFields;
-  readonly objectNames = this.objectService.objects;
-  readonly loading = this.objectService.loading;
+  readonly objects = signal<ObjectDto[]>([]);
+  readonly loading = signal(false);
 
   readonly showFormModal = signal(false);
   readonly showDeleteModal = signal(false);
-  readonly editingObject = signal<ObjectEntity | null>(null);
-  readonly deletingObject = signal<ObjectEntity | null>(null);
+  readonly editingObject = signal<ObjectDto | null>(null);
+  readonly deletingObject = signal<ObjectDto | null>(null);
   readonly viewMode = signal<'list' | 'graph'>('list');
   readonly parserName = signal<string>('');
 
   // Outputs for parent-controlled detail panel
-  @Output() openDetail = new EventEmitter<ObjectEntity>();
+  @Output() openDetail = new EventEmitter<ObjectDto>();
   @Output() closeDetail = new EventEmitter<void>();
 
   constructor() {
@@ -63,26 +63,33 @@ export class ObjectsListComponent implements OnInit {
         this.loadObjects();
       } else {
         this.parserName.set('');
-        this.objectService.objects.set([]);
+        this.objects.set([]);
       }
     });
   }
 
   ngOnInit() {
     this.loadObjects();
-    this.loadDirectFields();
   }
 
   loadObjects() {
-    this.objectService.getObjects().subscribe();
-  }
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) {
+      this.objects.set([]);
+      return;
+    }
 
-  loadDirectFields() {
-    this.directFieldService.getDirectFields().subscribe();
-  }
-
-  getFieldsForObject() {
-    return this.directFields();
+    this.loading.set(true);
+    this.objectService.getObjectsForParser(parserId).subscribe({
+      next: (objects) => {
+        this.objects.set(objects);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Error loading objects:', err);
+        this.loading.set(false);
+      },
+    });
   }
 
   onAdd() {
@@ -90,12 +97,12 @@ export class ObjectsListComponent implements OnInit {
     this.showFormModal.set(true);
   }
 
-  onAddComponent(objectName: string) {
-    console.log('Add component to object:', objectName);
+  onAddComponent(objectId: number) {
+    console.log('Add component to object:', objectId);
   }
 
-  onEdit(objectName: string) {
-    this.objectService.getObject(objectName).subscribe({
+  onEdit(objectId: number) {
+    this.objectService.getObject(objectId).subscribe({
       next: (object) => {
         this.editingObject.set(object);
         this.showFormModal.set(true);
@@ -107,42 +114,27 @@ export class ObjectsListComponent implements OnInit {
     });
   }
 
-  // Emits Expanded Panel to parent
-  // onExpand(objectName: string) {
-  //   this.objectService.getObject(objectName).subscribe({
-  //     next: (object) => {
-  //       this.openDetail.emit(object); // tell parent to go to detail view
-  //     },
-  //     error: (err) => {
-  //       console.error('Error fetching object:', err);
-  //       alert('Failed to load object details');
-  //     },
-  //   });
-  // }
-
-  onExpand(objectName: string) {
-    const parserName = this.parserContext.getParserName();
+  onExpand(objectId: number) {
+    const parserId = this.parserContext.getParserId();
 
     // Deep-link route path
-    if (parserName && objectName) {
-      this.router.navigate([
-        `/components/${parserName}/objects/${encodeURIComponent(objectName)}`,
-      ]);
+    if (parserId != null) {
+      this.router.navigate([`/components/${parserId}/objects/${objectId}`]);
       return;
     }
 
     // Fallback: old behavior (expanded panel)
-    this.objectService.getObject(objectName).subscribe({
+    this.objectService.getObject(objectId).subscribe({
       next: (object) => this.openDetail.emit(object),
       error: (err) => {
         console.error('Error fetching object:', err);
         alert('Failed to load object details');
       },
     });
-  } 
+  }
 
-  onDelete(objectItem: ObjectEntity | string) {
-    if (typeof objectItem === 'string') {
+  onDelete(objectItem: ObjectDto | number) {
+    if (typeof objectItem === 'number') {
       this.objectService.getObject(objectItem).subscribe({
         next: (object) => {
           this.deletingObject.set(object);
@@ -159,8 +151,8 @@ export class ObjectsListComponent implements OnInit {
     }
   }
 
-  onConfirmDelete(objectName: string) {
-    this.objectService.deleteObject(objectName).subscribe({
+  onConfirmDelete(objectId: number) {
+    this.objectService.deleteObject(objectId).subscribe({
       next: () => {
         this.loadObjects();
         this.showDeleteModal.set(false);
@@ -181,50 +173,59 @@ export class ObjectsListComponent implements OnInit {
   }
 
   onSaveObject(event: { type: 'object' | 'direct-field'; data: any }) {
-    if (event.type === 'object') {
-      if (this.editingObject()) {
-        this.objectService
-          .updateObject(this.editingObject()!.name, event.data)
-          .subscribe({
-            next: () => {
-              this.showFormModal.set(false);
-              this.editingObject.set(null);
-              this.loadObjects();
-            },
-            error: (err) => {
-              console.error('Error updating object:', err);
-              alert('Failed to update object');
-            },
-          });
-      } else {
-        this.objectService.createObject(event.data).subscribe({
-          next: () => {
-            this.showFormModal.set(false);
-            this.loadObjects();
-          },
-          error: (err) => {
-            console.error('Error creating object:', err);
-            alert('Failed to create object');
-          },
-        });
-      }
-    } else {
-      this.directFieldService.createDirectField(event.data).subscribe({
+    if (event.type !== 'object') {
+      // direct-field path is deprecated; ignore.
+      return;
+    }
+
+    const payload = event.data as ObjectCreatePayload;
+    const editing = this.editingObject();
+
+    if (editing) {
+      this.objectService.updateObject(editing.object_id, payload).subscribe({
         next: () => {
           this.showFormModal.set(false);
-          this.loadDirectFields();
+          this.editingObject.set(null);
+          this.loadObjects();
         },
         error: (err) => {
-          console.error('Error creating direct field:', err);
-          alert('Failed to create direct field');
+          console.error('Error updating object:', err);
+          alert('Failed to update object');
         },
       });
+      return;
     }
+
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) {
+      alert('Please select a parser first.');
+      return;
+    }
+
+    this.objectService.createObjectForParser(parserId, payload).subscribe({
+      next: () => {
+        this.showFormModal.set(false);
+        this.loadObjects();
+      },
+      error: (err) => {
+        console.error('Error creating object:', err);
+        alert('Failed to create object');
+      },
+    });
   }
 
   onSaveAndAddAnotherObject(event: { type: 'object' | 'direct-field'; data: any }) {
-    if (event.type === 'object') {
-      this.objectService.createObject(event.data).subscribe({
+    if (event.type !== 'object') return;
+
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) {
+      alert('Please select a parser first.');
+      return;
+    }
+
+    this.objectService
+      .createObjectForParser(parserId, event.data as ObjectCreatePayload)
+      .subscribe({
         next: () => {
           this.editingObject.set(null);
           this.loadObjects();
@@ -234,17 +235,6 @@ export class ObjectsListComponent implements OnInit {
           alert('Failed to create object');
         },
       });
-    } else {
-      this.directFieldService.createDirectField(event.data).subscribe({
-        next: () => {
-          this.loadDirectFields();
-        },
-        error: (err) => {
-          console.error('Error creating direct field:', err);
-          alert('Failed to create direct field');
-        },
-      });
-    }
   }
 
   onCancelForm() {
@@ -253,27 +243,9 @@ export class ObjectsListComponent implements OnInit {
   }
 
   onDownload() {
-    const parserName = this.parserContext.getParserName();
-    if (!parserName) {
-      alert('Please select a parser first.');
-      return;
-    }
-
-    this.objectService.downloadObjects().subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${parserName}_objects.zip`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      },
-      error: (err) => {
-        console.error('Download failed:', err);
-        alert('Failed to download objects. Please try again.');
-      },
-    });
+    console.warn(
+      'Object download not yet implemented against the new API.',
+    );
+    alert('Download is temporarily unavailable.');
   }
 }

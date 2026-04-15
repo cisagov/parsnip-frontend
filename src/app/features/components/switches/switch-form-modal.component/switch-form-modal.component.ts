@@ -2,16 +2,17 @@ import { Component, input, output, OnInit, signal, inject } from '@angular/core'
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
+import { SwitchService } from '../../../../services/switch.service';
 import {
-  SwitchService,
-  Switch,
-  SwitchDependency,
-  SwitchOption,
-  SwitchDefaultAction,
-} from '../../../../services/switch.service';
+  SwitchCreatePayload,
+  SwitchDto,
+} from '../../../../models/switch.model';
 import { EnumService } from '../../../../services/enum.service';
 import { ObjectService } from '../../../../services/object.service';
 import { BitfieldService } from '../../../../services/bitfield.service';
+import { EnumDto } from '../../../../models/enum.model';
+import { ObjectDto } from '../../../../models/object.model';
+import { BitfieldDto } from '../../../../models/bitfield.model';
 
 @Component({
   selector: 'app-switch-form-modal',
@@ -22,10 +23,9 @@ import { BitfieldService } from '../../../../services/bitfield.service';
 })
 export class SwitchFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
-  readonly switchToEdit = input<Switch | null>(null);
-  readonly parserName = input.required<string>();
-  readonly objectId = input.required<number>();
-  readonly save = output<any>();
+  readonly switchToEdit = input<SwitchDto | null>(null);
+  readonly parserId = input.required<number>();
+  readonly save = output<SwitchCreatePayload>();
   readonly cancel = output<void>();
 
   private readonly switchService = inject(SwitchService);
@@ -34,17 +34,17 @@ export class SwitchFormModalComponent implements OnInit {
   private readonly bitfieldService = inject(BitfieldService);
 
   readonly currentStep = signal(1);
-  readonly availableEnums = signal<any[]>([]);
-  readonly availableObjects = signal<any[]>([]);
-  readonly availableBitfields = signal<any[]>([]);
+  readonly availableEnums = signal<EnumDto[]>([]);
+  readonly availableObjects = signal<ObjectDto[]>([]);
+  readonly availableBitfields = signal<BitfieldDto[]>([]);
   readonly enumValues = signal<string[]>([]);
 
   selectedDependencyEnum: string = '';
   dependencyName: string = '';
   hasUntilCondition: boolean = false;
 
-  formData: any = {
-    name: '',
+  formData: { switch_name: string; until_condition: unknown } = {
+    switch_name: '',
     until_condition: null,
   };
 
@@ -65,17 +65,20 @@ export class SwitchFormModalComponent implements OnInit {
   }
 
   loadParserComponents() {
-    const parser = this.parserName();
+    const parserId = this.parserId();
+    if (parserId == null) {
+      return;
+    }
 
-    this.enumService.getEnums(parser).subscribe((enums) => {
+    this.enumService.getEnumsForParser(parserId).subscribe((enums) => {
       this.availableEnums.set(enums);
     });
 
-    this.objectService.getObjects(parser).subscribe((objects) => {
+    this.objectService.getObjectsForParser(parserId).subscribe((objects) => {
       this.availableObjects.set(objects);
     });
 
-    this.bitfieldService.getBitfields(parser).subscribe((bitfields) => {
+    this.bitfieldService.getBitfieldsForParser(parserId).subscribe((bitfields) => {
       this.availableBitfields.set(bitfields);
     });
   }
@@ -90,12 +93,12 @@ export class SwitchFormModalComponent implements OnInit {
     const sw = this.switchToEdit();
     if (sw) {
       this.formData = {
-        name: sw.name || '',
-        until_condition: sw.until_condition || null,
+        switch_name: sw.switch_name || '',
+        until_condition: null,
       };
     } else {
       this.formData = {
-        name: '',
+        switch_name: '',
         until_condition: null,
       };
     }
@@ -106,18 +109,21 @@ export class SwitchFormModalComponent implements OnInit {
       this.dependencyName = this.selectedDependencyEnum + '_field';
 
       const selectedEnum = this.availableEnums().find(
-        (e) => e.name === this.selectedDependencyEnum
+        (e: any) => e.enum_name === this.selectedDependencyEnum
       );
-      if (selectedEnum && selectedEnum.id) {
-        this.switchService.getEnumValues(selectedEnum.id).subscribe({
+      const enumId = (selectedEnum as any)?.enum_id;
+      if (selectedEnum && enumId != null) {
+        this.enumService.getEnumValues(enumId).subscribe({
           next: (values: any[]) => {
-            const enumValueNames = values.map((v: any) => v.field_name);
+            const enumValueNames = values.map(
+              (v: any) => v.enum_value_name ?? v.field_name,
+            );
             this.enumValues.set(enumValueNames);
 
             enumValueNames.forEach((val: string) => {
               if (!this.options.has(val)) {
                 this.options.set(val, {
-                  value: val,
+                  switch_option_value: val,
                   action_type: '',
                   action_name: '',
                   action_description: '',
@@ -141,7 +147,7 @@ export class SwitchFormModalComponent implements OnInit {
   getOption(enumValue: string): any {
     if (!this.options.has(enumValue)) {
       this.options.set(enumValue, {
-        value: enumValue,
+        switch_option_value: enumValue,
         action_type: '',
         action_name: '',
         action_description: '',
@@ -182,9 +188,12 @@ export class SwitchFormModalComponent implements OnInit {
   }
 
   getReferenceOptions(type: string): string[] {
-    if (type === 'object') return this.availableObjects().map((o) => o.name);
-    if (type === 'enum') return this.availableEnums().map((e) => e.name);
-    if (type === 'bitfield') return this.availableBitfields().map((b) => b.name);
+    if (type === 'object')
+      return this.availableObjects().map((o: any) => o.object_name);
+    if (type === 'enum')
+      return this.availableEnums().map((e: any) => e.enum_name);
+    if (type === 'bitfield')
+      return this.availableBitfields().map((b: any) => b.bitfield_name);
     if (type === 'list') return ['object', 'enum', 'bitfield', 'int', 'bytes'];
     return [];
   }
@@ -201,7 +210,7 @@ export class SwitchFormModalComponent implements OnInit {
 
   canProceed(): boolean {
     if (this.currentStep() === 1) {
-      return this.formData.name.trim().length > 0;
+      return this.formData.switch_name.trim().length > 0;
     }
     if (this.currentStep() === 2) {
       return this.selectedDependencyEnum.length > 0;
@@ -210,7 +219,7 @@ export class SwitchFormModalComponent implements OnInit {
   }
 
   isValid(): boolean {
-    if (!this.formData.name) return false;
+    if (!this.formData.switch_name) return false;
     if (!this.selectedDependencyEnum) return false;
 
     for (const option of this.options.values()) {
@@ -220,24 +229,11 @@ export class SwitchFormModalComponent implements OnInit {
   }
 
   onSubmit() {
-    const switchData: any = {
-      name: this.formData.name,
-      until_condition: this.hasUntilCondition
-        ? this.formData.until_condition
-        : null,
-      dependency: {
-        name: this.dependencyName,
-        type: 'enum',
-        reference_type: this.selectedDependencyEnum,
-        reference_scope: this.parserName(),
-      },
-      options: Array.from(this.options.values()).filter(
-        (opt) => opt.action_type && opt.action_name
-      ),
-      default_action: this.defaultAction.type ? this.defaultAction : null,
+    const payload: SwitchCreatePayload = {
+      switch_name: this.formData.switch_name,
     };
 
-    this.save.emit(switchData);
+    this.save.emit(payload);
   }
 
   onCancel() {

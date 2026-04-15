@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { ObjectEntity } from '../../../../models/object.model';
+import { ObjectDto } from '../../../../models/object.model';
 
 @Component({
   selector: 'app-objects-delete-modal',
@@ -12,13 +12,14 @@ import { ObjectEntity } from '../../../../models/object.model';
 })
 export class ObjectsDeleteModalComponent {
   readonly isOpen = input.required<boolean>();
-  readonly objectToDelete = input<ObjectEntity | null>(null);
-  readonly confirm = output<string>();
+  readonly objectToDelete = input<ObjectDto | null>(null);
+  readonly confirm = output<number>();
   readonly cancel = output<void>();
 
   onConfirmDelete() {
-    if (this.objectToDelete() && this.objectToDelete()!.name) {
-      this.confirm.emit(this.objectToDelete()!.name!);
+    const obj = this.objectToDelete();
+    if (obj && obj.object_id != null) {
+      this.confirm.emit(obj.object_id);
     }
   }
 
@@ -26,4 +27,3 @@ export class ObjectsDeleteModalComponent {
     this.cancel.emit();
   }
 }
-

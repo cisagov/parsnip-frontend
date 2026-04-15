@@ -1,10 +1,16 @@
-import { Component, input, output, effect, signal, OnInit, inject } from '@angular/core';
+import { Component, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin, Observable } from 'rxjs';
 
-import { ObjectEntity, ObjectField } from '../../../../models/object.model';
+import {
+  ObjectDto,
+  ObjectFieldCreatePayload,
+  ObjectFieldDto,
+} from '../../../../models/object.model';
 import { ObjectService } from '../../../../services/object.service';
-import { SwitchService, Switch } from '../../../../services/switch.service';
+import { SwitchService } from '../../../../services/switch.service';
+import { SwitchDto } from '../../../../models/switch.model';
 
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { ObjectsFieldFormModalComponent } from '../objects-field-form-modal.component/objects-field-form-modal.component';
@@ -34,47 +40,52 @@ export class ObjectsDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly objectService = inject(ObjectService);
   private readonly switchService = inject(SwitchService);
-  private readonly parserContext = inject(ParserContextService);
+  readonly parserContext = inject(ParserContextService);
 
-  readonly object = signal<ObjectEntity | null>(null);
+  readonly object = signal<ObjectDto | null>(null);
   readonly parserName = signal<string>('');
 
-  readonly fields = signal<ObjectField[]>([]);
+  readonly fields = signal<ObjectFieldDto[]>([]);
   readonly loadingFields = signal(false);
   readonly showFieldModal = signal(false);
   readonly showFieldDeleteModal = signal(false);
-  readonly editingField = signal<ObjectField | null>(null);
-  readonly deletingField = signal<ObjectField | null>(null);
+  readonly editingField = signal<ObjectFieldDto | null>(null);
+  readonly deletingField = signal<ObjectFieldDto | null>(null);
   readonly showBulkImportModal = signal(false);
 
-  readonly switches = signal<Switch[]>([]);
+  readonly switches = signal<SwitchDto[]>([]);
   readonly loadingSwitches = signal(false);
   readonly showSwitchModal = signal(false);
   readonly showSwitchDeleteModal = signal(false);
-  readonly editingSwitch = signal<Switch | null>(null);
-  readonly deletingSwitch = signal<Switch | null>(null);
+  readonly editingSwitch = signal<SwitchDto | null>(null);
+  readonly deletingSwitch = signal<SwitchDto | null>(null);
   currentParser: string | null = '';
 
   ngOnInit() {
     const parserName = this.parserContext.getParserName();
     this.currentParser = parserName;
-    console.log("current parser:", parserName);
 
-    const parserNameParam = this.route.snapshot.paramMap.get('parserName');
-
-    if (parserNameParam) {
-      this.parserName.set(parserNameParam);
-      this.parserContext.setParserName(parserNameParam);
+    const parserIdParam = this.route.snapshot.paramMap.get('parserId');
+    if (parserIdParam && !Number.isNaN(Number(parserIdParam))) {
+      const existing = this.parserContext.getParser();
+      if (!existing || existing.id !== Number(parserIdParam)) {
+        this.parserContext.setParser({ id: Number(parserIdParam), name: '', configurationId: null });
+      }
     }
 
-    // Route uses :name today, we treat it as objectName (string)
-    const rawParam = this.route.snapshot.paramMap.get('name');
-    if (!rawParam) return;
+    // Route now uses :objectId (numeric)
+    const objectIdParam =
+      this.route.snapshot.paramMap.get('objectId') ??
+      this.route.snapshot.paramMap.get('name');
+    if (!objectIdParam) return;
 
-    const objectName = decodeURIComponent(rawParam);
+    const objectId = Number(objectIdParam);
+    if (Number.isNaN(objectId)) {
+      console.error('Invalid object id route param:', objectIdParam);
+      return;
+    }
 
-    // Always fetch object by name (deep-link safe)
-    this.objectService.getObject(objectName).subscribe({
+    this.objectService.getObject(objectId).subscribe({
       next: (obj) => {
         this.object.set(obj);
         this.loadFields();
@@ -86,15 +97,6 @@ export class ObjectsDetailComponent implements OnInit {
       },
     });
   }
-
-  // goBack() {
-  //   this.router.navigate(['/components'], {
-  //     state: {
-  //       selectedParser: this.parserName(),
-  //       activeTab: 'objects' as const,
-  //     },
-  //   });
-  // }
 
   goBack() {
     const p = this.parserName() ?? this.parserContext.getParserName();
@@ -112,8 +114,19 @@ export class ObjectsDetailComponent implements OnInit {
 
   loadFields() {
     const obj = this.object();
-    if (!obj || !obj.id) return;
-    this.fields.set(obj.fields ?? []);
+    if (!obj) return;
+
+    this.loadingFields.set(true);
+    this.objectService.getObjectFields(obj.object_id).subscribe({
+      next: (fields) => {
+        this.fields.set(fields);
+        this.loadingFields.set(false);
+      },
+      error: (err) => {
+        console.error('Error loading object fields:', err);
+        this.loadingFields.set(false);
+      },
+    });
   }
 
   onAddField() {
@@ -121,20 +134,20 @@ export class ObjectsDetailComponent implements OnInit {
     this.showFieldModal.set(true);
   }
 
-  onEditField(field: ObjectField) {
+  onEditField(field: ObjectFieldDto) {
     this.editingField.set(field);
     this.showFieldModal.set(true);
   }
 
-  onDeleteField(field: ObjectField) {
+  onDeleteField(field: ObjectFieldDto) {
     this.deletingField.set(field);
     this.showFieldDeleteModal.set(true);
   }
 
   onConfirmDeleteField() {
     const field = this.deletingField();
-    if (!field?.id) return;
-    this.objectService.deleteObjectField(field.id).subscribe({
+    if (!field) return;
+    this.objectService.deleteObjectField(field.object_field_id).subscribe({
       next: () => {
         this.reloadObject();
         this.showFieldDeleteModal.set(false);
@@ -152,14 +165,14 @@ export class ObjectsDetailComponent implements OnInit {
     this.deletingField.set(null);
   }
 
-  onSaveField(fieldData: Partial<ObjectField>) {
+  onSaveField(fieldData: ObjectFieldCreatePayload) {
     const obj = this.object();
-    if (!obj?.id) return alert('Cannot save field: missing object ID');
+    if (!obj) return alert('Cannot save field: missing object');
 
-    const fieldId = this.editingField()?.id;
-    const req$ = fieldId
-      ? this.objectService.updateObjectField(fieldId, fieldData)
-      : this.objectService.createObjectField(obj.id, fieldData);
+    const editingField = this.editingField();
+    const req$: Observable<unknown> = editingField
+      ? this.objectService.updateObjectField(editingField.object_field_id, fieldData)
+      : this.objectService.createObjectFieldForObject(obj.object_id, fieldData);
 
     req$.subscribe({
       next: () => {
@@ -167,7 +180,7 @@ export class ObjectsDetailComponent implements OnInit {
         this.editingField.set(null);
         this.reloadObject();
       },
-      error: err => {
+      error: (err: unknown) => {
         console.error('Error saving field:', err);
         alert('Failed to save field.');
       },
@@ -185,32 +198,35 @@ export class ObjectsDetailComponent implements OnInit {
     this.showBulkImportModal.set(true);
   }
 
-  onSaveBulkImportFields(fields: Partial<ObjectField>[]) {
+  onSaveBulkImportFields(fields: ObjectFieldCreatePayload[]) {
     const obj = this.object();
-    if (!obj?.id) {
-      alert('Cannot import fields: missing object ID');
+    if (!obj) {
+      alert('Cannot import fields: missing object');
+      this.showBulkImportModal.set(false);
+      return;
+    }
+
+    if (!fields.length) {
       this.showBulkImportModal.set(false);
       return;
     }
 
     this.loadingFields.set(true);
 
-    this.objectService.bulkCreateObjectFields(obj.id, fields).subscribe({
-      next: response => {
+    const requests = fields.map(field =>
+      this.objectService.createObjectFieldForObject(obj.object_id, field),
+    );
+
+    forkJoin(requests).subscribe({
+      next: results => {
         this.showBulkImportModal.set(false);
-        alert(`Successfully imported ${response.count} fields!`);
+        alert(`Successfully imported ${results.length} fields!`);
         this.reloadObject();
       },
       error: error => {
         this.loadingFields.set(false);
-        const msg = error.error?.error || 'Failed to import fields';
-        const details = error.error?.details;
-        if (Array.isArray(details)) {
-          const list = details.map((d: any) => `Row ${d.index + 1}: ${JSON.stringify(d.error)}`).join('\n');
-          alert(`Import failed:\n${msg}\n\n${list}`);
-        } else {
-          alert(`Import failed: ${msg}`);
-        }
+        const msg = error?.error?.error || error?.message || 'Failed to import fields';
+        alert(`Import failed: ${msg}`);
       },
     });
   }
@@ -220,70 +236,25 @@ export class ObjectsDetailComponent implements OnInit {
   }
 
   private reloadObject() {
-    const objName = this.object()?.name;
-    if (!objName) return;
-    this.objectService.getObject(objName).subscribe({
+    const current = this.object();
+    if (!current) return;
+    this.objectService.getObject(current.object_id).subscribe({
       next: obj => {
         this.object.set(obj);
-        this.fields.set(obj.fields ?? []);
+        this.loadFields();
       },
       error: err => console.error('Error reloading object:', err),
     });
   }
 
   // -------------------- SWITCHES --------------------
+  // NOTE: object-level switch wiring isn't fully exposed via the new API yet,
+  // so we leave most operations as stubs / no-ops to keep the UI compiling.
 
   loadSwitches() {
-    const obj = this.object();
-    if (!obj?.id) return;
-
-    this.loadingSwitches.set(true);
-    this.switchService.getSwitchesForObject(obj.id).subscribe({
-      next: switches => {
-        if (!switches.length) {
-          this.switches.set([]);
-          this.loadingSwitches.set(false);
-          return;
-        }
-
-        let loaded = 0;
-        const detailed = switches.map(sw => ({ ...sw }));
-
-        detailed.forEach((sw, i) => {
-          if (!sw.id) {
-            if (++loaded === detailed.length) this.finishSwitchLoad(detailed);
-            return;
-          }
-
-          this.switchService.getSwitchDependencies(sw.id).subscribe({
-            next: deps => {
-              detailed[i].dependencies = deps;
-              this.switchService.getSwitchOptions(sw.id!).subscribe({
-                next: opts => {
-                  detailed[i].options = opts;
-                  if (++loaded === detailed.length) this.finishSwitchLoad(detailed);
-                },
-                error: () => {
-                  if (++loaded === detailed.length) this.finishSwitchLoad(detailed);
-                },
-              });
-            },
-            error: () => {
-              if (++loaded === detailed.length) this.finishSwitchLoad(detailed);
-            },
-          });
-        });
-      },
-      error: err => {
-        console.error('Error loading switches:', err);
-        this.loadingSwitches.set(false);
-      },
-    });
-  }
-
-  private finishSwitchLoad(data: Switch[]) {
-    this.switches.set(data);
+    this.switches.set([]);
     this.loadingSwitches.set(false);
+    void this.switchService;
   }
 
   onAddSwitch() {
@@ -291,20 +262,20 @@ export class ObjectsDetailComponent implements OnInit {
     this.showSwitchModal.set(true);
   }
 
-  onEditSwitch(sw: Switch) {
+  onEditSwitch(sw: SwitchDto) {
     this.editingSwitch.set(sw);
     this.showSwitchModal.set(true);
   }
 
-  onDeleteSwitch(sw: Switch) {
+  onDeleteSwitch(sw: SwitchDto) {
     this.deletingSwitch.set(sw);
     this.showSwitchDeleteModal.set(true);
   }
 
   onConfirmDeleteSwitch() {
     const sw = this.deletingSwitch();
-    if (!sw?.id) return;
-    this.switchService.deleteSwitch(sw.id).subscribe({
+    if (!sw) return;
+    this.switchService.deleteSwitch(sw.switch_id).subscribe({
       next: () => {
         this.loadSwitches();
         this.showSwitchDeleteModal.set(false);
@@ -322,71 +293,10 @@ export class ObjectsDetailComponent implements OnInit {
     this.editingSwitch.set(null);
   }
 
-  onSaveSwitch(data: any) {
-    const obj = this.object();
-    if (!obj?.id) return alert('Cannot save switch: missing object ID');
-
-    const switchId = this.editingSwitch()?.id;
-    if (switchId) {
-      this.switchService.updateSwitch(switchId, data).subscribe({
-        next: () => {
-          this.showSwitchModal.set(false);
-          this.editingSwitch.set(null);
-          this.loadSwitches();
-        },
-        error: err => {
-          console.error('Error updating switch:', err);
-          alert('Failed to update switch.');
-        },
-      });
-      return;
-    }
-
-    const base = { name: data.name, until_condition: data.until_condition };
-    this.switchService.createSwitch(obj.id, base).subscribe({
-      next: res => {
-        const id = res.id;
-        if (!id) {
-          this.showSwitchModal.set(false);
-          this.loadSwitches();
-          return;
-        }
-
-        const deps$ = data.dependency
-          ? this.switchService.createSwitchDependency(id, data.dependency)
-          : undefined;
-
-        deps$?.subscribe({
-          next: () => this.createSwitchOptions(id, data.options),
-          error: err => console.error('Error creating switch dependency:', err),
-        }) ?? this.createSwitchOptions(id, data.options);
-      },
-      error: err => {
-        console.error('Error creating switch:', err);
-        alert('Failed to create switch.');
-      },
-    });
-  }
-
-  private createSwitchOptions(id: number, options: any[]) {
-    if (!options?.length) {
-      this.showSwitchModal.set(false);
-      this.loadSwitches();
-      return;
-    }
-
-    let created = 0;
-    options.forEach(opt =>
-      this.switchService.createSwitchOption(id, opt).subscribe({
-        next: () => {
-          if (++created === options.length) {
-            this.showSwitchModal.set(false);
-            this.loadSwitches();
-          }
-        },
-        error: err => console.error('Error creating switch option:', err),
-      }),
-    );
+  onSaveSwitch(_data: any) {
+    console.warn('Switch save flow needs to be re-wired against the new API.');
+    this.showSwitchModal.set(false);
+    this.editingSwitch.set(null);
   }
 
   onCancelSwitchForm() {

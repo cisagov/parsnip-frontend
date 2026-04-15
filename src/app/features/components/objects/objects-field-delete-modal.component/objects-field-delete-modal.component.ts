@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { ObjectField } from '../../../../models/object.model';
+import { ObjectFieldDto } from '../../../../models/object.model';
 
 @Component({
   selector: 'app-objects-field-delete-modal',
@@ -12,7 +12,7 @@ import { ObjectField } from '../../../../models/object.model';
 })
 export class ObjectsFieldDeleteModalComponent {
   readonly isOpen = input.required<boolean>();
-  readonly fieldToDelete = input<ObjectField | null>(null);
+  readonly fieldToDelete = input<ObjectFieldDto | null>(null);
   readonly confirm = output<void>();
   readonly cancel = output<void>();
 

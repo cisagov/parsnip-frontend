@@ -3,11 +3,9 @@
     <h2>
       @if (parserName()) {
         <span class="parser-name">{{ parserName() }}</span> - Objects
-        ({{ objectNames().length }}), Direct Fields
-        ({{ getFieldsForObject().length }})
+        ({{ objects().length }})
       } @else {
-        Objects ({{ objectNames().length }}), Direct Fields
-        ({{ getFieldsForObject().length }})
+        Objects ({{ objects().length }})
       }
     </h2>
 
@@ -52,7 +50,7 @@
       <div class="spinner"></div>
     }
 
-    @if (!loading() && objectNames().length === 0) {
+    @if (!loading() && objects().length === 0) {
       <div class="card">
         <p class="empty-state">
           No objects yet. Click "Add Object" to create one.
@@ -60,74 +58,38 @@
       </div>
     }
 
-    @for (objectName of objectNames(); track objectName) {
+    @for (obj of objects(); track obj.object_id) {
       <div class="card object-item">
         <div class="object-header">
           <div class="object-info">
             <div class="object-label">Object</div>
-            <h3>{{ objectName }}</h3>
+            <h3>{{ obj.object_name }}</h3>
           </div>
           <div class="object-actions">
             <button
               class="icon-btn"
-              (click)="onAddComponent(objectName)"
+              (click)="onAddComponent(obj.object_id)"
               title="Add component to object"
             >
               <app-icon name="plus"></app-icon>
             </button>
             <button
               class="icon-btn"
-              (click)="onEdit(objectName)"
+              (click)="onEdit(obj.object_id)"
               title="Edit"
             >
               <app-icon name="pencil"></app-icon>
             </button>
             <button
               class="icon-btn"
-              (click)="onExpand(objectName)"
+              (click)="onExpand(obj.object_id)"
               title="Expand"
             >
               <app-icon name="window-maximize"></app-icon>
             </button>
             <button
               class="icon-btn danger"
-              (click)="onDelete(objectName)"
-              title="Delete"
-            >
-              <app-icon name="trash"></app-icon>
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-  }
-
-  @if (getFieldsForObject().length > 0) {
-    @for (field of getFieldsForObject(); track field.reference) {
-      <div class="card direct-field-item">
-        <div class="direct-field-header">
-          <div class="direct-field-info">
-            <div class="direct-field-label">Direct Field</div>
-            <h3>{{ field.reference }}</h3>
-          </div>
-          <div class="object-actions">
-            <button
-              class="icon-btn"
-              (click)="onAddComponent(field.reference)"
-              title="Add component to Direct Field"
-            >
-              <app-icon name="plus"></app-icon>
-            </button>
-            <button
-              class="icon-btn"
-              (click)="onEdit(field.reference)"
-              title="Edit"
-            >
-              <app-icon name="pencil"></app-icon>
-            </button>
-            <button
-              class="icon-btn danger"
-              (click)="onDelete(field.reference)"
+              (click)="onDelete(obj)"
               title="Delete"
             >
               <app-icon name="trash"></app-icon>

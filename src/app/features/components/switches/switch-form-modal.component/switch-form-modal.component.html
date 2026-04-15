@@ -31,7 +31,7 @@
           <input
             id="switch_name"
             type="text"
-            [(ngModel)]="formData.name"
+            [(ngModel)]="formData.switch_name"
             required
             class="form-control"
             placeholder="e.g., ProtocolTypeSwitch"
@@ -64,8 +64,8 @@
             class="form-control"
           >
             <option value="">-- Select Enum --</option>
-            @for (enum of availableEnums(); track enum.name) {
-              <option [value]="enum.name">{{ enum.name }}</option>
+            @for (enum of availableEnums(); track enum.enum_id) {
+              <option [value]="enum.enum_name">{{ enum.enum_name }}</option>
             }
           </select>
         </div>

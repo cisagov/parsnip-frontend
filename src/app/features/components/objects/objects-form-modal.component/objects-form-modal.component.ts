@@ -1,7 +1,7 @@
 import { Component, input, output, effect, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
-import { ObjectEntity } from '../../../../models/object.model';
+import { ObjectCreatePayload, ObjectDto } from '../../../../models/object.model';
 import { ParserContextService } from '../../../../services/parser-context.service';
 
 @Component({
@@ -13,7 +13,7 @@ import { ParserContextService } from '../../../../services/parser-context.servic
 })
 export class ObjectsFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
-  readonly objectToEdit = input<ObjectEntity | null>(null);
+  readonly objectToEdit = input<ObjectDto | null>(null);
 
   readonly save = output<{ type: 'object' | 'direct-field'; data: any }>();
   readonly saveAndAddAnother = output<{ type: 'object' | 'direct-field'; data: any }>();
@@ -29,7 +29,6 @@ export class ObjectsFormModalComponent implements OnInit {
     scope: 'general',
     log_independently: false,
     log_with_parent: false,
-    endianness: '',
   };
 
   directFieldData: any = {
@@ -55,13 +54,12 @@ export class ObjectsFormModalComponent implements OnInit {
 
     if (object) {
       this.formData = {
-        name: object.name || '',
-        reference: object.reference || '',
-        note: object.note || '',
-        scope: object.scope || 'general',
+        name: object.object_name || '',
+        reference: object.object_reference || '',
+        note: object.object_note || '',
+        scope: 'general',
         log_independently: object.log_independently ?? false,
         log_with_parent: object.log_with_parent ?? false,
-        endianness: object.endianness || '',
       };
       this.activeTab.set('object');
     } else {
@@ -72,7 +70,6 @@ export class ObjectsFormModalComponent implements OnInit {
         scope: 'general',
         log_independently: false,
         log_with_parent: false,
-        endianness: '',
       };
       this.directFieldData = {
         reference: '',
@@ -84,16 +81,13 @@ export class ObjectsFormModalComponent implements OnInit {
 
   private buildPayload(): { type: 'object' | 'direct-field'; data: any } {
     if (this.activeTab() === 'object') {
-      const data: Partial<ObjectEntity> = {
-        name: this.formData.name?.trim(),
-        scope: this.formData.scope,
+      const data: ObjectCreatePayload = {
+        object_name: this.formData.name?.trim(),
+        object_reference: this.formData.reference?.trim() || '',
+        object_note: this.formData.note?.trim() || '',
         log_independently: this.formData.log_independently,
         log_with_parent: this.formData.log_with_parent,
       };
-
-      if (this.formData.reference?.trim()) data.reference = this.formData.reference.trim();
-      if (this.formData.note?.trim()) data.note = this.formData.note.trim();
-      if (this.formData.endianness) data.endianness = this.formData.endianness as 'big' | 'little';
 
       return { type: 'object', data };
     }
@@ -128,7 +122,6 @@ export class ObjectsFormModalComponent implements OnInit {
         scope: 'general',
         log_independently: false,
         log_with_parent: false,
-        endianness: '',
       };
 
       form.resetForm({
@@ -138,7 +131,6 @@ export class ObjectsFormModalComponent implements OnInit {
         scope: 'general',
         log_independently: false,
         log_with_parent: false,
-        endianness: '',
       });
 
       queueMicrotask(() => {
