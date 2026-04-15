@@ -17,7 +17,7 @@ export const routes: Routes = [
       .then(m => m.FilesComponent)
   },
   {
-    path: 'files/:name',
+    path: 'files/:parserId',
     loadComponent: () => import('./features/components/parsers/parser-detail.component/parser-detail.component')
       .then(m => m.ParserDetailComponent)
   },
@@ -27,24 +27,24 @@ export const routes: Routes = [
     .then(m => m.ComponentsComponent)
   },
   {
-    path: 'components/:parserName',
+    path: 'components/:parserId',
     loadComponent: () => import('./pages/components/components.component')
       .then(m => m.ComponentsComponent)
   },
   {
-    path: 'components/:parserName/enums/:id',
+    path: 'components/:parserId/enums/:enumId',
     loadComponent: () =>
       import('./features/components/enums/enums-detail.component/enums-detail.component')
         .then(m => m.EnumsDetailComponent),
   },
   {
-    path: 'components/:parserName/bitfields/:id',
+    path: 'components/:parserId/bitfields/:bitfieldId',
     loadComponent: () =>
       import('./features/components/bitfields/bitfields-detail.component/bitfields-detail.component')
         .then(m => m.BitfieldsDetailComponent),
   },
   {
-    path: 'components/:parserName/objects/:name',
+    path: 'components/:parserId/objects/:objectId',
     loadComponent: () =>
       import('./features/components/objects/objects-detail.component/objects-detail.component')
         .then(m => m.ObjectsDetailComponent),
