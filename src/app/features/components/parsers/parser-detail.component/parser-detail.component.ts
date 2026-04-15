@@ -3,9 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ConfigurationService } from '../../../../services/configuration.service';
+import { forkJoin, Observable } from 'rxjs';
 import {
+  ConfigurationCreatePayload,
   ConfigurationDto,
   ConfigurationUpdatePayload,
+  ScopeDto,
 } from '../../../../models/configuration.model';
 import { ParserApiService } from '../../../../services/parser-api.service';
 import { ParserRef } from '../../../../models/parser.model';
@@ -51,6 +54,7 @@ export class ParserDetailComponent implements OnInit {
   readonly parser = signal<ParserDetailViewModel | null>(null);
   readonly loading = signal(true);
   readonly editMode = signal(false);
+  readonly parserScopes = signal<ScopeDto[]>([]);
 
   editData: any = {};
   scopeModalOpen = false;
@@ -121,6 +125,17 @@ export class ParserDetailComponent implements OnInit {
   }
 
   openScopeModal(): void {
+    const current = this.parser();
+    if (!current) return;
+
+    if (current.configuration_id == null) {
+      const goEdit = confirm(
+        'This parser has no configuration yet. Save a configuration first so scopes can be attached.\n\nClick OK to open the Edit Configuration form.',
+      );
+      if (goEdit) this.enterEditMode();
+      return;
+    }
+
     this.scopeModalOpen = true;
   }
 
@@ -128,49 +143,82 @@ export class ParserDetailComponent implements OnInit {
     this.scopeModalOpen = false;
   }
 
-  onScopesSaved(updatedScopes: string[]): void {
+  onScopesSaved(updatedScopeNames: string[]): void {
     this.scopeModalOpen = false;
 
     const current = this.parser();
-    if (!current) {
-      return;
-    }
+    if (!current || current.configuration_id == null) return;
 
-    const updatedParser: ParserDetailViewModel = {
-      ...current,
-      scope: updatedScopes,
-    };
+    const configurationId = current.configuration_id;
+    const existing = this.parserScopes();
+    const existingNames = new Set(existing.map((s) => s.name));
+    const desiredNames = new Set(updatedScopeNames.map((n) => n.trim()).filter((n) => !!n));
 
-    this.parser.set(updatedParser);
+    const toAdd = [...desiredNames].filter((name) => !existingNames.has(name));
+    const toRemove = existing.filter((s) => !desiredNames.has(s.name));
 
-    this.toast.success('Scope updated');
+    const ops = [
+      ...toAdd.map((name) =>
+        this.configService.createAndLinkScope(configurationId, { name }),
+      ),
+      ...toRemove.map((s) =>
+        this.configService.unlinkScope(configurationId, s.scope_id),
+      ),
+    ];
+
+    if (ops.length === 0) return;
+
+    forkJoin(ops).subscribe({
+      next: () => {
+        this.loadParser(current.id);
+        this.toast.success('Scope updated');
+      },
+      error: (err) => {
+        console.error('Scope save failed:', err);
+        this.toast.error('Failed to save scopes');
+      },
+    });
   }
 
   saveChanges() {
     const currentParser = this.parser();
     if (!currentParser) return;
 
-    const configurationId = currentParser.configuration_id;
-    if (configurationId == null) {
-      this.toast.error('No configuration linked to this parser');
-      return;
-    }
-
-    const updates: ConfigurationUpdatePayload = {
-      entry_point: this.editData.entry_point,
+    const payload: ConfigurationCreatePayload = {
+      entry_point: this.editData.entry_point ?? '',
       uses_tcp: !!this.editData.uses_tcp,
       uses_udp: !!this.editData.uses_udp,
       uses_layer_2: !!this.editData.uses_layer_2,
       ethernet_protocol_number: this.editData.ethernet_protocol_number ?? null,
+      version: '1.0',
     };
 
-    this.configService.updateConfiguration(configurationId, updates).subscribe({
+    const configurationId = currentParser.configuration_id;
+    const save$: Observable<unknown> =
+      configurationId == null
+        ? this.configService.createAndLinkConfigurationForParser(
+            currentParser.id,
+            payload,
+          )
+        : this.configService.updateConfiguration(
+            configurationId,
+            payload as ConfigurationUpdatePayload,
+          );
+
+    save$.subscribe({
       next: () => {
         this.loadParser(currentParser.id);
         this.editMode.set(false);
-        this.toast.success('Parser updated successfully');
+        this.toast.success(
+          configurationId == null
+            ? 'Configuration created'
+            : 'Configuration updated',
+        );
       },
-      error: (err) => console.error('Update failed:', err),
+      error: (err: unknown) => {
+        console.error('Save failed:', err);
+        this.toast.error('Failed to save configuration');
+      },
     });
   }
 
@@ -178,20 +226,27 @@ export class ParserDetailComponent implements OnInit {
     this.loading.set(true);
     this.parserApi.getParser(parserId).subscribe({
       next: (parserRef: ParserRef) => {
-        if (parserRef.configurationId != null) {
-          this.configService.getParserConfiguration(parserRef.id).subscribe({
-            next: (config) => {
-              this.parser.set(this.toViewModel(parserRef, config));
+        const cid = parserRef.configurationId;
+        if (cid != null) {
+          forkJoin({
+            config: this.configService.getParserConfiguration(parserRef.id),
+            scopes: this.configService.getScopesForConfiguration(cid),
+          }).subscribe({
+            next: ({ config, scopes }) => {
+              this.parser.set(this.toViewModel(parserRef, config, scopes));
+              this.parserScopes.set(scopes);
               this.loading.set(false);
             },
             error: (err) => {
-              console.error('Error loading configuration:', err);
-              this.parser.set(this.toViewModel(parserRef, null));
+              console.error('Error loading configuration or scopes:', err);
+              this.parser.set(this.toViewModel(parserRef, null, []));
+              this.parserScopes.set([]);
               this.loading.set(false);
             },
           });
         } else {
-          this.parser.set(this.toViewModel(parserRef, null));
+          this.parser.set(this.toViewModel(parserRef, null, []));
+          this.parserScopes.set([]);
           this.loading.set(false);
         }
       },
@@ -203,7 +258,7 @@ export class ParserDetailComponent implements OnInit {
   }
 
   goBack() {
-    this.router.navigate(['/files']);
+    this.router.navigate(['/parsers']);
   }
 
   goToComponents() {
@@ -232,29 +287,39 @@ export class ParserDetailComponent implements OnInit {
       )
     ) {
       this.parserApi.deleteParser(current.id).subscribe({
-        next: () => this.router.navigate(['/files']),
+        next: () => this.router.navigate(['/parsers']),
         error: (err) => console.error('Delete failed:', err),
       });
     }
   }
 
   addScope() {
-    const scope = prompt('Enter new scope name:');
-    if (scope && scope.trim()) {
-      const currentParser = this.parser();
-      if (currentParser) {
-        const updatedScopes = [...(currentParser.scope || []), scope.trim()];
-        this.parser.set({ ...currentParser, scope: updatedScopes });
-      }
-    }
+    // Route through the unified scope modal so every add hits the backend.
+    this.openScopeModal();
   }
 
   removeScope(scope: string) {
-    const currentParser = this.parser();
-    if (currentParser) {
-      const updatedScopes = currentParser.scope.filter((s) => s !== scope);
-      this.parser.set({ ...currentParser, scope: updatedScopes });
+    const current = this.parser();
+    if (!current || current.configuration_id == null) return;
+
+    const scopeObj = this.parserScopes().find((s) => s.name === scope);
+    if (!scopeObj) {
+      this.toast.error('Scope not found in loaded list');
+      return;
     }
+
+    this.configService
+      .unlinkScope(current.configuration_id, scopeObj.scope_id)
+      .subscribe({
+        next: () => {
+          this.loadParser(current.id);
+          this.toast.success('Scope removed');
+        },
+        error: (err) => {
+          console.error('Scope remove failed:', err);
+          this.toast.error('Failed to remove scope');
+        },
+      });
   }
 
   addUserType() {
@@ -294,6 +359,7 @@ export class ParserDetailComponent implements OnInit {
   private toViewModel(
     parserRef: ParserRef,
     config: ConfigurationDto | null,
+    scopes: ScopeDto[],
   ): ParserDetailViewModel {
     return {
       id: parserRef.id,
@@ -308,7 +374,7 @@ export class ParserDetailComponent implements OnInit {
       uses_layer_2: !!config?.uses_layer_2,
       ethernet_protocol_number: config?.ethernet_protocol_number ?? null,
       port_tuples: [],
-      scope: parserRef.scope ?? [],
+      scope: scopes.map((s) => s.name),
       user_types: [],
     };
   }
