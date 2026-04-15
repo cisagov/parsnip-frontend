@@ -1,8 +1,14 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
-import { Enum, EnumValue } from '../../../../models/enum.model';
+import {
+  EnumDto,
+  EnumValueCreatePayload,
+  EnumValueDto,
+  EnumValueUpdatePayload,
+} from '../../../../models/enum.model';
 import { EnumService } from '../../../../services/enum.service';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { EnumsValueFormModalComponent } from '../enums-value-form-modal.component/enums-value-form-modal.component';
@@ -29,43 +35,33 @@ export class EnumsDetailComponent implements OnInit {
   private readonly enumService = inject(EnumService);
   private readonly parserContext = inject(ParserContextService);
 
-  readonly enum = signal<Enum | null>(null);
+  readonly enum = signal<EnumDto | null>(null);
   readonly parserName = signal<string>('');
   readonly loading = signal(true);
 
-  readonly values = signal<EnumValue[]>([]);
+  readonly values = signal<EnumValueDto[]>([]);
   readonly showValueFormModal = signal(false);
   readonly showDeleteModal = signal(false);
-  readonly editingValue = signal<EnumValue | null>(null);
-  readonly deletingValue = signal<EnumValue | null>(null);
+  readonly editingValue = signal<EnumValueDto | null>(null);
+  readonly deletingValue = signal<EnumValueDto | null>(null);
   readonly showBulkImportModal = signal(false);
   currentParser: string | null = '';
 
   ngOnInit() {
-
     const parserName = this.parserContext.getParserName();
     this.currentParser = parserName;
-    console.log("current parser:", parserName);
+    console.log('current parser:', parserName);
 
-    // const idParam = this.route.snapshot.paramMap.get('id');
-    // const state = history.state as { selectedParser?: string; activeTab?: string };
-
-    // if (state?.selectedParser) {
-    //   this.parserName.set(state.selectedParser);
-    // }
-
-    // if (!idParam) {
-    //   this.loading.set(false);
-    //   return;
-    // }
-    const parserNameParam = this.route.snapshot.paramMap.get('parserName');
-    
-    if (parserNameParam) {
-      this.parserName.set(parserNameParam);
-      this.parserContext.setParserName(parserNameParam); // keeps app-wide context in sync
+    const parserIdParam = this.route.snapshot.paramMap.get('parserId');
+    if (parserIdParam) {
+      // best-effort: if context still has this parser, re-use; otherwise leave name blank.
+      const ctxName = this.parserContext.getParserName();
+      if (ctxName) {
+        this.parserName.set(ctxName);
+      }
     }
 
-    const idParam = this.route.snapshot.paramMap.get('id');
+    const idParam = this.route.snapshot.paramMap.get('enumId');
     if (!idParam) {
       this.loading.set(false);
       return;
@@ -86,18 +82,10 @@ export class EnumsDetailComponent implements OnInit {
     });
   }
 
-  // goBack() {
-  //   this.router.navigate(['/components'], {
-  //     state: {
-  //       selectedParser: this.parserName(),
-  //       activeTab: 'enums' as const,
-  //     },
-  //   });
-  // }
   goBack() {
-    const p = this.parserName() ?? this.parserContext.getParserName();
-    if (p) {
-      this.router.navigate([`/components/${p}`], {
+    const parserId = this.parserContext.getParserId();
+    if (parserId != null && parserId >= 0) {
+      this.router.navigate([`/components/${parserId}`], {
         state: { activeTab: 'enums' as const },
       });
       return;
@@ -125,26 +113,28 @@ export class EnumsDetailComponent implements OnInit {
     this.showValueFormModal.set(true);
   }
 
-  onEditValue(value: EnumValue) {
+  onEditValue(value: EnumValueDto) {
     this.editingValue.set(value);
     this.showValueFormModal.set(true);
   }
 
-  onSaveValue(data: Partial<EnumValue>) {
+  onSaveValue(data: EnumValueCreatePayload) {
     const currentEnum = this.enum();
-    if (!currentEnum?.id) return;
+    if (!currentEnum?.enum_id) return;
 
-    const enumId = currentEnum.id;
+    const enumId = currentEnum.enum_id;
+    const editing = this.editingValue();
 
-    if (this.editingValue()) {
-      this.enumService.updateEnumValue(this.editingValue()!.id!, data).subscribe(() => {
+    if (editing) {
+      const payload: EnumValueUpdatePayload = data;
+      this.enumService.updateEnumValue(editing.enum_value_id, payload).subscribe(() => {
         this.showValueFormModal.set(false);
         this.editingValue.set(null);
         this.loadValues(enumId);
         this.reloadParentEnum(enumId);
       });
     } else {
-      this.enumService.createEnumValue(enumId, data).subscribe(() => {
+      this.enumService.createEnumValueForEnum(enumId, data).subscribe(() => {
         this.showValueFormModal.set(false);
         this.loadValues(enumId);
         this.reloadParentEnum(enumId);
@@ -157,7 +147,7 @@ export class EnumsDetailComponent implements OnInit {
     this.editingValue.set(null);
   }
 
-  onDeleteValue(value: EnumValue) {
+  onDeleteValue(value: EnumValueDto) {
     this.deletingValue.set(value);
     this.showDeleteModal.set(true);
   }
@@ -165,11 +155,11 @@ export class EnumsDetailComponent implements OnInit {
   onConfirmDelete() {
     const value = this.deletingValue();
     const currentEnum = this.enum();
-    if (!value || !currentEnum?.id) return;
+    if (!value || !currentEnum?.enum_id) return;
 
-    const enumId = currentEnum.id;
+    const enumId = currentEnum.enum_id;
 
-    this.enumService.deleteEnumValue(value.id!).subscribe(() => {
+    this.enumService.deleteEnumValue(value.enum_value_id).subscribe(() => {
       this.showDeleteModal.set(false);
       this.deletingValue.set(null);
       this.loadValues(enumId);
@@ -186,32 +176,31 @@ export class EnumsDetailComponent implements OnInit {
     this.showBulkImportModal.set(true);
   }
 
-  onSaveBulkImport(values: Partial<EnumValue>[]) {
+  onSaveBulkImport(values: EnumValueCreatePayload[]) {
     const currentEnum = this.enum();
-    if (!currentEnum?.id) return;
+    if (!currentEnum?.enum_id) return;
 
-    const enumId = currentEnum.id;
+    const enumId = currentEnum.enum_id;
+    if (values.length === 0) {
+      this.showBulkImportModal.set(false);
+      return;
+    }
+
     this.loading.set(true);
 
-    this.enumService.bulkCreateEnumValues(enumId, values).subscribe({
-      next: (response) => {
+    forkJoin(
+      values.map((v) => this.enumService.createEnumValueForEnum(enumId, v)),
+    ).subscribe({
+      next: (responses) => {
         this.showBulkImportModal.set(false);
-        alert(`Successfully imported ${response.count} enum values!`);
+        alert(`Successfully imported ${responses.length} enum values!`);
         this.loadValues(enumId);
         this.reloadParentEnum(enumId);
       },
       error: (error) => {
         this.loading.set(false);
-        const errorMsg = error.error?.error || 'Failed to import enum values';
-        const details = error.error?.details;
-        if (details && Array.isArray(details)) {
-          const errorList = details
-            .map((d: any) => `Row ${d.index + 1}: ${JSON.stringify(d.error)}`)
-            .join('\n');
-          alert(`Import failed:\n\n${errorMsg}\n\n${errorList}`);
-        } else {
-          alert(`Import failed: ${errorMsg}`);
-        }
+        const errorMsg = error?.error?.error || 'Failed to import enum values';
+        alert(`Import failed: ${errorMsg}`);
       },
     });
   }
@@ -222,17 +211,11 @@ export class EnumsDetailComponent implements OnInit {
 
   private reloadParentEnum(enumId: number) {
     this.enumService.getEnum(enumId).subscribe({
-      next: (updatedEnum) => {
-        const currentEnums = this.enumService.enums();
-        const index = currentEnums.findIndex((e) => e.id === enumId);
-        if (index !== -1) {
-          const updated = [...currentEnums];
-          updated[index] = updatedEnum;
-          this.enumService.enums.set(updated);
-        }
-      },
       error: (err) => {
         console.error('Error reloading parent enum:', err);
+      },
+      next: (updatedEnum) => {
+        this.enum.set(updatedEnum);
       },
     });
   }

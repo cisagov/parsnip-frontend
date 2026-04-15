@@ -7,7 +7,7 @@
         <div class="name">
             <span class="current-parser">Parser - {{ currentParser }}</span>
             <h1>
-              {{ enum()!.name }}
+              {{ enum()!.enum_name }}
               <span>Enum</span>
             </h1>
         </div>
@@ -15,25 +15,25 @@
             <button class="btn-icon" (click)="goBack()" title="Back to components">
                 <app-icon name="arrow-left"></app-icon>
             </button>
-        </div> 
+        </div>
       </div>
 
       <div class="expanded-body">
         <div class="enum-info">
           <div class="info-item">
             <h3>Reference:</h3>
-            <div class="info-label">{{ enum()!.reference }}</div>
+            <div class="info-label">{{ enum()!.enum_reference }}</div>
           </div>
 
           <div class="info-item">
             <h3>Size:</h3>
-            <div class="info-label">{{ enum()!.size }} bit</div>
+            <div class="info-label">{{ enum()!.enum_size }} bit</div>
           </div>
 
-          @if (enum()!.note) {
+          @if (enum()!.enum_notes) {
             <div class="info-item">
               <h3>Note:</h3>
-              <div class="info-label">{{ enum()!.note }}</div>
+              <div class="info-label">{{ enum()!.enum_notes }}</div>
             </div>
           }
         </div>
@@ -75,12 +75,12 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (value of values(); track value.id) {
+                  @for (value of values(); track value.enum_value_id) {
                     <tr>
-                      <td>{{ value.field_value }}</td>
-                      <td>{{ value.field_name }}</td>
-                      <td>{{ value.log_value }}</td>
-                      <td>{{ value.field_note || '-' }}</td>
+                      <td>{{ value.enum_value }}</td>
+                      <td>{{ value.enum_value_name }}</td>
+                      <td>{{ value.enum_log_value }}</td>
+                      <td>{{ value.enum_value_note || '-' }}</td>
                       <td class="actions-cell">
                         <div class="action-buttons">
                           <button
@@ -109,7 +109,7 @@
 
         <app-enums-value-form-modal
           [isOpen]="showValueFormModal()"
-          [enumId]="enum()?.id || 0"
+          [enumId]="enum()?.enum_id || 0"
           [valueToEdit]="editingValue()"
           (save)="onSaveValue($event)"
           (cancel)="onCancelValueForm()"

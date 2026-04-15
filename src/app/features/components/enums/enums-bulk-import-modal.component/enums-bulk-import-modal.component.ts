@@ -2,13 +2,13 @@ import { Component, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { EnumValue } from '../../../../models/enum.model';
+import { EnumValueCreatePayload } from '../../../../models/enum.model';
 
 interface ParsedValue {
-  field_value: string;
-  field_name: string;
-  log_value: string;
-  field_note: string;
+  enum_value: string;
+  enum_value_name: string;
+  enum_log_value: string;
+  enum_value_note: string;
   valid: boolean;
   error?: string;
 }
@@ -22,7 +22,7 @@ interface ParsedValue {
 })
 export class EnumsBulkImportModalComponent {
   readonly isOpen = input.required<boolean>();
-  readonly save = output<Partial<EnumValue>[]>();
+  readonly save = output<EnumValueCreatePayload[]>();
   readonly cancel = output<void>();
 
   inputText = '';
@@ -70,10 +70,11 @@ export class EnumsBulkImportModalComponent {
       const parsed = array.map((item, index) =>
         this.validateValue(
           {
-            field_value: item.field_value || item.value || '',
-            field_name: item.field_name || item.name || '',
-            log_value: item.log_value || item.log || '',
-            field_note: item.field_note || item.note || item.notes || '',
+            enum_value: item.enum_value || item.field_value || item.value || '',
+            enum_value_name: item.enum_value_name || item.field_name || item.name || '',
+            enum_log_value: item.enum_log_value || item.log_value || item.log || '',
+            enum_value_note:
+              item.enum_value_note || item.field_note || item.note || item.notes || '',
           },
           index
         )
@@ -98,6 +99,7 @@ export class EnumsBulkImportModalComponent {
 
     const firstLine = lines[0].toLowerCase();
     const hasHeader =
+      firstLine.includes('enum_value') ||
       firstLine.includes('field_value') ||
       firstLine.includes('field_name') ||
       (firstLine.includes('value') && firstLine.includes('name'));
@@ -115,10 +117,10 @@ export class EnumsBulkImportModalComponent {
       if (parts.length < 3) {
         return this.validateValue(
           {
-            field_value: '',
-            field_name: '',
-            log_value: '',
-            field_note: '',
+            enum_value: '',
+            enum_value_name: '',
+            enum_log_value: '',
+            enum_value_note: '',
           },
           index,
           'Not enough columns (need at least 3: value, name, log_value)'
@@ -127,10 +129,10 @@ export class EnumsBulkImportModalComponent {
 
       return this.validateValue(
         {
-          field_value: parts[0] || '',
-          field_name: parts[1] || '',
-          log_value: parts[2] || '',
-          field_note: parts[3] || '',
+          enum_value: parts[0] || '',
+          enum_value_name: parts[1] || '',
+          enum_log_value: parts[2] || '',
+          enum_value_note: parts[3] || '',
         },
         index
       );
@@ -140,12 +142,16 @@ export class EnumsBulkImportModalComponent {
     this.updateCounts();
   }
 
-  validateValue(value: Partial<EnumValue>, index: number, customError?: string): ParsedValue {
+  validateValue(
+    value: Partial<EnumValueCreatePayload>,
+    index: number,
+    customError?: string,
+  ): ParsedValue {
     const result: ParsedValue = {
-      field_value: value.field_value || '',
-      field_name: value.field_name || '',
-      log_value: value.log_value || '',
-      field_note: value.field_note || '',
+      enum_value: value.enum_value || '',
+      enum_value_name: value.enum_value_name || '',
+      enum_log_value: value.enum_log_value || '',
+      enum_value_note: value.enum_value_note || '',
       valid: true,
     };
 
@@ -155,15 +161,15 @@ export class EnumsBulkImportModalComponent {
       return result;
     }
 
-    if (!result.field_name) {
+    if (!result.enum_value_name) {
       result.valid = false;
-      result.error = 'Missing field_name';
-    } else if (!result.field_value && result.field_value !== '0') {
+      result.error = 'Missing enum_value_name';
+    } else if (!result.enum_value && result.enum_value !== '0') {
       result.valid = false;
-      result.error = 'Missing field_value';
-    } else if (!result.log_value) {
+      result.error = 'Missing enum_value';
+    } else if (!result.enum_log_value) {
       result.valid = false;
-      result.error = 'Missing log_value';
+      result.error = 'Missing enum_log_value';
     }
 
     return result;
@@ -184,13 +190,13 @@ export class EnumsBulkImportModalComponent {
   onImport() {
     if (!this.canImport()) return;
 
-    const validValues: Partial<EnumValue>[] = this.parsedValues()
+    const validValues: EnumValueCreatePayload[] = this.parsedValues()
       .filter((v) => v.valid)
       .map((v) => ({
-        field_value: v.field_value,
-        field_name: v.field_name,
-        log_value: v.log_value,
-        field_note: v.field_note || undefined,
+        enum_value: v.enum_value,
+        enum_value_name: v.enum_value_name,
+        enum_log_value: v.enum_log_value,
+        enum_value_note: v.enum_value_note || null,
       }));
 
     this.save.emit(validValues);

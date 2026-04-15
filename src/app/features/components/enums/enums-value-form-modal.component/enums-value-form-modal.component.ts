@@ -2,7 +2,7 @@ import { Component, input, output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { EnumValue } from '../../../../models/enum.model';
+import { EnumValueCreatePayload, EnumValueDto } from '../../../../models/enum.model';
 
 @Component({
   selector: 'app-enums-value-form-modal',
@@ -14,15 +14,15 @@ import { EnumValue } from '../../../../models/enum.model';
 export class EnumsValueFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
   readonly enumId = input.required<number>();
-  readonly valueToEdit = input<EnumValue | null>(null);
-  readonly save = output<Partial<EnumValue>>();
+  readonly valueToEdit = input<EnumValueDto | null>(null);
+  readonly save = output<EnumValueCreatePayload>();
   readonly cancel = output<void>();
 
   formData: any = {
-    field_value: '',
-    field_name: '',
-    log_value: '',
-    field_note: '',
+    enum_value: '',
+    enum_value_name: '',
+    enum_log_value: '',
+    enum_value_note: '',
   };
 
   ngOnInit() {
@@ -37,32 +37,28 @@ export class EnumsValueFormModalComponent implements OnInit {
     const value = this.valueToEdit();
     if (value) {
       this.formData = {
-        field_value: value.field_value ?? '',
-        field_name: value.field_name || '',
-        log_value: value.log_value || '',
-        field_note: value.field_note || '',
+        enum_value: value.enum_value ?? '',
+        enum_value_name: value.enum_value_name || '',
+        enum_log_value: value.enum_log_value || '',
+        enum_value_note: value.enum_value_note || '',
       };
     } else {
       this.formData = {
-        field_value: '',
-        field_name: '',
-        log_value: '',
-        field_note: '',
+        enum_value: '',
+        enum_value_name: '',
+        enum_log_value: '',
+        enum_value_note: '',
       };
     }
   }
 
   onSubmit() {
-    const data: Partial<EnumValue> = {
-      field_value: this.formData.field_value?.trim(),
-      field_name: this.formData.field_name?.trim(),
-      log_value: this.formData.log_value?.trim(),
-      field_note: this.formData.field_note?.trim() || null,
+    const data: EnumValueCreatePayload = {
+      enum_value: this.formData.enum_value?.trim(),
+      enum_value_name: this.formData.enum_value_name?.trim(),
+      enum_log_value: this.formData.enum_log_value?.trim(),
+      enum_value_note: this.formData.enum_value_note?.trim() || '',
     };
-
-    if (this.valueToEdit()) {
-      data.id = this.valueToEdit()!.id;
-    }
 
     this.save.emit(data);
   }

@@ -3,14 +3,14 @@
 
     <div class="expanded-header">
       <div class="name">
-        <h1>{{ enum()!.name }}</h1>
+        <h1>{{ enum()!.enum_name }}</h1>
          <span>Enum</span>
       </div>
       <div class="actions">
         <button class="btn-icon" (click)="onClose()" title="Back to components">
             <app-icon name="arrow-left"></app-icon>
         </button>
-      </div> 
+      </div>
     </div>
 
     <div class="expanded-body">
@@ -20,20 +20,20 @@
       <div class="enum-info">
         <div class="info-item">
           <h3>Reference:</h3>
-          <div class="info-label">{{ enum()!.reference }}</div>
+          <div class="info-label">{{ enum()!.enum_reference }}</div>
         </div>
         <div class="info-item">
           <h3>Size:</h3>
-          <div class="info-label">{{ enum()!.size }} bit</div>
+          <div class="info-label">{{ enum()!.enum_size }} bit</div>
         </div>
-        @if (enum()!.note) {
+        @if (enum()!.enum_notes) {
           <div class="info-item">
             <h3>Note:</h3>
-            <div class="info-label">{{ enum()!.note }}</div>
+            <div class="info-label">{{ enum()!.enum_notes }}</div>
           </div>
         }
       </div>
-  
+
       <div class="values-section">
         <div class="section-header">
           <h3>Enum Values ({{ values().length }})</h3>
@@ -47,15 +47,15 @@
               </button>
           </div>
         </div>
-  
+
         @if (loading()) {
           <div class="spinner"></div>
         }
-  
+
         @if (!loading() && values().length === 0) {
           <p class="empty-state">No enum values yet. Click "Add Value" to create one.</p>
         }
-  
+
         @if (values().length > 0) {
           <div class="table-container">
             <table class="values-table">
@@ -69,12 +69,12 @@
                 </tr>
               </thead>
               <tbody>
-                @for (value of values(); track value.id) {
+                @for (value of values(); track value.enum_value_id) {
                   <tr>
-                    <td>{{ value.field_value }}</td>
-                    <td>{{ value.field_name }}</td>
-                    <td>{{ value.log_value }}</td>
-                    <td>{{ value.field_note || '-' }}</td>
+                    <td>{{ value.enum_value }}</td>
+                    <td>{{ value.enum_value_name }}</td>
+                    <td>{{ value.enum_log_value }}</td>
+                    <td>{{ value.enum_value_note || '-' }}</td>
                     <td class="actions-cell">
                       <div class="action-buttons">
                           <button class="icon-btn" (click)="onEditValue(value)" title="Edit">
@@ -92,10 +92,10 @@
           </div>
         }
       </div>
-  
+
       <app-enums-value-form-modal
         [isOpen]="showValueFormModal()"
-        [enumId]="enum()?.id || 0"
+        [enumId]="enum()?.enum_id || 0"
         [valueToEdit]="editingValue()"
         (save)="onSaveValue($event)"
         (cancel)="onCancelValueForm()"
@@ -107,7 +107,7 @@
         (confirm)="onConfirmDelete()"
         (cancel)="onCancelDelete()"
       />
-      
+
       <app-enums-bulk-import-modal
         [isOpen]="showBulkImportModal()"
         (save)="onSaveBulkImport($event)"
@@ -116,4 +116,3 @@
     </div>
   </div>
 }
-

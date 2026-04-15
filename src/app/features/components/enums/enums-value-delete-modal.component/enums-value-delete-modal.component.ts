@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { EnumValue } from '../../../../models/enum.model';
+import { EnumValueDto } from '../../../../models/enum.model';
 
 @Component({
   selector: 'app-enums-value-delete-modal',
@@ -12,7 +12,7 @@ import { EnumValue } from '../../../../models/enum.model';
 })
 export class EnumsValueDeleteModalComponent {
   readonly isOpen = input.required<boolean>();
-  readonly valueToDelete = input<EnumValue | null>(null);
+  readonly valueToDelete = input<EnumValueDto | null>(null);
   readonly confirm = output<void>();
   readonly cancel = output<void>();
 

@@ -81,10 +81,10 @@
                 @for (value of parsedValues(); track $index) {
                 <tr [class.invalid-row]="!value.valid">
                     <td>{{ $index + 1 }}</td>
-                    <td>{{ value.field_value || '-' }}</td>
-                    <td>{{ value.field_name || '-' }}</td>
-                    <td>{{ value.log_value || '-' }}</td>
-                    <td>{{ value.field_note || '-' }}</td>
+                    <td>{{ value.enum_value || '-' }}</td>
+                    <td>{{ value.enum_value_name || '-' }}</td>
+                    <td>{{ value.enum_log_value || '-' }}</td>
+                    <td>{{ value.enum_value_note || '-' }}</td>
                     <td>
                     @if (value.valid) {
                         <span class="status-valid">✓ Valid</span>

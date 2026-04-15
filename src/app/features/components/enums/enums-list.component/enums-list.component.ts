@@ -2,7 +2,7 @@ import { Component, inject, signal, OnInit, effect, Output, EventEmitter } from 
 import { CommonModule } from '@angular/common';
 import { EnumService } from '../../../../services/enum.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
-import { Enum } from '../../../../models/enum.model';
+import { EnumCreatePayload, EnumDto, EnumUpdatePayload } from '../../../../models/enum.model';
 import { EnumsFormModalComponent } from '../enums-form-modal.component/enums-form-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { EnumsDeleteModalComponent } from '../enums-delete-modal.component/enums-delete-modal.component';
@@ -21,15 +21,15 @@ export class EnumsListComponent implements OnInit {
   private readonly enumService = inject(EnumService);
   private readonly parserContext = inject(ParserContextService);
 
-  readonly enums = this.enumService.enums;
-  readonly loading = this.enumService.loading;
+  readonly enums = signal<EnumDto[]>([]);
+  readonly loading = signal(false);
   readonly showFormModal = signal(false);
   readonly showDeleteModal = signal(false);
-  readonly editingEnum = signal<Enum | null>(null);
-  readonly deletingEnum = signal<Enum | null>(null);
+  readonly editingEnum = signal<EnumDto | null>(null);
+  readonly deletingEnum = signal<EnumDto | null>(null);
   readonly parserName = signal<string>('');
 
-  @Output() openDetail = new EventEmitter<Enum>();
+  @Output() openDetail = new EventEmitter<EnumDto>();
   @Output() closeDetail = new EventEmitter<void>();
 
   constructor() {
@@ -40,7 +40,7 @@ export class EnumsListComponent implements OnInit {
         this.loadEnums();
       } else {
         this.parserName.set('');
-        this.enumService.enums.set([]);
+        this.enums.set([]);
       }
     });
   }
@@ -50,7 +50,23 @@ export class EnumsListComponent implements OnInit {
   }
 
   loadEnums() {
-    this.enumService.getEnums().subscribe();
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null || parserId < 0) {
+      this.enums.set([]);
+      return;
+    }
+
+    this.loading.set(true);
+    this.enumService.getEnumsForParser(parserId).subscribe({
+      next: (list) => {
+        this.enums.set(list);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to load enums:', err);
+        this.loading.set(false);
+      },
+    });
   }
 
   onAdd() {
@@ -58,43 +74,50 @@ export class EnumsListComponent implements OnInit {
     this.showFormModal.set(true);
   }
 
-  onEdit(enumItem: Enum) {
+  onEdit(enumItem: EnumDto) {
     this.editingEnum.set(enumItem);
     this.showFormModal.set(true);
   }
 
-  // onExpand(enumItem: Enum) {
-  //   this.openDetail.emit(enumItem);
-  // }
-
-  onExpand(enumItem: Enum) {
-    const parserName = this.parserContext.getParserName();
-    if (!parserName || !enumItem.id) {
+  onExpand(enumItem: EnumDto) {
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null || parserId < 0 || enumItem.enum_id == null) {
       this.openDetail.emit(enumItem); // fallback
       return;
     }
 
-    this.router.navigate([`/components/${parserName}/enums/${enumItem.id}`]);
+    this.router.navigate([`/components/${parserId}/enums/${enumItem.enum_id}`]);
   }
 
-  onSaveEnum(data: Partial<Enum>) {
-    if (this.editingEnum()) {
-      this.enumService.updateEnum(this.editingEnum()!.id!, data).subscribe(() => {
+  onSaveEnum(data: EnumCreatePayload) {
+    const editing = this.editingEnum();
+    if (editing) {
+      const payload: EnumUpdatePayload = data;
+      this.enumService.updateEnum(editing.enum_id, payload).subscribe(() => {
         this.showFormModal.set(false);
         this.editingEnum.set(null);
         this.loadEnums();
       });
     } else {
-      this.enumService.createEnum(data).subscribe(() => {
+      const parserId = this.parserContext.getParserId();
+      if (parserId == null || parserId < 0) {
+        console.warn('Cannot create enum: no parser selected');
+        return;
+      }
+      this.enumService.createEnumForParser(parserId, data).subscribe(() => {
         this.showFormModal.set(false);
         this.loadEnums();
       });
     }
   }
 
-  onSaveAndAddAnotherEnum(data: Partial<Enum>) {
-    this.enumService.createEnum(data).subscribe(() => {
-      // this.showFormModal.set(false);
+  onSaveAndAddAnotherEnum(data: EnumCreatePayload) {
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null || parserId < 0) {
+      console.warn('Cannot create enum: no parser selected');
+      return;
+    }
+    this.enumService.createEnumForParser(parserId, data).subscribe(() => {
       this.editingEnum.set(null);
       this.loadEnums();
     });
@@ -105,7 +128,7 @@ export class EnumsListComponent implements OnInit {
     this.editingEnum.set(null);
   }
 
-  onDelete(enumItem: Enum) {
+  onDelete(enumItem: EnumDto) {
     this.deletingEnum.set(enumItem);
     this.showDeleteModal.set(true);
   }
@@ -124,27 +147,7 @@ export class EnumsListComponent implements OnInit {
   }
 
   onDownload() {
-    const parserName = this.parserContext.getParserName();
-    if (!parserName) {
-      alert('Please select a parser first.');
-      return;
-    }
-
-    this.enumService.downloadEnums().subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${parserName}_enums.zip`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      },
-      error: (err) => {
-        console.error('Download failed:', err);
-        alert('Failed to download enums. Please try again.');
-      },
-    });
+    // No backend route exists for downloading enums.
+    console.warn('downloadEnums is not implemented on the backend.');
   }
 }

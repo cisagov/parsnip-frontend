@@ -28,20 +28,20 @@
     </div>
   }
 
-  @for (enum of enums(); track enum.id) {
+  @for (enum of enums(); track enum.enum_id) {
     <div class="card enum-item">
       <div class="enum-header">
         <div class="enum-info">
           <div class="enum-label">Enum</div>
-          <h3>{{ enum.name }}</h3>
-          @if (enum.reference) {
-            <p class="reference">{{ enum.reference }}</p>
+          <h3>{{ enum.enum_name }}</h3>
+          @if (enum.enum_reference) {
+            <p class="reference">{{ enum.enum_reference }}</p>
           }
         </div>
 
         <div class="enum-meta">
-          <span class="size-badge">{{ enum.size }} bit</span>
-          <span class="values-count">{{ enum.values?.length || 0 }} values</span>
+          <span class="size-badge">{{ enum.enum_size }} bit</span>
+          <span class="values-count">{{ enum.enum_value_ids?.length || 0 }} values</span>
         </div>
 
         <div class="enum-actions">
@@ -61,8 +61,8 @@
         </div>
       </div>
 
-      @if (enum.note) {
-        <p class="enum-note">{{ enum.note }}</p>
+      @if (enum.enum_notes) {
+        <p class="enum-note">{{ enum.enum_notes }}</p>
       }
     </div>
   }
