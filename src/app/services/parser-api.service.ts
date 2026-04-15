@@ -33,4 +33,8 @@ export class ParserApiService {
   deleteParser(parserId: number) {
     return this.api.delete<void>(`/parsers/${parserId}`);
   }
+
+  generateIL(parserId: number): Observable<Blob> {
+    return this.api.downloadFile(`/parsers/${parserId}/generate_il`);
+  }
 }
