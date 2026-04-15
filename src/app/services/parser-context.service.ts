@@ -19,23 +19,21 @@ export class ParserContextService {
     }
   }
 
-  setParserName(parserName: string | null): void {
-    if (!parserName) {
+  setParserById(parser: ParserRef | null): void {
+    if (!parser) {
       this.clearParser();
       return;
     }
 
     const current = this.selectedParser();
+    if (current?.id === parser.id) return;
 
-    // if already matches, do nothing
-    if (current?.name === parserName) return;
+    this.setParser(parser);
+  }
 
-    // fallback minimal parser object
-    this.setParser({
-      id: -1, // temporary placeholder
-      name: parserName,
-      configurationId: null
-    });
+  /** @deprecated — use setParser(ref) with a real ParserRef (resolve id via ParserApiService first). */
+  setParserName(_parserName: string | null): void {
+    console.warn('ParserContextService.setParserName is deprecated; use setParser(ref) with a real id.');
   }
 
   getParser(): ParserRef | null {
