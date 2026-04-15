@@ -152,7 +152,7 @@ export class ReviewComponent implements OnInit {
   }
 
   goToFiles(): void {
-    this.router.navigate(['/files']);
+    this.router.navigate(['/parsers']);
   }
 
   validateConfiguration(): void {

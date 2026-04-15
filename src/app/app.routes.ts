@@ -12,15 +12,18 @@ export const routes: Routes = [
       .then(m => m.InstructionsComponent)
   },
   {
-    path: 'files',
+    path: 'parsers',
     loadComponent: () => import('./pages/files/files.component')
       .then(m => m.FilesComponent)
   },
   {
-    path: 'files/:parserId',
+    path: 'parsers/:parserId',
     loadComponent: () => import('./features/components/parsers/parser-detail.component/parser-detail.component')
       .then(m => m.ParserDetailComponent)
   },
+  // Legacy /files aliases — keep so bookmarks don't break.
+  { path: 'files', redirectTo: '/parsers', pathMatch: 'full' },
+  { path: 'files/:parserId', redirectTo: '/parsers/:parserId', pathMatch: 'full' },
   {
     path: 'components',
     loadComponent: () => import('./pages/components/components.component')

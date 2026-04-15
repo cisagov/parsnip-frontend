@@ -167,6 +167,6 @@ export class ComponentsComponent implements OnInit {
   }
 
   goToFiles() {
-    this.router.navigate(['/files']);
+    this.router.navigate(['/parsers']);
   }
 }
