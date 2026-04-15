@@ -22,8 +22,8 @@ export class ApiService {
     return this.http.put<T>(`${this.apiUrl}${endpoint}`, data);
   }
 
-  delete<T>(endpoint: string): Observable<T> {
-    return this.http.delete<T>(`${this.apiUrl}${endpoint}`);
+  delete<T>(endpoint: string, body?: any): Observable<T> {
+    return this.http.delete<T>(`${this.apiUrl}${endpoint}`, body !== undefined ? { body } : {});
   }
 
   downloadFile(endpoint: string): Observable<Blob> {
