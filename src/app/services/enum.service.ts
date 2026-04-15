@@ -1,101 +1,91 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap, throwError } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { map, Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { ParserContextService } from './parser-context.service';
-import { Enum, EnumValue } from '../models/enum.model';
+import {
+  EnumCreatePayload,
+  EnumDto,
+  EnumUpdatePayload,
+  EnumValueCreatePayload,
+  EnumValueDto,
+  EnumValueUpdatePayload,
+  EnumsResponseDto,
+} from '../models/enum.model';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class EnumService {
   private readonly api = inject(ApiService);
-  private readonly parserContext = inject(ParserContextService);
-  
-  // Signals for reactive state
-  readonly enums = signal<Enum[]>([]);
-  readonly loading = signal(false);
 
-  getEnums(parserName?: string): Observable<Enum[]> {
-    const parser = parserName || this.parserContext.getParserName();
-    if (!parser) {
-      console.error('No parser selected - cannot get enums');
-      return throwError(() => new Error('No parser selected'));
-    }
+  getEnumsForParser(parserId: number): Observable<EnumDto[]> {
+    return this.api
+      .get<EnumsResponseDto>(`/parsers/${parserId}/enums`)
+      .pipe(map((res) => res.enums));
+  }
 
-    this.loading.set(true);
-    return this.api.get<Enum[]>(`/configurations/${parser}/enums`).pipe(
-      tap(enums => {
-        this.enums.set(enums);
-        this.loading.set(false);
-      })
+  listEnums(): Observable<EnumDto[]> {
+    return this.api.get<EnumsResponseDto>('/enums').pipe(map((res) => res.enums));
+  }
+
+  getEnum(enumId: number): Observable<EnumDto> {
+    return this.api.get<EnumDto>(`/enums/${enumId}`);
+  }
+
+  createEnumForParser(
+    parserId: number,
+    payload: EnumCreatePayload,
+  ): Observable<{ enum_id: number }> {
+    return this.api.post<{ enum_id: number }>(`/parsers/${parserId}/enums`, payload);
+  }
+
+  createEnum(payload: EnumCreatePayload): Observable<{ enum_id: number }> {
+    return this.api.post<{ enum_id: number }>('/enums', payload);
+  }
+
+  updateEnum(enumId: number, payload: EnumUpdatePayload): Observable<void> {
+    return this.api.put<void>(`/enums/${enumId}`, payload);
+  }
+
+  deleteEnum(enumId: number): Observable<void> {
+    return this.api.delete<void>(`/enums/${enumId}`);
+  }
+
+  unlinkEnumFromParser(parserId: number, enumId: number): Observable<void> {
+    return this.api.delete<void>(`/parsers/${parserId}/enums`, { enum_id: enumId });
+  }
+
+  getEnumValues(enumId: number): Observable<EnumValueDto[]> {
+    return this.api
+      .get<{ enum_values: EnumValueDto[] }>(`/enums/${enumId}/enum_values`)
+      .pipe(map((res) => res.enum_values ?? []));
+  }
+
+  getEnumValue(valueId: number): Observable<EnumValueDto> {
+    return this.api.get<EnumValueDto>(`/enum_values/${valueId}`);
+  }
+
+  createEnumValueForEnum(
+    enumId: number,
+    payload: EnumValueCreatePayload,
+  ): Observable<{ enum_value_id: number }> {
+    return this.api.post<{ enum_value_id: number }>(
+      `/enums/${enumId}/enum_values`,
+      payload,
     );
   }
 
-  getEnum(id: number): Observable<Enum> {
-    return this.api.get<Enum>(`/enums/${id}`);
+  updateEnumValue(
+    valueId: number,
+    payload: EnumValueUpdatePayload,
+  ): Observable<void> {
+    return this.api.put<void>(`/enum_values/${valueId}`, payload);
   }
 
-  createEnum(data: Partial<Enum>, parserName?: string): Observable<any> {
-    const parser = parserName || this.parserContext.getParserName();
-    if (!parser) {
-      console.error('No parser selected - cannot create enum');
-      return throwError(() => new Error('No parser selected'));
-    }
-
-    return this.api.post(`/configurations/${parser}/enums`, data).pipe(
-      tap(() => this.getEnums(parser).subscribe())
-    );
+  deleteEnumValue(valueId: number): Observable<void> {
+    return this.api.delete<void>(`/enum_values/${valueId}`);
   }
 
-  updateEnum(id: number, data: Partial<Enum>): Observable<any> {
-    return this.api.put(`/enums/${id}`, data).pipe(
-      tap(() => {
-        const parser = this.parserContext.getParserName();
-        if (parser) {
-          this.getEnums(parser).subscribe();
-        }
-      })
-    );
-  }
-
-  deleteEnum(id: number): Observable<any> {
-    return this.api.delete(`/enums/${id}`).pipe(
-      tap(() => {
-        const parser = this.parserContext.getParserName();
-        if (parser) {
-          this.getEnums(parser).subscribe();
-        }
-      })
-    );
-  }
-
-  downloadEnums(parserName?: string): Observable<Blob> {
-    const parser = parserName || this.parserContext.getParserName();
-    if (!parser) {
-      console.error('No parser selected - cannot download enums');
-      return throwError(() => new Error('No parser selected'));
-    }
-    return this.api.downloadFile(`/configurations/${parser}/enums/download`);
-  }
-
-  // Enum Values
-  getEnumValues(enumId: number): Observable<EnumValue[]> {
-    return this.api.get<EnumValue[]>(`/enums/${enumId}/values`);
-  }
-
-  createEnumValue(enumId: number, data: Partial<EnumValue>): Observable<any> {
-    return this.api.post(`/enums/${enumId}/values`, data);
-  }
-
-  bulkCreateEnumValues(enumId: number, values: Partial<EnumValue>[]): Observable<any> {
-    return this.api.post(`/enums/${enumId}/values/bulk`, { values });
-  }
-
-  updateEnumValue(valueId: number, data: Partial<EnumValue>): Observable<any> {
-    return this.api.put(`/enumvalues/${valueId}`, data);
-  }
-
-  deleteEnumValue(valueId: number): Observable<any> {
-    return this.api.delete(`/enumvalues/${valueId}`);
+  unlinkEnumValueFromEnum(enumId: number, valueId: number): Observable<void> {
+    return this.api.delete<void>(`/enums/${enumId}/enum_values`, {
+      enum_value_id: valueId,
+    });
   }
 }
