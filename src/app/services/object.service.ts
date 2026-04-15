@@ -1,154 +1,218 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap, throwError } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { map, Observable } from 'rxjs';
 import { ApiService } from './api.service';
-import { ParserContextService } from './parser-context.service';
-import { ObjectEntity, ObjectField, ObjectDependency } from '../models/object.model';
-import { Switch, SwitchDependency, SwitchOption } from '../models/switch.model';
+import {
+  ConditionalFieldCreatePayload,
+  ConditionalFieldDto,
+  ConditionalTupleCreatePayload,
+  ConditionalTupleDto,
+  DependencyDto,
+  InputCreatePayload,
+  InputDto,
+  ObjectCreatePayload,
+  ObjectDto,
+  ObjectFieldCreatePayload,
+  ObjectFieldDto,
+  ObjectFieldUpdatePayload,
+  ObjectUpdatePayload,
+  ObjectsResponseDto,
+  UntilConditionalCreatePayload,
+  UntilConditionalDto,
+} from '../models/object.model';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class ObjectService {
   private readonly api = inject(ApiService);
-  private readonly parserContext = inject(ParserContextService);
-  
-  // Signals for reactive state
-  readonly objects = signal<string[]>([]);
-  readonly loading = signal(false);
 
-  getObjects(parserName?: string): Observable<string[]> {
-    const parser = parserName || this.parserContext.getParserName();
-    if (!parser) {
-      console.error('No parser selected - cannot get objects');
-      return throwError(() => new Error('No parser selected'));
-    }
+  getObjectsForParser(parserId: number): Observable<ObjectDto[]> {
+    return this.api
+      .get<ObjectsResponseDto>(`/parsers/${parserId}/objects`)
+      .pipe(map((res) => res.objects));
+  }
 
-    this.loading.set(true);
-    return this.api.get<string[]>(`/configurations/${parser}/objects`).pipe(
-      tap(objects => {
-        this.objects.set(objects);
-        this.loading.set(false);
-      })
+  listObjects(): Observable<ObjectDto[]> {
+    return this.api.get<ObjectsResponseDto>('/objects').pipe(map((res) => res.objects));
+  }
+
+  getObject(objectId: number): Observable<ObjectDto> {
+    return this.api.get<ObjectDto>(`/objects/${objectId}`);
+  }
+
+  createObjectForParser(
+    parserId: number,
+    payload: ObjectCreatePayload,
+  ): Observable<{ object_id: number }> {
+    return this.api.post<{ object_id: number }>(`/parsers/${parserId}/objects`, payload);
+  }
+
+  createObject(payload: ObjectCreatePayload): Observable<{ object_id: number }> {
+    return this.api.post<{ object_id: number }>('/objects', payload);
+  }
+
+  updateObject(objectId: number, payload: ObjectUpdatePayload): Observable<void> {
+    return this.api.put<void>(`/objects/${objectId}`, payload);
+  }
+
+  deleteObject(objectId: number): Observable<void> {
+    return this.api.delete<void>(`/objects/${objectId}`);
+  }
+
+  unlinkObjectFromParser(parserId: number, objectId: number): Observable<void> {
+    return this.api.delete<void>(`/parsers/${parserId}/objects`, { object_id: objectId });
+  }
+
+  getObjectFields(objectId: number): Observable<ObjectFieldDto[]> {
+    return this.api
+      .get<{ object_fields: ObjectFieldDto[] }>(`/objects/${objectId}/object_fields`)
+      .pipe(map((res) => res.object_fields ?? []));
+  }
+
+  getObjectField(fieldId: number): Observable<ObjectFieldDto> {
+    return this.api.get<ObjectFieldDto>(`/object_fields/${fieldId}`);
+  }
+
+  createObjectFieldForObject(
+    objectId: number,
+    payload: ObjectFieldCreatePayload,
+  ): Observable<{ object_field_id: number }> {
+    return this.api.post<{ object_field_id: number }>(
+      `/objects/${objectId}/object_fields`,
+      payload,
     );
   }
 
-  getObject(name: string): Observable<ObjectEntity> {
-    return this.api.get<ObjectEntity>(`/objects/${name}`);
+  createObjectField(
+    payload: ObjectFieldCreatePayload,
+  ): Observable<{ object_field_id: number }> {
+    return this.api.post<{ object_field_id: number }>(`/object_fields`, payload);
   }
 
-  createObject(data: ObjectEntity, parserName?: string): Observable<any> {
-    const parser = parserName || this.parserContext.getParserName();
-    if (!parser) {
-      console.error('No parser selected - cannot create object');
-      return throwError(() => new Error('No parser selected'));
-    }
+  updateObjectField(
+    fieldId: number,
+    payload: ObjectFieldUpdatePayload,
+  ): Observable<void> {
+    return this.api.put<void>(`/object_fields/${fieldId}`, payload);
+  }
 
-    return this.api.post(`/configurations/${parser}/objects`, data).pipe(
-      tap(() => this.getObjects(parser).subscribe())
+  deleteObjectField(fieldId: number): Observable<void> {
+    return this.api.delete<void>(`/object_fields/${fieldId}`);
+  }
+
+  unlinkObjectFieldFromObject(objectId: number, fieldId: number): Observable<void> {
+    return this.api.delete<void>(`/objects/${objectId}/object_fields`, {
+      object_field_id: fieldId,
+    });
+  }
+
+  getInputsForField(fieldId: number): Observable<InputDto[]> {
+    return this.api
+      .get<{ inputs: InputDto[] }>(`/object_fields/${fieldId}/inputs`)
+      .pipe(map((res) => res.inputs ?? []));
+  }
+
+  createInputForField(
+    fieldId: number,
+    payload: InputCreatePayload,
+  ): Observable<{ input_id: number }> {
+    return this.api.post<{ input_id: number }>(
+      `/object_fields/${fieldId}/inputs`,
+      payload,
     );
   }
 
-  updateObject(name: string, data: ObjectEntity): Observable<any> {
-    return this.api.put(`/objects/${name}`, data).pipe(
-      tap(() => {
-        const parser = this.parserContext.getParserName();
-        if (parser) {
-          this.getObjects(parser).subscribe();
-        }
-      })
+  deleteInput(inputId: number): Observable<void> {
+    return this.api.delete<void>(`/inputs/${inputId}`);
+  }
+
+  getUntilConditionalsForField(fieldId: number): Observable<UntilConditionalDto[]> {
+    return this.api
+      .get<{ until_conditionals: UntilConditionalDto[] }>(
+        `/object_fields/${fieldId}/until_conditionals`,
+      )
+      .pipe(map((res) => res.until_conditionals ?? []));
+  }
+
+  createUntilConditionalForField(
+    fieldId: number,
+    payload: UntilConditionalCreatePayload,
+  ): Observable<{ until_conditional_id: number }> {
+    return this.api.post<{ until_conditional_id: number }>(
+      `/object_fields/${fieldId}/until_conditionals`,
+      payload,
     );
   }
 
-  deleteObject(name: string): Observable<any> {
-    return this.api.delete(`/objects/${name}`).pipe(
-      tap(() => {
-        const parser = this.parserContext.getParserName();
-        if (parser) {
-          this.getObjects(parser).subscribe();
-        }
-      })
+  deleteUntilConditional(untilId: number): Observable<void> {
+    return this.api.delete<void>(`/until_conditionals/${untilId}`);
+  }
+
+  getConditionalFieldsForField(fieldId: number): Observable<ConditionalFieldDto[]> {
+    return this.api
+      .get<{ conditional_fields: ConditionalFieldDto[] }>(
+        `/object_fields/${fieldId}/conditional_fields`,
+      )
+      .pipe(map((res) => res.conditional_fields ?? []));
+  }
+
+  createConditionalFieldForField(
+    fieldId: number,
+    payload: ConditionalFieldCreatePayload,
+  ): Observable<{ conditional_field_id: number }> {
+    return this.api.post<{ conditional_field_id: number }>(
+      `/object_fields/${fieldId}/conditional_fields`,
+      payload,
     );
   }
 
-  downloadObjects(parserName?: string): Observable<Blob> {
-    const parser = parserName || this.parserContext.getParserName();
-    if (!parser) {
-      console.error('No parser selected - cannot download objects');
-      return throwError(() => new Error('No parser selected'));
-    }
-    return this.api.downloadFile(`/configurations/${parser}/objects/download`);
+  deleteConditionalField(conditionalId: number): Observable<void> {
+    return this.api.delete<void>(`/conditional_fields/${conditionalId}`);
   }
 
-  // Object Fields
-  createObjectField(objectId: number, data: Partial<ObjectField>): Observable<any> {
-    return this.api.post(`/objects/${objectId}/fields`, data);
+  getConditionalTuplesForField(conditionalId: number): Observable<ConditionalTupleDto[]> {
+    return this.api
+      .get<{ conditional_tuples: ConditionalTupleDto[] }>(
+        `/conditional_fields/${conditionalId}/conditional_tuples`,
+      )
+      .pipe(map((res) => res.conditional_tuples ?? []));
   }
 
-  bulkCreateObjectFields(objectId: number, fields: Partial<ObjectField>[]): Observable<any> {
-    return this.api.post(`/objects/${objectId}/fields/bulk`, { fields });
+  createConditionalTupleForField(
+    conditionalId: number,
+    payload: ConditionalTupleCreatePayload,
+  ): Observable<{ conditional_tuple_id: number }> {
+    return this.api.post<{ conditional_tuple_id: number }>(
+      `/conditional_fields/${conditionalId}/conditional_tuples`,
+      payload,
+    );
   }
 
-  updateObjectField(fieldId: number, data: Partial<ObjectField>): Observable<any> {
-    return this.api.put(`/object-fields/${fieldId}`, data);
+  deleteConditionalTuple(tupleId: number): Observable<void> {
+    return this.api.delete<void>(`/conditional_tuples/${tupleId}`);
   }
 
-  deleteObjectField(fieldId: number): Observable<any> {
-    return this.api.delete(`/object-fields/${fieldId}`);
+  getDependenciesForObject(objectId: number): Observable<DependencyDto[]> {
+    return this.api
+      .get<{ dependencies: DependencyDto[] }>(`/objects/${objectId}/dependencies`)
+      .pipe(map((res) => res.dependencies ?? []));
   }
 
-  // Object Dependencies
-  createObjectDependency(objectId: number, data: ObjectDependency): Observable<any> {
-    return this.api.post(`/objects/${objectId}/dependencies`, data);
+  listDependencies(): Observable<DependencyDto[]> {
+    return this.api
+      .get<{ dependencies: DependencyDto[]; number_of_dependencies?: number }>(
+        '/dependencies',
+      )
+      .pipe(map((res) => res.dependencies ?? []));
   }
 
-  // Switches
-  getSwitches(objectId: number): Observable<Switch[]> {
-    return this.api.get<Switch[]>(`/objects/${objectId}/switches`);
+  linkDependencyToObject(objectId: number, dependencyId: number): Observable<void> {
+    return this.api.put<void>(`/objects/${objectId}/dependencies`, {
+      dependency_id: dependencyId,
+    });
   }
 
-  getSwitch(switchId: number): Observable<Switch> {
-    return this.api.get<Switch>(`/switches/${switchId}`);
-  }
-
-  createSwitch(objectId: number, data: Switch): Observable<any> {
-    return this.api.post(`/objects/${objectId}/switches`, data);
-  }
-
-  updateSwitch(switchId: number, data: Switch): Observable<any> {
-    return this.api.put(`/switches/${switchId}`, data);
-  }
-
-  deleteSwitch(switchId: number): Observable<any> {
-    return this.api.delete(`/switches/${switchId}`);
-  }
-
-  downloadSwitches(): Observable<Blob> {
-    return this.api.downloadFile('/switches/download');
-  }
-
-  // Switch Dependencies
-  getSwitchDependencies(switchId: number): Observable<SwitchDependency[]> {
-    return this.api.get<SwitchDependency[]>(`/switches/${switchId}/dependencies`);
-  }
-
-  createSwitchDependency(switchId: number, data: SwitchDependency): Observable<any> {
-    return this.api.post(`/switches/${switchId}/dependencies`, data);
-  }
-
-  deleteSwitchDependency(depId: number): Observable<any> {
-    return this.api.delete(`/switch-dependencies/${depId}`);
-  }
-
-  // Switch Options
-  getSwitchOptions(switchId: number): Observable<SwitchOption[]> {
-    return this.api.get<SwitchOption[]>(`/switches/${switchId}/options`);
-  }
-
-  createSwitchOption(switchId: number, data: SwitchOption): Observable<any> {
-    return this.api.post(`/switches/${switchId}/options`, data);
-  }
-
-  deleteSwitchOption(optionId: number): Observable<any> {
-    return this.api.delete(`/switch-options/${optionId}`);
+  unlinkDependencyFromObject(objectId: number, dependencyId: number): Observable<void> {
+    return this.api.delete<void>(`/objects/${objectId}/dependencies`, {
+      dependency_id: dependencyId,
+    });
   }
 }
