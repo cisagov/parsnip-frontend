@@ -1,18 +1,37 @@
-import { Component, input, output, OnInit, signal, inject } from '@angular/core';
+import { Component, input, output, OnInit, effect, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { SwitchService } from '../../../../services/switch.service';
-import {
-  SwitchCreatePayload,
-  SwitchDto,
-} from '../../../../models/switch.model';
+import { SwitchDto } from '../../../../models/switch.model';
 import { EnumService } from '../../../../services/enum.service';
 import { ObjectService } from '../../../../services/object.service';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { EnumDto } from '../../../../models/enum.model';
 import { ObjectDto } from '../../../../models/object.model';
 import { BitfieldDto } from '../../../../models/bitfield.model';
+
+export interface SwitchFormOption {
+  switch_option_value: string;
+  action_name: string;
+  action_type: string;
+  reference_type?: string | null;
+  action_size?: number | null;
+  reference_scope?: string | null;
+}
+
+export interface SwitchFormDefaultAction {
+  action_name: string;
+  action_type: string;
+  reference_type?: string | null;
+}
+
+export interface SwitchFormResult {
+  switch_name: string;
+  selected_enum_id: number | null;
+  options: SwitchFormOption[];
+  default_action: SwitchFormDefaultAction | null;
+}
 
 @Component({
   selector: 'app-switch-form-modal',
@@ -25,8 +44,14 @@ export class SwitchFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
   readonly switchToEdit = input<SwitchDto | null>(null);
   readonly parserId = input.required<number>();
-  readonly save = output<SwitchCreatePayload>();
+  readonly save = output<SwitchFormResult>();
   readonly cancel = output<void>();
+
+  private readonly resetOnOpen = effect(() => {
+    if (this.isOpen()) {
+      this.resetForm();
+    }
+  });
 
   private readonly switchService = inject(SwitchService);
   private readonly enumService = inject(EnumService);
@@ -57,10 +82,6 @@ export class SwitchFormModalComponent implements OnInit {
 
   ngOnInit() {
     this.loadParserComponents();
-    this.resetForm();
-  }
-
-  ngOnChanges() {
     this.resetForm();
   }
 
@@ -213,7 +234,10 @@ export class SwitchFormModalComponent implements OnInit {
       return this.formData.switch_name.trim().length > 0;
     }
     if (this.currentStep() === 2) {
-      return this.selectedDependencyEnum.length > 0;
+      return (
+        this.selectedDependencyEnum.length > 0 &&
+        this.enumValues().length > 0
+      );
     }
     return true;
   }
@@ -229,8 +253,36 @@ export class SwitchFormModalComponent implements OnInit {
   }
 
   onSubmit() {
-    const payload: SwitchCreatePayload = {
-      switch_name: this.formData.switch_name,
+    const selectedEnum = this.availableEnums().find(
+      (e: any) => e.enum_name === this.selectedDependencyEnum,
+    );
+    const selectedEnumId = (selectedEnum as any)?.enum_id ?? null;
+
+    const options: SwitchFormOption[] = [...this.options.entries()]
+      .filter(([, opt]) => opt.action_type && opt.action_name)
+      .map(([value, opt]) => ({
+        switch_option_value: value,
+        action_name: opt.action_name,
+        action_type: opt.action_type,
+        reference_type: opt.reference_type || null,
+        action_size: opt.action_size ?? null,
+        reference_scope: opt.reference_scope || null,
+      }));
+
+    const default_action: SwitchFormDefaultAction | null =
+      this.defaultAction.type && this.defaultAction.name
+        ? {
+            action_name: this.defaultAction.name,
+            action_type: this.defaultAction.type,
+            reference_type: this.defaultAction.reference_type || null,
+          }
+        : null;
+
+    const payload: SwitchFormResult = {
+      switch_name: this.formData.switch_name.trim(),
+      selected_enum_id: selectedEnumId,
+      options,
+      default_action,
     };
 
     this.save.emit(payload);

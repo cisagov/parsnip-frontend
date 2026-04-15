@@ -1,7 +1,8 @@
 import { Component, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, Observable } from 'rxjs';
+import { forkJoin, Observable, of } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
 
 import {
   ObjectDto,
@@ -16,7 +17,10 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 import { ObjectsFieldFormModalComponent } from '../objects-field-form-modal.component/objects-field-form-modal.component';
 import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.component/objects-field-delete-modal.component';
 import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-import-modal.component/objects-field-bulk-import-modal.component';
-import { SwitchFormModalComponent } from '../../switches/switch-form-modal.component/switch-form-modal.component';
+import {
+  SwitchFormModalComponent,
+  SwitchFormResult,
+} from '../../switches/switch-form-modal.component/switch-form-modal.component';
 import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
 
@@ -293,10 +297,50 @@ export class ObjectsDetailComponent implements OnInit {
     this.editingSwitch.set(null);
   }
 
-  onSaveSwitch(_data: any) {
-    console.warn('Switch save flow needs to be re-wired against the new API.');
-    this.showSwitchModal.set(false);
-    this.editingSwitch.set(null);
+  onSaveSwitch(data: SwitchFormResult) {
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) {
+      alert('No parser selected.');
+      return;
+    }
+
+    this.switchService
+      .createSwitchForParser(parserId, { switch_name: data.switch_name })
+      .pipe(
+        switchMap(({ switch_id }) => {
+          if (data.options.length === 0) {
+            return of(switch_id);
+          }
+          const optionChains = data.options.map((opt) =>
+            this.switchService
+              .createSwitchAction({
+                switch_action_name: opt.action_name,
+                switch_action_type: opt.action_type,
+                switch_action_reference_type: opt.reference_type ?? null,
+              })
+              .pipe(
+                switchMap(({ switch_action_id }) =>
+                  this.switchService.createSwitchOptionForSwitch(switch_id, {
+                    switch_option_value: opt.switch_option_value,
+                    action_id: switch_action_id,
+                  }),
+                ),
+              ),
+          );
+          return forkJoin(optionChains).pipe(map(() => switch_id));
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.loadSwitches();
+          this.showSwitchModal.set(false);
+          this.editingSwitch.set(null);
+        },
+        error: (err: unknown) => {
+          console.error('Failed to create switch:', err);
+          alert('Failed to create switch.');
+        },
+      });
   }
 
   onCancelSwitchForm() {
