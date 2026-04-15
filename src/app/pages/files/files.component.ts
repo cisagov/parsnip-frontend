@@ -2,13 +2,11 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
-import { ConfigurationService } from '../../services/configuration.service';
 import { ParserApiService } from '../../services/parser-api.service';
 import { ParserRef } from '../../models/parser.model';
 import { ParserFormModalComponent } from '../../features/components/parsers/parser-form-modal.component/parser-form-modal.component';
 import { ParserDeleteModalComponent } from '../../features/components/parsers/parser-delete-modal.component/parser-delete-modal.component';
 import { IconComponent } from '../../shared/icon/icon.component';
-import { Configuration } from '../../models/configuration.model';
 
 @Component({
   selector: 'app-files',
@@ -19,7 +17,6 @@ import { Configuration } from '../../models/configuration.model';
 })
 export class FilesComponent implements OnInit {
   private readonly parserApi = inject(ParserApiService);
-  private readonly configService = inject(ConfigurationService);
   private readonly router = inject(Router);
 
   readonly parsers = signal<ParserRef[]>([]);
@@ -54,10 +51,10 @@ export class FilesComponent implements OnInit {
   }
 
   onEdit(parser: ParserRef): void {
-    this.router.navigate(['/files', parser.name]);
+    this.router.navigate(['/files', parser.id]);
   }
 
-  onSaveParser(data: Partial<Configuration>): void {
+  onSaveParser(data: { parser_name?: string; configuration_id?: number | null }): void {
     const parser_name = data.parser_name?.trim();
 
     if (!parser_name) {
@@ -67,7 +64,7 @@ export class FilesComponent implements OnInit {
 
     const payload = {
       parser_name,
-      configuration_id: data.id ?? null,
+      configuration_id: data.configuration_id ?? null,
     };
 
     const editing = this.editingParser();
@@ -130,18 +127,6 @@ export class FilesComponent implements OnInit {
   }
 
   onDownload(parser: ParserRef): void {
-    this.configService.downloadConfiguration(parser.name).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${parser.name}.zip`;
-        a.click();
-        window.URL.revokeObjectURL(url);
-      },
-      error: (err) => {
-        console.error('Failed to download configuration', err);
-      },
-    });
+    console.warn('Download not yet supported by backend; see compiler pipeline.', parser);
   }
 }

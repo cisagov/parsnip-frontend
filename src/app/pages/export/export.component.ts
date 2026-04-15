@@ -3,7 +3,6 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 
-import { ConfigurationService } from "../../services/configuration.service";
 import { EnumService } from "../../services/enum.service";
 import { BitfieldService } from "../../services/bitfield.service";
 import { ObjectService } from "../../services/object.service";
@@ -21,7 +20,6 @@ import { ParserRef } from "../../models/parser.model";
 })
 export class ExportComponent implements OnInit {
   private readonly router = inject(Router);
-  private readonly configService = inject(ConfigurationService);
   private readonly enumService = inject(EnumService);
   private readonly bitfieldService = inject(BitfieldService);
   private readonly objectService = inject(ObjectService);
@@ -42,30 +40,21 @@ export class ExportComponent implements OnInit {
     effect(() => {
       const parser = this.selectedParser();
       this.selectedParserName = parser?.name ?? "";
+      if (parser?.id != null && parser.id >= 0) {
+        this.loadParser(parser.id);
+      } else {
+        this.clearCounts();
+      }
     });
   }
 
   ngOnInit(): void {
-    // Load parsers from new API
     this.parserApi.getParsers().subscribe({
       next: (parsers) => {
         this.allParsers.set(parsers);
-
         this.parserContext.restoreParser();
-
-        const parser = this.selectedParser();
-        if (parser?.name) {
-          this.loadParser(parser.name);
-        }
       },
       error: (err) => console.error("Failed to load parsers", err),
-    });
-
-    // React to parser changes
-    effect(() => {
-      const parserName = this.selectedParser()?.name ?? "";
-      if (parserName) this.loadParser(parserName);
-      else this.clearCounts();
     });
   }
 
@@ -81,20 +70,19 @@ export class ExportComponent implements OnInit {
     const parser = this.allParsers().find((p) => p.name === parserName);
     if (parser) {
       this.parserContext.setParser(parser);
-      this.loadParser(parser.name);
     }
   }
 
-  private loadParser(parserName: string): void {
-    this.enumService.getEnums(parserName).subscribe((enums) => {
+  private loadParser(parserId: number): void {
+    this.enumService.getEnumsForParser(parserId).subscribe((enums) => {
       this.enumCount.set(enums.length);
     });
 
-    this.bitfieldService.getBitfields(parserName).subscribe((bfs) => {
+    this.bitfieldService.getBitfieldsForParser(parserId).subscribe((bfs) => {
       this.bitfieldCount.set(bfs.length);
     });
 
-    this.objectService.getObjects(parserName).subscribe((objs) => {
+    this.objectService.getObjectsForParser(parserId).subscribe((objs) => {
       this.objectCount.set(objs.length);
     });
   }
@@ -109,105 +97,25 @@ export class ExportComponent implements OnInit {
     this.router.navigate(["/files"]);
   }
 
+  // Download/export endpoints are not implemented by the backend.
+  // Export flow lives in the compiler pipeline, not a backend route.
   exportConfiguration(): void {
-    const parserName = this.selectedParser()?.name;
-    if (!parserName) return;
-
-    this.exporting.set(true);
-
-    this.configService.downloadConfiguration(parserName).subscribe({
-      next: (blob) => {
-        this.downloadFile(blob, `${parserName}_configuration.zip`);
-        this.exporting.set(false);
-      },
-      error: (err) => {
-        console.error("Error exporting configuration:", err);
-        alert("Failed to export configuration. Please try again.");
-        this.exporting.set(false);
-      },
-    });
+    console.warn('Download/export runs through the compiler pipeline, not the API.');
   }
 
   exportEnums(): void {
-    const parserName = this.selectedParser()?.name;
-    if (!parserName) return;
-
-    this.exporting.set(true);
-
-    this.enumService.downloadEnums(parserName).subscribe({
-      next: (blob) => {
-        this.downloadFile(blob, `${parserName}_enums.zip`);
-        this.exporting.set(false);
-      },
-      error: (err) => {
-        console.error("Error exporting enums:", err);
-        alert("Failed to export enums. Please try again.");
-        this.exporting.set(false);
-      },
-    });
+    console.warn('Download/export runs through the compiler pipeline, not the API.');
   }
 
   exportBitfields(): void {
-    const parserName = this.selectedParser()?.name;
-    if (!parserName) return;
-
-    this.exporting.set(true);
-
-    this.bitfieldService.downloadBitfields(parserName).subscribe({
-      next: (blob) => {
-        this.downloadFile(blob, `${parserName}_bitfields.zip`);
-        this.exporting.set(false);
-      },
-      error: (err) => {
-        console.error("Error exporting bitfields:", err);
-        alert("Failed to export bitfields. Please try again.");
-        this.exporting.set(false);
-      },
-    });
+    console.warn('Download/export runs through the compiler pipeline, not the API.');
   }
 
   exportObjects(): void {
-    const parserName = this.selectedParser()?.name;
-    if (!parserName) return;
-
-    this.exporting.set(true);
-
-    this.objectService.downloadObjects(parserName).subscribe({
-      next: (blob) => {
-        this.downloadFile(blob, `${parserName}_objects.zip`);
-        this.exporting.set(false);
-      },
-      error: (err) => {
-        console.error("Error exporting objects:", err);
-        alert("Failed to export objects. Please try again.");
-        this.exporting.set(false);
-      },
-    });
+    console.warn('Download/export runs through the compiler pipeline, not the API.');
   }
 
   exportAll(): void {
-    const parserName = this.selectedParser()?.name;
-    if (!parserName) return;
-
-    this.exporting.set(true);
-
-    this.configService.downloadConfiguration(parserName).subscribe({
-      next: (blob) => this.downloadFile(blob, `${parserName}_configuration.zip`),
-      error: (err) => console.error(err),
-    });
-
-    setTimeout(() => this.exportEnums(), 500);
-    setTimeout(() => this.exportBitfields(), 1000);
-    setTimeout(() => this.exportObjects(), 1500);
-    setTimeout(() => this.exporting.set(false), 2000);
-  }
-
-  private downloadFile(blob: Blob, filename: string): void {
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    console.warn('Download/export runs through the compiler pipeline, not the API.');
   }
 }

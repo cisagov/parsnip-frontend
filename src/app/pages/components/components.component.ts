@@ -116,14 +116,14 @@ export class ComponentsComponent implements OnInit {
     switch (tab) {
       case 'enums':
         this.router.navigate(
-          ['/components', parser.name, 'enums', entity.id],
+          ['/components', parser.id, 'enums', entity.enum_id ?? entity.id],
           { state: navState },
         );
         break;
 
       case 'bitfields':
         this.router.navigate(
-          ['/components', parser.name, 'bitfields', entity.id],
+          ['/components', parser.id, 'bitfields', entity.bitfield_id ?? entity.id],
           {
             state: {
               ...navState,
@@ -135,7 +135,7 @@ export class ComponentsComponent implements OnInit {
 
       case 'objects':
         this.router.navigate(
-          ['/components', parser.name, 'objects', entity.name],
+          ['/components', parser.id, 'objects', entity.object_id ?? entity.id],
           {
             state: {
               ...navState,

@@ -2,7 +2,8 @@ import { Component, inject, OnInit, signal, effect } from "@angular/core";
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 import { ConfigurationService } from '../../services/configuration.service';
 import { EnumService } from '../../services/enum.service';
@@ -12,6 +13,10 @@ import { ParserApiService } from '../../services/parser-api.service';
 import { ParserContextService } from '../../services/parser-context.service';
 import { ParserSelectorComponent } from '../../shared/parser-selector/parser-selector.component';
 import { ParserRef } from '../../models/parser.model';
+import { EnumDto } from '../../models/enum.model';
+import { BitfieldDto } from '../../models/bitfield.model';
+import { ObjectDto } from '../../models/object.model';
+import { ConfigurationDto } from '../../models/configuration.model';
 
 @Component({
   selector: 'app-review',
@@ -32,11 +37,10 @@ export class ReviewComponent implements OnInit {
   readonly allParsers = signal<ParserRef[]>([]);
   readonly selectedParser = this.parserContext.selectedParser;
 
-  readonly enums = signal<any[]>([]);
-  readonly bitfields = signal<any[]>([]);
-  readonly objectNames = signal<string[]>([]);
-  readonly objectDetails = signal<any[]>([]);
-  readonly parserDetails = signal<any>(null);
+  readonly enums = signal<EnumDto[]>([]);
+  readonly bitfields = signal<BitfieldDto[]>([]);
+  readonly objects = signal<ObjectDto[]>([]);
+  readonly parserDetails = signal<ConfigurationDto | null>(null);
   readonly loading = signal(false);
   readonly validationMessages = signal<string[]>([]);
 
@@ -57,8 +61,8 @@ export class ReviewComponent implements OnInit {
         this.parserContext.restoreParser();
 
         const parser = this.selectedParser();
-        if (parser?.name) {
-          this.loadParser(parser.name);
+        if (parser?.id != null && parser.id >= 0) {
+          this.loadParser(parser.id);
         }
       },
       error: (err) => {
@@ -79,46 +83,28 @@ export class ReviewComponent implements OnInit {
     const parser = this.allParsers().find((p) => p.name === parserName);
     if (parser) {
       this.parserContext.setParser(parser);
-      this.loadParser(parser.name);
+      this.loadParser(parser.id);
     }
   }
 
-  private loadParser(parserName: string): void {
+  private loadParser(parserId: number): void {
     this.loading.set(true);
 
     forkJoin({
-      parser: this.configService.getConfiguration(parserName),
-      enums: this.enumService.getEnums(parserName),
-      bitfields: this.bitfieldService.getBitfields(parserName),
-      objectNames: this.objectService.getObjects(parserName),
+      parser: this.configService
+        .getParserConfiguration(parserId)
+        .pipe(catchError(() => of(null))),
+      enums: this.enumService.getEnumsForParser(parserId),
+      bitfields: this.bitfieldService.getBitfieldsForParser(parserId),
+      objects: this.objectService.getObjectsForParser(parserId),
     }).subscribe({
       next: (data) => {
         this.parserDetails.set(data.parser);
         this.enums.set(data.enums);
         this.bitfields.set(data.bitfields);
-        this.objectNames.set(data.objectNames);
-
-        if (data.objectNames.length > 0) {
-          const objectRequests = data.objectNames.map((name) =>
-            this.objectService.getObject(name)
-          );
-
-          forkJoin(objectRequests).subscribe({
-            next: (objects) => {
-              this.objectDetails.set(objects);
-              this.validateConfiguration();
-              this.loading.set(false);
-            },
-            error: (err) => {
-              console.error('Error loading object details:', err);
-              this.loading.set(false);
-            },
-          });
-        } else {
-          this.objectDetails.set([]);
-          this.validateConfiguration();
-          this.loading.set(false);
-        }
+        this.objects.set(data.objects);
+        this.validateConfiguration();
+        this.loading.set(false);
       },
       error: (err) => {
         console.error('Error loading parser data:', err);
@@ -130,34 +116,36 @@ export class ReviewComponent implements OnInit {
   private clearPageData(): void {
     this.enums.set([]);
     this.bitfields.set([]);
-    this.objectNames.set([]);
-    this.objectDetails.set([]);
+    this.objects.set([]);
     this.parserDetails.set(null);
     this.validationMessages.set([]);
   }
 
-  goToEnum(enumId: string | number): void {
-    if (!this.selectedParserName) return;
-    this.router.navigate(['/components', this.selectedParserName, 'enums', enumId]);
+  goToEnum(enumId: number): void {
+    const parserId = this.selectedParser()?.id;
+    if (parserId == null) return;
+    this.router.navigate(['/components', parserId, 'enums', enumId]);
   }
 
-  goToBitfield(bitfieldId: string | number): void {
-    if (!this.selectedParserName) return;
-    this.router.navigate(['/components', this.selectedParserName, 'bitfields', bitfieldId]);
+  goToBitfield(bitfieldId: number): void {
+    const parserId = this.selectedParser()?.id;
+    if (parserId == null) return;
+    this.router.navigate(['/components', parserId, 'bitfields', bitfieldId]);
   }
 
-  goToObject(objectName: string): void {
-    if (!this.selectedParserName) return;
-    this.router.navigate(['/components', this.selectedParserName, 'objects', objectName]);
+  goToObject(objectId: number): void {
+    const parserId = this.selectedParser()?.id;
+    if (parserId == null) return;
+    this.router.navigate(['/components', parserId, 'objects', objectId]);
   }
 
   goToComponentsTab(tab: 'enums' | 'bitfields' | 'objects'): void {
-    const parserName = this.selectedParserName || this.selectedParser()?.name;
-    if (!parserName) return;
+    const parser = this.selectedParser();
+    if (!parser) return;
 
-    this.router.navigate(['/components', parserName], {
+    this.router.navigate(['/components', parser.id], {
       state: {
-        selectedParser: parserName,
+        selectedParserId: parser.id,
         activeTab: tab,
       },
     });
@@ -175,28 +163,28 @@ export class ReviewComponent implements OnInit {
       messages.push('Parser has no entry point defined');
     }
 
-    if (this.objectDetails().length === 0) {
+    if (this.objects().length === 0) {
       messages.push('No objects defined, parser may not function correctly');
     }
 
-    const emptyObjects = this.objectDetails().filter(
-      (obj) => !obj.fields || obj.fields.length === 0
+    const emptyObjects = this.objects().filter(
+      (obj) => !obj.object_field_ids || obj.object_field_ids.length === 0
     );
     if (emptyObjects.length > 0) {
       messages.push(
         `${emptyObjects.length} object(s) have no fields defined: ${emptyObjects
-          .map((o) => o.name)
+          .map((o) => o.object_name)
           .join(', ')}`
       );
     }
 
     const emptyEnums = this.enums().filter(
-      (e) => !e.values || e.values.length === 0
+      (e) => !e.enum_value_ids || e.enum_value_ids.length === 0
     );
     if (emptyEnums.length > 0) {
       messages.push(
         `${emptyEnums.length} enum(s) have no values defined: ${emptyEnums
-          .map((e) => e.name)
+          .map((e) => e.enum_name)
           .join(', ')}`
       );
     }

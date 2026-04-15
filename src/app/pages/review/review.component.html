@@ -68,7 +68,7 @@
       >
         <div class="summary-icon">📦</div>
         <div class="summary-content">
-          <h3>{{ objectNames().length }}</h3>
+          <h3>{{ objects().length }}</h3>
           <p>Objects</p>
         </div>
       </div>
@@ -89,7 +89,7 @@
     <!-- Parser Details -->
     @if (parserDetails()) {
       <div class="card details-section">
-        <h2>Parser Configuration: {{ parserDetails()!.parser_name }}</h2>
+        <h2>Parser Configuration: {{ selectedParser()?.name }}</h2>
         <div class="config-details">
           <div class="config-row">
             <strong>Entry Point:</strong>
@@ -98,18 +98,18 @@
           <div class="config-row">
             <strong>Protocol:</strong>
             <span>
-              {{ parserDetails()!.uses_tcp_ip ? 'TCP/IP' : 'Layer 2' }}
+              {{ parserDetails()!.uses_tcp ? 'TCP/IP' : 'Layer 2' }}
             </span>
           </div>
-          @if (parserDetails()!.uses_tcp_ip) {
+          @if (parserDetails()!.uses_tcp) {
             <div class="config-row">
               <strong>Transport:</strong>
               <span>{{ parserDetails()!.uses_udp ? 'UDP' : 'TCP' }}</span>
             </div>
-            @if (parserDetails()!.port_tuples?.length > 0) {
+            @if (parserDetails()!.port_tuple_ids?.length) {
               <div class="config-row">
-                <strong>Ports:</strong>
-                <span>{{ parserDetails()!.port_tuples.join(', ') }}</span>
+                <strong>Ports (tuple ids):</strong>
+                <span>{{ parserDetails()!.port_tuple_ids.join(', ') }}</span>
               </div>
             }
           } @else if (parserDetails()!.ethernet_protocol_number) {
@@ -141,28 +141,28 @@
         <p class="empty-text">No enums defined for this parser</p>
       } @else {
         <div class="items-grid">
-          @for (enum of enums(); track enum.id) {
+          @for (enumItem of enums(); track enumItem.enum_id) {
             <div
               class="item-card"
               role="link"
               tabindex="0"
-              [routerLink]="['/components', selectedParserName, 'enums', enum.id]"
-              [attr.aria-label]="'Open enum ' + enum.name"
-              (keydown.enter)="goToEnum(enum.id)"
-              (keydown.space)="goToEnum(enum.id); $event.preventDefault()"
+              [routerLink]="['/components', selectedParser()?.id, 'enums', enumItem.enum_id]"
+              [attr.aria-label]="'Open enum ' + enumItem.enum_name"
+              (keydown.enter)="goToEnum(enumItem.enum_id)"
+              (keydown.space)="goToEnum(enumItem.enum_id); $event.preventDefault()"
             >
               <div class="item-header">
-                <strong>{{ enum.name }}</strong>
-                <span class="badge">{{ enum.size }} bit</span>
+                <strong>{{ enumItem.enum_name }}</strong>
+                <span class="badge">{{ enumItem.enum_size }} bit</span>
               </div>
               <div class="item-details">
                 <div class="detail-row">
                   <span class="label">Reference:</span>
-                  <span>{{ enum.reference || 'N/A' }}</span>
+                  <span>{{ enumItem.enum_reference || 'N/A' }}</span>
                 </div>
                 <div class="detail-row">
                   <span class="label">Values:</span>
-                  <span>{{ enum.values?.length || 0 }} defined</span>
+                  <span>{{ enumItem.enum_value_ids?.length || 0 }} defined</span>
                 </div>
               </div>
             </div>
@@ -178,14 +178,14 @@
         <p class="empty-text">No bitfields defined for this parser</p>
       } @else {
         <div class="items-grid">
-          @for (bitfield of bitfields(); track bitfield.id) {
+          @for (bitfield of bitfields(); track bitfield.bitfield_id) {
             <div class="item-card"
               role="link"
               tabindex="0"
-              [routerLink]="['/components', selectedParserName, 'bitfields', bitfield.id]"
+              [routerLink]="['/components', selectedParser()?.id, 'bitfields', bitfield.bitfield_id]"
               [attr.aria-label]="'Open bitfield ' + bitfield.bitfield_name"
-              (keydown.enter)="goToBitfield(bitfield.id)"
-              (keydown.space)="goToBitfield(bitfield.id); $event.preventDefault()"
+              (keydown.enter)="goToBitfield(bitfield.bitfield_id)"
+              (keydown.space)="goToBitfield(bitfield.bitfield_id); $event.preventDefault()"
             >
               <div class="item-header">
                 <strong>{{ bitfield.bitfield_name }}</strong>
@@ -198,11 +198,11 @@
                 </div>
                 <div class="detail-row">
                   <span class="label">Endianness:</span>
-                  <span>{{ bitfield.endianness || 'N/A' }}</span>
+                  <span>{{ bitfield.bitfield_endianness || 'N/A' }}</span>
                 </div>
                 <div class="detail-row">
                   <span class="label">Fields:</span>
-                  <span>{{ bitfield.fields?.length || 0 }} defined</span>
+                  <span>{{ bitfield.bitfield_field_ids?.length || 0 }} defined</span>
                 </div>
               </div>
             </div>
@@ -213,36 +213,32 @@
 
     <!-- Objects -->
     <div class="card details-section">
-      <h2>Objects ({{ objectDetails().length }})</h2>
-      @if (objectDetails().length === 0) {
+      <h2>Objects ({{ objects().length }})</h2>
+      @if (objects().length === 0) {
         <p class="empty-text">No objects defined for this parser</p>
       } @else {
         <div class="items-grid">
-          @for (obj of objectDetails(); track obj.id) {
+          @for (obj of objects(); track obj.object_id) {
             <div class="item-card"
               role="link"
               tabindex="0"
-              [routerLink]="['/components', selectedParserName, 'objects', obj.name]"
-              [attr.aria-label]="'Open object ' + obj.name"
-              (keydown.enter)="goToObject(obj.name)"
-              (keydown.space)="goToObject(obj.name); $event.preventDefault()"
+              [routerLink]="['/components', selectedParser()?.id, 'objects', obj.object_id]"
+              [attr.aria-label]="'Open object ' + obj.object_name"
+              (keydown.enter)="goToObject(obj.object_id)"
+              (keydown.space)="goToObject(obj.object_id); $event.preventDefault()"
             >
               <div class="item-header">
-                <strong>{{ obj.name }}</strong>
-                <span class="badge">{{ obj.scope }}</span>
+                <strong>{{ obj.object_name }}</strong>
+                <span class="badge">scope {{ obj.scope_id ?? '—' }}</span>
               </div>
               <div class="item-details">
                 <div class="detail-row">
                   <span class="label">Reference:</span>
-                  <span>{{ obj.reference || 'N/A' }}</span>
+                  <span>{{ obj.object_reference || 'N/A' }}</span>
                 </div>
                 <div class="detail-row">
                   <span class="label">Fields:</span>
-                  <span>{{ obj.fields?.length || 0 }} defined</span>
-                </div>
-                <div class="detail-row">
-                  <span class="label">Endianness:</span>
-                  <span>{{ obj.endianness || 'N/A' }}</span>
+                  <span>{{ obj.object_field_ids?.length || 0 }} defined</span>
                 </div>
               </div>
             </div>
