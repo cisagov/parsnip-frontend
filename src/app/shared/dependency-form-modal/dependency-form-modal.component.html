@@ -1,0 +1,62 @@
+<app-modal [isOpen]="isOpen()" title="Add Dependency" (close)="onCancel()">
+  <div class="modal-body">
+    <div class="form-group">
+      <label for="dep_name">Name</label>
+      <input id="dep_name" type="text" [(ngModel)]="formData.name" placeholder="e.g. messageType" />
+    </div>
+
+    <div class="form-group">
+      <label for="dep_type">Type</label>
+      <select id="dep_type" [(ngModel)]="formData.type" (ngModelChange)="onTypeChange()">
+        <option value="">Select type...</option>
+        <option value="uint">uint</option>
+        <option value="int">int</option>
+        <option value="enum">enum</option>
+        <option value="object">object</option>
+        <option value="bitfield">bitfield</option>
+        <option value="bool">bool</option>
+        <option value="bytes">bytes</option>
+      </select>
+    </div>
+
+    @if (needsSize()) {
+      <div class="form-group">
+        <label for="dep_size">Size (bits)</label>
+        <select id="dep_size" [(ngModel)]="formData.size">
+          <option [ngValue]="null">Select size...</option>
+          <option [ngValue]="8">8</option>
+          <option [ngValue]="16">16</option>
+          <option [ngValue]="32">32</option>
+          <option [ngValue]="64">64</option>
+        </select>
+      </div>
+    }
+
+    @if (needsReference()) {
+      <div class="form-group">
+        <label for="dep_ref">Reference Type</label>
+        <select id="dep_ref" [(ngModel)]="formData.reference_type">
+          <option value="">Select reference...</option>
+          @for (ref of getReferenceOptions(); track ref) {
+            <option [value]="ref">{{ ref }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="dep_scope">Scope</label>
+        <input id="dep_scope" type="text" [(ngModel)]="formData.scope" placeholder="general" />
+      </div>
+    }
+
+    <div class="form-group">
+      <label for="dep_desc">Description (optional)</label>
+      <input id="dep_desc" type="text" [(ngModel)]="formData.description" />
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+    <button class="btn btn-primary" [disabled]="!isValid()" (click)="onSubmit()">Create</button>
+  </div>
+</app-modal>
