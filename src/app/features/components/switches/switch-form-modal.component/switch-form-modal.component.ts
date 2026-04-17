@@ -215,7 +215,7 @@ export class SwitchFormModalComponent implements OnInit {
       return this.availableEnums().map((e: any) => e.enum_name);
     if (type === 'bitfield')
       return this.availableBitfields().map((b: any) => b.bitfield_name);
-    if (type === 'list') return ['object', 'enum', 'bitfield', 'int', 'bytes'];
+    if (type === 'list') return ['object', 'enum', 'bitfield', 'uint', 'int', 'bytes'];
     return [];
   }
 
