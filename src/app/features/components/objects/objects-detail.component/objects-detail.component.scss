@@ -127,42 +127,47 @@
     .info-item {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     }
 
     .info-item h3 {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
-    color: var(--text-dark);
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
     margin: 0;
     }
 
     .info-label {
-    font-size: 11px;
-    color: var(--text-light);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    font-size: 14px;
+    color: var(--text-dark);
     font-weight: 500;
+    word-break: break-word;
     }
 
 
-    /* Fields Table */
-    .fields-section {
-    margin-top: 24px;
+    /* Content Sections (fields / dependencies / switches) */
+    .fields-section,
+    .dependencies-section,
+    .switches-section {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-color);
     }
 
     .section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     }
 
     .section-header h3 {
     margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text-light);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-dark);
     }
 
     .header-actions {
@@ -233,30 +238,6 @@
         color: var(--primary-color);
         border: none;
         background: transparent;
-        /* padding: 10px 20px; */
-        border-radius: 20px;
-        font-size: 14px;
-        font-weight: 500;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        transition: all 0.2s;
-    }
-
-    .btn-add:hover {
-        transform: scale(1.1);
-    }
-
-    .btn-add span {
-        font-size: 18px;
-    }
-
-    .btn-add {
-        color: var(--primary-color);
-        border: none;
-        background: transparent;
-        /* padding: 10px 20px; */
         border-radius: 20px;
         font-size: 14px;
         font-weight: 500;
@@ -307,6 +288,11 @@
     text-align: center;
     color: var(--text-light);
     font-style: italic;
+    padding: 24px 16px;
+    background-color: #fafafa;
+    border: 1px dashed var(--border-color);
+    border-radius: 8px;
+    margin: 0;
     }
 
     .spinner {
@@ -320,12 +306,6 @@
     }
 
     /* Switches Section */
-    .switches-section {
-    margin: 32px 0;
-    padding: 24px 0;
-    border-top: 1px solid #e0e0e0;
-    }
-
     .switches-list {
     display: flex;
     flex-direction: column;
@@ -347,7 +327,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 5px 16px;
+    padding: 10px 16px;
     background: #f9f9f9;
     border-bottom: 1px solid var(--border-color);
     }

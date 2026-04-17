@@ -3,7 +3,7 @@
     <div class="expanded-pane">
       <div class="expanded-header">
         <div class="name">
-            <span class="current-parser">Parser - {{ currentParser }}</span>
+            <span class="current-parser">Parser - {{ parserContext.selectedParser()?.name || '...' }}</span>
             <h1>
               {{ object()!.object_name }}
               <span>Object</span>
@@ -137,6 +137,54 @@
             </div>
           }
         </div>
+
+        <!-- Dependencies Section -->
+        <div class="dependencies-section">
+          <div class="section-header">
+            <h3>Dependencies ({{ objectDependencies().length }})</h3>
+            <button class="btn-add" (click)="onAddDependency()" title="Add Dependency">
+              <app-icon name="plus-circle" [size]="20"></app-icon>
+            </button>
+          </div>
+          @if (objectDependencies().length === 0) {
+            <p class="empty-state">No dependencies defined.</p>
+          } @else {
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Size</th>
+                  <th>Reference</th>
+                  <th>Scope</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (dep of objectDependencies(); track dep.dependency_id) {
+                  <tr>
+                    <td>{{ dep.name }}</td>
+                    <td>{{ dep.type }}</td>
+                    <td>{{ dep.size ?? '-' }}</td>
+                    <td>{{ dep.reference_type ?? '-' }}</td>
+                    <td>{{ dep.scope ?? '-' }}</td>
+                    <td>
+                      <button class="btn-icon-small" (click)="onRemoveDependency(dep.dependency_id)" title="Remove">
+                        <app-icon name="trash-2" [size]="14"></app-icon>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+
+        <app-dependency-form-modal
+          [isOpen]="showDependencyModal()"
+          (save)="onSaveDependency($event)"
+          (cancel)="onCancelDependencyForm()"
+        />
 
         <!-- Switches Section -->
         <div class="switches-section">

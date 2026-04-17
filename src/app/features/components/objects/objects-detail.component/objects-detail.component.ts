@@ -5,16 +5,21 @@ import { forkJoin, Observable, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 
 import {
+  DependencyCreatePayload,
+  DependencyDto,
   ObjectDto,
-  ObjectFieldCreatePayload,
   ObjectFieldDto,
 } from '../../../../models/object.model';
 import { ObjectService } from '../../../../services/object.service';
+import { ParserApiService } from '../../../../services/parser-api.service';
 import { SwitchService } from '../../../../services/switch.service';
 import { SwitchDto } from '../../../../models/switch.model';
 
 import { IconComponent } from '../../../../shared/icon/icon.component';
-import { ObjectsFieldFormModalComponent } from '../objects-field-form-modal.component/objects-field-form-modal.component';
+import {
+  ObjectsFieldFormModalComponent,
+  ObjectFieldFormResult,
+} from '../objects-field-form-modal.component/objects-field-form-modal.component';
 import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.component/objects-field-delete-modal.component';
 import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-import-modal.component/objects-field-bulk-import-modal.component';
 import {
@@ -22,6 +27,7 @@ import {
   SwitchFormResult,
 } from '../../switches/switch-form-modal.component/switch-form-modal.component';
 import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
+import { DependencyFormModalComponent } from '../../../../shared/dependency-form-modal/dependency-form-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
 
 @Component({
@@ -35,6 +41,7 @@ import { ParserContextService } from '../../../../services/parser-context.servic
     ObjectsFieldsBulkImportModalComponent,
     SwitchFormModalComponent,
     SwitchDeleteModalComponent,
+    DependencyFormModalComponent,
   ],
   templateUrl: './objects-detail.component.html',
   styleUrls: ['./objects-detail.component.scss'],
@@ -43,6 +50,7 @@ export class ObjectsDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly objectService = inject(ObjectService);
+  private readonly parserApi = inject(ParserApiService);
   private readonly switchService = inject(SwitchService);
   readonly parserContext = inject(ParserContextService);
 
@@ -63,17 +71,23 @@ export class ObjectsDetailComponent implements OnInit {
   readonly showSwitchDeleteModal = signal(false);
   readonly editingSwitch = signal<SwitchDto | null>(null);
   readonly deletingSwitch = signal<SwitchDto | null>(null);
-  currentParser: string | null = '';
+
+  readonly objectDependencies = signal<DependencyDto[]>([]);
+  readonly showDependencyModal = signal(false);
 
   ngOnInit() {
-    const parserName = this.parserContext.getParserName();
-    this.currentParser = parserName;
-
     const parserIdParam = this.route.snapshot.paramMap.get('parserId');
     if (parserIdParam && !Number.isNaN(Number(parserIdParam))) {
+      const routeParserId = Number(parserIdParam);
       const existing = this.parserContext.getParser();
-      if (!existing || existing.id !== Number(parserIdParam)) {
-        this.parserContext.setParser({ id: Number(parserIdParam), name: '', configurationId: null });
+      if (!existing || existing.id !== routeParserId) {
+        this.parserContext.setParser({ id: routeParserId, name: '', configurationId: null });
+      }
+      if (!existing || existing.id !== routeParserId || existing.configurationId == null) {
+        this.parserApi.getParser(routeParserId).subscribe({
+          next: (parser) => this.parserContext.setParser(parser),
+          error: (err) => console.error('Failed to hydrate parser context:', err),
+        });
       }
     }
 
@@ -94,6 +108,7 @@ export class ObjectsDetailComponent implements OnInit {
         this.object.set(obj);
         this.loadFields();
         this.loadSwitches();
+        this.loadDependencies();
       },
       error: (err) => {
         console.error('Error loading object:', err);
@@ -169,16 +184,26 @@ export class ObjectsDetailComponent implements OnInit {
     this.deletingField.set(null);
   }
 
-  onSaveField(fieldData: ObjectFieldCreatePayload) {
+  onSaveField(result: ObjectFieldFormResult) {
     const obj = this.object();
     if (!obj) return alert('Cannot save field: missing object');
 
     const editingField = this.editingField();
-    const req$: Observable<unknown> = editingField
-      ? this.objectService.updateObjectField(editingField.object_field_id, fieldData)
-      : this.objectService.createObjectFieldForObject(obj.object_id, fieldData);
+    const req$ = editingField
+      ? this.objectService.updateObjectField(editingField.object_field_id, result.field)
+          .pipe(map(() => editingField.object_field_id))
+      : this.objectService.createObjectFieldForObject(obj.object_id, result.field)
+          .pipe(map((res) => res.object_field_id));
 
-    req$.subscribe({
+    req$.pipe(
+      switchMap((fieldId) => {
+        const deleteExisting$ = editingField
+          ? this.deleteExistingAdvancedOptions(fieldId)
+          : of(null);
+        return deleteExisting$.pipe(map(() => fieldId));
+      }),
+      switchMap((fieldId) => this.createAdvancedOptions(fieldId, result)),
+    ).subscribe({
       next: () => {
         this.showFieldModal.set(false);
         this.editingField.set(null);
@@ -189,6 +214,55 @@ export class ObjectsDetailComponent implements OnInit {
         alert('Failed to save field.');
       },
     });
+  }
+
+  private deleteExistingAdvancedOptions(fieldId: number): Observable<unknown> {
+    return forkJoin({
+      inputs: this.objectService.getInputsForField(fieldId),
+      conditionals: this.objectService.getConditionalFieldsForField(fieldId),
+      untils: this.objectService.getUntilConditionalsForField(fieldId),
+    }).pipe(
+      switchMap(({ inputs, conditionals, untils }) => {
+        const deletes: Observable<unknown>[] = [
+          ...inputs.map((i) => this.objectService.deleteInput(i.input_id)),
+          ...conditionals.map((c) => this.objectService.deleteConditionalField(c.conditional_field_id)),
+          ...untils.map((u) => this.objectService.deleteUntilConditional(u.until_conditional_id)),
+        ];
+        return deletes.length > 0 ? forkJoin(deletes) : of(null);
+      }),
+    );
+  }
+
+  private createAdvancedOptions(fieldId: number, result: ObjectFieldFormResult): Observable<unknown> {
+    const ops: Observable<unknown>[] = [];
+
+    for (const inp of result.inputs) {
+      ops.push(this.objectService.createInputForField(fieldId, inp));
+    }
+
+    if (result.conditionals) {
+      const cond = result.conditionals;
+      ops.push(
+        this.objectService.createConditionalFieldForField(fieldId, {
+          conditional_and: cond.logic === 'AND',
+          conditional_or: cond.logic === 'OR',
+          conditional_tuple_ids: [],
+        }).pipe(
+          switchMap(({ conditional_field_id }) => {
+            const tupleOps = cond.tuples.map((t) =>
+              this.objectService.createConditionalTupleForField(conditional_field_id, t),
+            );
+            return tupleOps.length > 0 ? forkJoin(tupleOps) : of(null);
+          }),
+        ),
+      );
+    }
+
+    if (result.until) {
+      ops.push(this.objectService.createUntilConditionalForField(fieldId, result.until));
+    }
+
+    return ops.length > 0 ? forkJoin(ops) : of(null);
   }
 
   onCancelFieldForm() {
@@ -202,7 +276,7 @@ export class ObjectsDetailComponent implements OnInit {
     this.showBulkImportModal.set(true);
   }
 
-  onSaveBulkImportFields(fields: ObjectFieldCreatePayload[]) {
+  onSaveBulkImportFields(fields: ObjectFieldFormResult[]) {
     const obj = this.object();
     if (!obj) {
       alert('Cannot import fields: missing object');
@@ -217,8 +291,10 @@ export class ObjectsDetailComponent implements OnInit {
 
     this.loadingFields.set(true);
 
-    const requests = fields.map(field =>
-      this.objectService.createObjectFieldForObject(obj.object_id, field),
+    const requests = fields.map(result =>
+      this.objectService.createObjectFieldForObject(obj.object_id, result.field).pipe(
+        switchMap(({ object_field_id }) => this.createAdvancedOptions(object_field_id, result)),
+      ),
     );
 
     forkJoin(requests).subscribe({
@@ -252,13 +328,22 @@ export class ObjectsDetailComponent implements OnInit {
   }
 
   // -------------------- SWITCHES --------------------
-  // NOTE: object-level switch wiring isn't fully exposed via the new API yet,
-  // so we leave most operations as stubs / no-ops to keep the UI compiling.
 
   loadSwitches() {
-    this.switches.set([]);
-    this.loadingSwitches.set(false);
-    void this.switchService;
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) {
+      this.switches.set([]);
+      this.loadingSwitches.set(false);
+      return;
+    }
+    this.loadingSwitches.set(true);
+    this.switchService.getSwitchesForParser(parserId).subscribe({
+      next: (switches) => {
+        this.switches.set(switches);
+        this.loadingSwitches.set(false);
+      },
+      error: () => this.loadingSwitches.set(false),
+    });
   }
 
   onAddSwitch() {
@@ -304,32 +389,15 @@ export class ObjectsDetailComponent implements OnInit {
       return;
     }
 
-    this.switchService
-      .createSwitchForParser(parserId, { switch_name: data.switch_name })
-      .pipe(
-        switchMap(({ switch_id }) => {
-          if (data.options.length === 0) {
-            return of(switch_id);
-          }
-          const optionChains = data.options.map((opt) =>
-            this.switchService
-              .createSwitchAction({
-                switch_action_name: opt.action_name,
-                switch_action_type: opt.action_type,
-                switch_action_reference_type: opt.reference_type ?? null,
-              })
-              .pipe(
-                switchMap(({ switch_action_id }) =>
-                  this.switchService.createSwitchOptionForSwitch(switch_id, {
-                    switch_option_value: opt.switch_option_value,
-                    action_id: switch_action_id,
-                  }),
-                ),
-              ),
-          );
-          return forkJoin(optionChains).pipe(map(() => switch_id));
-        }),
-      )
+    const editing = this.editingSwitch();
+    const switchId$ = editing
+      ? this.resetSwitchChildren(editing.switch_id, data.switch_name).pipe(map(() => editing.switch_id))
+      : this.switchService
+          .createSwitchForParser(parserId, { switch_name: data.switch_name, switch_option_ids: [] })
+          .pipe(map(({ switch_id }) => switch_id));
+
+    switchId$
+      .pipe(switchMap((switch_id) => this.buildSwitchChildren(switch_id, data)))
       .subscribe({
         next: () => {
           this.loadSwitches();
@@ -337,14 +405,198 @@ export class ObjectsDetailComponent implements OnInit {
           this.editingSwitch.set(null);
         },
         error: (err: unknown) => {
-          console.error('Failed to create switch:', err);
-          alert('Failed to create switch.');
+          console.error('Failed to save switch:', err);
+          alert('Failed to save switch.');
         },
       });
+  }
+
+  private resetSwitchChildren(switchId: number, newName: string): Observable<unknown> {
+    return forkJoin({
+      options: this.switchService.getSwitchOptions(switchId),
+      deps: this.switchService.getDependenciesForSwitch(switchId),
+      sw: this.switchService.getSwitch(switchId),
+    }).pipe(
+      switchMap(({ options, deps, sw }) =>
+        this.switchService.updateSwitch(switchId, {
+          switch_name: newName,
+          default_action_id: null,
+        }).pipe(
+          switchMap(() => {
+            const optionDeletes = options.map((opt) =>
+              this.switchService.deleteSwitchOption(opt.switch_option_id).pipe(
+                switchMap(() =>
+                  opt.action_id != null
+                    ? this.switchService.deleteSwitchAction(opt.action_id)
+                    : of(null),
+                ),
+              ),
+            );
+            const defaultActionDelete$ = sw.default_action_id
+              ? this.switchService.deleteSwitchAction(sw.default_action_id)
+              : of(null);
+            const depUnlinks = deps.map((d) =>
+              this.switchService.unlinkDependencyFromSwitch(switchId, d.dependency_id),
+            );
+            const all = [...optionDeletes, defaultActionDelete$, ...depUnlinks];
+            return all.length > 0 ? forkJoin(all) : of(null);
+          }),
+        ),
+      ),
+    );
+  }
+
+  private buildSwitchChildren(switch_id: number, data: SwitchFormResult): Observable<number> {
+    const ops: Observable<unknown>[] = [];
+
+    if (data.selected_enum_name) {
+      ops.push(
+        this.objectService.createDependency({
+          name: data.selected_dependency_name || data.selected_enum_name,
+          type: 'enum',
+          reference_type: data.selected_enum_name,
+          scope: 'general',
+        }).pipe(
+          switchMap(({ dependency_id }) =>
+            this.switchService.linkDependencyToSwitch(switch_id, dependency_id),
+          ),
+        ),
+      );
+    }
+
+    for (const dep of data.additional_dependencies) {
+      ops.push(
+        this.objectService.createDependency(dep).pipe(
+          switchMap(({ dependency_id }) =>
+            this.switchService.linkDependencyToSwitch(switch_id, dependency_id),
+          ),
+        ),
+      );
+    }
+
+    const optionChains = data.options.map((opt) =>
+      this.switchService
+        .createSwitchAction({
+          switch_action_name: opt.action_name,
+          switch_action_type: opt.action_type,
+          // reference_type + scope apply only to complex actions (enum/object/
+          // bitfield/switch). Void and primitive actions legitimately have
+          // neither; list actions carry their target in element_type.
+          ...(opt.reference_type ? { switch_action_reference_type: opt.reference_type } : {}),
+          ...(opt.reference_type && opt.reference_scope
+            ? { switch_action_scope: opt.reference_scope }
+            : opt.reference_type
+              ? { switch_action_scope: 'general' }
+              : {}),
+          ...(opt.action_size != null ? { switch_action_size: opt.action_size } : {}),
+          ...(opt.element_type ? { switch_action_element_type: opt.element_type } : {}),
+        })
+        .pipe(
+          switchMap(({ switch_action_id }) => {
+            const inputOps = (opt.inputs || [])
+              .filter((i) => i.source?.trim())
+              .map((i) =>
+                this.switchService.createInputForAction(switch_action_id, {
+                  source: i.source,
+                  is_additional: i.is_additional,
+                  ...(i.minus != null ? { minus: Number(i.minus) } : {}),
+                }),
+              );
+            const createOption$ = this.switchService.createSwitchOptionForSwitch(switch_id, {
+              switch_option_value: opt.switch_option_value,
+              action_id: switch_action_id,
+            });
+            // Serialize inputs so DB-assigned IDs (and therefore emit order)
+            // match the order the user added them. forkJoin runs concurrently
+            // and leaves input ordering non-deterministic.
+            const serialInputs$ = inputOps.reduce(
+              (acc, op) => acc.pipe(switchMap(() => op)),
+              of(null as unknown),
+            );
+            return forkJoin([createOption$, serialInputs$]);
+          }),
+        ),
+    );
+    if (optionChains.length > 0) ops.push(forkJoin(optionChains));
+
+    if (data.default_action) {
+      const da = data.default_action;
+      ops.push(
+        this.switchService.createSwitchAction({
+          switch_action_name: da.action_name,
+          switch_action_type: da.action_type,
+          ...(da.reference_type
+            ? { switch_action_reference_type: da.reference_type, switch_action_scope: 'general' }
+            : {}),
+          ...(da.action_size != null ? { switch_action_size: da.action_size } : {}),
+          ...(da.element_type ? { switch_action_element_type: da.element_type } : {}),
+          ...(da.until_condition_type ? { switch_action_until_condition_type: da.until_condition_type } : {}),
+          ...(da.until_indicator ? { switch_action_until_indicator: da.until_indicator } : {}),
+          ...(da.until_minus != null ? { switch_action_until_minus: da.until_minus } : {}),
+        }).pipe(
+          switchMap(({ switch_action_id }) =>
+            this.switchService.updateSwitch(switch_id, {
+              switch_name: data.switch_name,
+              default_action_id: switch_action_id,
+            }),
+          ),
+        ),
+      );
+    }
+
+    return ops.length > 0 ? forkJoin(ops).pipe(map(() => switch_id)) : of(switch_id);
   }
 
   onCancelSwitchForm() {
     this.showSwitchModal.set(false);
     this.editingSwitch.set(null);
+  }
+
+  // -------------------- DEPENDENCIES --------------------
+
+  loadDependencies() {
+    const obj = this.object();
+    if (!obj) return;
+    this.objectService.getDependenciesForObject(obj.object_id).subscribe({
+      next: (deps) => this.objectDependencies.set(deps),
+      error: () => this.objectDependencies.set([]),
+    });
+  }
+
+  onAddDependency() {
+    this.showDependencyModal.set(true);
+  }
+
+  onSaveDependency(payload: DependencyCreatePayload) {
+    const obj = this.object();
+    if (!obj) return;
+
+    this.objectService.createDependency(payload).pipe(
+      switchMap(({ dependency_id }) =>
+        this.objectService.linkDependencyToObject(obj.object_id, dependency_id),
+      ),
+    ).subscribe({
+      next: () => {
+        this.showDependencyModal.set(false);
+        this.loadDependencies();
+      },
+      error: (err) => {
+        console.error('Failed to add dependency:', err);
+        alert('Failed to add dependency.');
+      },
+    });
+  }
+
+  onRemoveDependency(depId: number) {
+    const obj = this.object();
+    if (!obj) return;
+    this.objectService.unlinkDependencyFromObject(obj.object_id, depId).subscribe({
+      next: () => this.loadDependencies(),
+      error: (err) => console.error('Failed to remove dependency:', err),
+    });
+  }
+
+  onCancelDependencyForm() {
+    this.showDependencyModal.set(false);
   }
 }
