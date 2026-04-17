@@ -236,8 +236,15 @@ export class ObjectsDetailComponent implements OnInit {
   private createAdvancedOptions(fieldId: number, result: ObjectFieldFormResult): Observable<unknown> {
     const ops: Observable<unknown>[] = [];
 
-    for (const inp of result.inputs) {
-      ops.push(this.objectService.createInputForField(fieldId, inp));
+    // Serialize input POSTs so DB-assigned IDs (and emit order, sorted by id
+    // at the backend) match the order the user authored them. forkJoin runs
+    // observables concurrently and leaves input ordering non-deterministic.
+    if (result.inputs.length > 0) {
+      const inputChain$ = result.inputs.reduce(
+        (acc, inp) => acc.pipe(switchMap(() => this.objectService.createInputForField(fieldId, inp))),
+        of(null as unknown),
+      );
+      ops.push(inputChain$);
     }
 
     if (result.conditionals) {
@@ -249,10 +256,15 @@ export class ObjectsDetailComponent implements OnInit {
           conditional_tuple_ids: [],
         }).pipe(
           switchMap(({ conditional_field_id }) => {
-            const tupleOps = cond.tuples.map((t) =>
-              this.objectService.createConditionalTupleForField(conditional_field_id, t),
+            // Conditional-tuple order is also semantic (compare_il.py does not
+            // sort tuples), so serialize them too.
+            if (cond.tuples.length === 0) return of(null);
+            return cond.tuples.reduce(
+              (acc, t) => acc.pipe(
+                switchMap(() => this.objectService.createConditionalTupleForField(conditional_field_id, t)),
+              ),
+              of(null as unknown),
             );
-            return tupleOps.length > 0 ? forkJoin(tupleOps) : of(null);
           }),
         ),
       );
