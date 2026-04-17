@@ -106,28 +106,35 @@ export class FilesComponent implements OnInit {
               version: '1.0',
             })
             .pipe(
-              switchMap(({ configuration_id }) => {
-                const subresources$ = [];
-                for (const name of data.scopes ?? []) {
-                  subresources$.push(
-                    this.configService.createAndLinkScope(configuration_id, { name }),
-                  );
-                }
-                for (const pt of data.port_tuples ?? []) {
-                  subresources$.push(
-                    this.configService.createAndLinkPortTuple(configuration_id, {
-                      number: pt.number,
-                      tcp_or_udp: pt.tcp_or_udp,
-                    }),
-                  );
-                }
-                return subresources$.length > 0
-                  ? forkJoin(subresources$).pipe(
-                      tap({ error: (err) => console.error('sub-resource chain failed', err) }),
-                      switchMap(() => of({ parser_id, configuration_id })),
-                    )
-                  : of({ parser_id, configuration_id });
-              }),
+              switchMap(({ configuration_id }) =>
+                this.configService.getScopesForConfiguration(configuration_id).pipe(
+                  switchMap((existingScopes) => {
+                    const existingNames = new Set(existingScopes.map((s) => s.name));
+                    const subresources$ = [];
+                    for (const name of data.scopes ?? []) {
+                      if (!existingNames.has(name)) {
+                        subresources$.push(
+                          this.configService.createAndLinkScope(configuration_id, { name }),
+                        );
+                      }
+                    }
+                    for (const pt of data.port_tuples ?? []) {
+                      subresources$.push(
+                        this.configService.createAndLinkPortTuple(configuration_id, {
+                          number: pt.number,
+                          tcp_or_udp: pt.tcp_or_udp,
+                        }),
+                      );
+                    }
+                    return subresources$.length > 0
+                      ? forkJoin(subresources$).pipe(
+                          tap({ error: (err) => console.error('sub-resource chain failed', err) }),
+                          switchMap(() => of({ parser_id, configuration_id })),
+                        )
+                      : of({ parser_id, configuration_id });
+                  }),
+                ),
+              ),
             );
         }),
       )
