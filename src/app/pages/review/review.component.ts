@@ -9,14 +9,16 @@ import { ConfigurationService } from '../../services/configuration.service';
 import { EnumService } from '../../services/enum.service';
 import { BitfieldService } from '../../services/bitfield.service';
 import { ObjectService } from '../../services/object.service';
+import { SwitchService } from '../../services/switch.service';
 import { ParserApiService } from '../../services/parser-api.service';
 import { ParserContextService } from '../../services/parser-context.service';
 import { ParserSelectorComponent } from '../../shared/parser-selector/parser-selector.component';
 import { ParserRef } from '../../models/parser.model';
 import { EnumDto } from '../../models/enum.model';
 import { BitfieldDto } from '../../models/bitfield.model';
-import { ObjectDto } from '../../models/object.model';
-import { ConfigurationDto } from '../../models/configuration.model';
+import { DependencyDto, ObjectDto } from '../../models/object.model';
+import { SwitchDto } from '../../models/switch.model';
+import { ConfigurationDto, PortTupleDto, ScopeDto, UserTypeDto } from '../../models/configuration.model';
 
 @Component({
   selector: 'app-review',
@@ -31,6 +33,7 @@ export class ReviewComponent implements OnInit {
   private readonly enumService = inject(EnumService);
   private readonly bitfieldService = inject(BitfieldService);
   private readonly objectService = inject(ObjectService);
+  private readonly switchService = inject(SwitchService);
   private readonly parserApi = inject(ParserApiService);
   private readonly parserContext = inject(ParserContextService);
 
@@ -40,7 +43,12 @@ export class ReviewComponent implements OnInit {
   readonly enums = signal<EnumDto[]>([]);
   readonly bitfields = signal<BitfieldDto[]>([]);
   readonly objects = signal<ObjectDto[]>([]);
+  readonly switches = signal<SwitchDto[]>([]);
+  readonly dependencies = signal<DependencyDto[]>([]);
+  readonly scopes = signal<ScopeDto[]>([]);
+  readonly userTypes = signal<UserTypeDto[]>([]);
   readonly parserDetails = signal<ConfigurationDto | null>(null);
+  readonly portTuples = signal<PortTupleDto[]>([]);
   readonly loading = signal(false);
   readonly validationMessages = signal<string[]>([]);
 
@@ -93,16 +101,37 @@ export class ReviewComponent implements OnInit {
     forkJoin({
       parser: this.configService
         .getParserConfiguration(parserId)
-        .pipe(catchError(() => of(null))),
+        .pipe(catchError(() => of(null as ConfigurationDto | null))),
       enums: this.enumService.getEnumsForParser(parserId),
       bitfields: this.bitfieldService.getBitfieldsForParser(parserId),
       objects: this.objectService.getObjectsForParser(parserId),
+      switches: this.switchService.getSwitchesForParser(parserId),
+      dependencies: this.objectService.listDependencies(),
     }).subscribe({
       next: (data) => {
         this.parserDetails.set(data.parser);
         this.enums.set(data.enums);
         this.bitfields.set(data.bitfields);
         this.objects.set(data.objects);
+        this.switches.set(data.switches);
+        this.dependencies.set(data.dependencies);
+        if (data.parser?.configuration_id) {
+          forkJoin({
+            pts: this.configService.getPortTuplesForConfiguration(data.parser.configuration_id),
+            scopes: this.configService.getScopesForConfiguration(data.parser.configuration_id),
+            userTypes: this.configService.getUserTypesForConfiguration(data.parser.configuration_id),
+          }).subscribe({
+            next: ({ pts, scopes, userTypes }) => {
+              this.portTuples.set(pts);
+              this.scopes.set(scopes);
+              this.userTypes.set(userTypes);
+            },
+          });
+        } else {
+          this.portTuples.set([]);
+          this.scopes.set([]);
+          this.userTypes.set([]);
+        }
         this.validateConfiguration();
         this.loading.set(false);
       },
@@ -117,8 +146,27 @@ export class ReviewComponent implements OnInit {
     this.enums.set([]);
     this.bitfields.set([]);
     this.objects.set([]);
+    this.switches.set([]);
+    this.dependencies.set([]);
+    this.scopes.set([]);
+    this.userTypes.set([]);
     this.parserDetails.set(null);
+    this.portTuples.set([]);
     this.validationMessages.set([]);
+  }
+
+  formatPortTuples(): string {
+    return this.portTuples()
+      .map((pt) => `${pt.tcp_or_udp}/${pt.number}`)
+      .join(', ');
+  }
+
+  formatScopeNames(): string {
+    return this.scopes().map((s) => s.name).join(', ');
+  }
+
+  formatUserTypeNames(): string {
+    return this.userTypes().map((ut) => ut.type_name).join(', ');
   }
 
   goToEnum(enumId: number): void {

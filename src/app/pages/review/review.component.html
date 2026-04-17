@@ -1,6 +1,6 @@
 <div class="container">
   <h1>Review Configuration</h1>
-  <p class="subtitle">Review and validate your parser configuration</p>
+  <p class="subtitle">Review and validate your parser configuration before export</p>
 
   <!-- Parser Selection -->
   <div class="parser-selector-container">
@@ -29,87 +29,48 @@
       <p class="loading-text">Loading parser details...</p>
     </div>
   } @else {
-    <!-- Summary Cards -->
-    <div class="summary-grid">
-      <div class="card summary-card clickable-card"
-        role="link"
-        tabindex="0"
-        (click)="goToComponentsTab('enums')"
-        (keydown.enter)="goToComponentsTab('enums')"
-        (keydown.space)="goToComponentsTab('enums'); $event.preventDefault()"
-      >
-        <div class="summary-icon">🔢</div>
-        <div class="summary-content">
-          <h3>{{ enums().length }}</h3>
-          <p>Enumerations</p>
-        </div>
+    <!-- Validation Warnings (top of page) -->
+    @if (validationMessages().length > 0) {
+      <div class="card validation-section">
+        <h2>Validation Warnings</h2>
+        <ul class="validation-list">
+          @for (msg of validationMessages(); track $index) {
+            <li class="warning-item">{{ msg }}</li>
+          }
+        </ul>
       </div>
+    }
 
-      <div class="card summary-card clickable-card"
-        role="link"
-        tabindex="0"
-        (click)="goToComponentsTab('bitfields')"
-        (keydown.enter)="goToComponentsTab('bitfields')"
-        (keydown.space)="goToComponentsTab('bitfields'); $event.preventDefault()"
-      >
-        <div class="summary-icon">🔲</div>
-        <div class="summary-content">
-          <h3>{{ bitfields().length }}</h3>
-          <p>BitFields</p>
-        </div>
-      </div>
-
-      <div class="card summary-card clickable-card"
-        role="link"
-        tabindex="0"
-        (click)="goToComponentsTab('objects')"
-        (keydown.enter)="goToComponentsTab('objects')"
-        (keydown.space)="goToComponentsTab('objects'); $event.preventDefault()"
-      >
-        <div class="summary-icon">📦</div>
-        <div class="summary-content">
-          <h3>{{ objects().length }}</h3>
-          <p>Objects</p>
-        </div>
-      </div>
-
-      <div
-        class="card summary-card status-card"
-        [class.valid]="isValid()"
-        [class.warning]="!isValid()"
-      >
-        <div class="summary-icon">{{ isValid() ? '✓' : '⚠' }}</div>
-        <div class="summary-content">
-          <h3>{{ isValid() ? 'Valid' : 'Review' }}</h3>
-          <p>Configuration Status</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Parser Details -->
+    <!-- Parser Configuration -->
     @if (parserDetails()) {
       <div class="card details-section">
         <h2>Parser Configuration: {{ selectedParser()?.name }}</h2>
         <div class="config-details">
           <div class="config-row">
             <strong>Entry Point:</strong>
-            <span>{{ parserDetails()!.entry_point }}</span>
+            <span>{{ parserDetails()!.entry_point || 'Not set' }}</span>
           </div>
           <div class="config-row">
             <strong>Protocol:</strong>
             <span>
-              {{ parserDetails()!.uses_tcp ? 'TCP/IP' : 'Layer 2' }}
+              @if (parserDetails()!.uses_tcp || parserDetails()!.uses_udp) { TCP/IP }
+              @else if (parserDetails()!.uses_layer_2) { Layer 2 }
+              @else { Not configured }
             </span>
           </div>
-          @if (parserDetails()!.uses_tcp) {
+          @if (parserDetails()!.uses_tcp || parserDetails()!.uses_udp) {
             <div class="config-row">
               <strong>Transport:</strong>
-              <span>{{ parserDetails()!.uses_udp ? 'UDP' : 'TCP' }}</span>
+              <span>
+                @if (parserDetails()!.uses_tcp && parserDetails()!.uses_udp) { TCP, UDP }
+                @else if (parserDetails()!.uses_tcp) { TCP }
+                @else { UDP }
+              </span>
             </div>
-            @if (parserDetails()!.port_tuple_ids?.length) {
+            @if (portTuples().length > 0) {
               <div class="config-row">
-                <strong>Ports (tuple ids):</strong>
-                <span>{{ parserDetails()!.port_tuple_ids.join(', ') }}</span>
+                <strong>Ports:</strong>
+                <span>{{ formatPortTuples() }}</span>
               </div>
             }
           } @else if (parserDetails()!.ethernet_protocol_number) {
@@ -118,19 +79,31 @@
               <span>{{ parserDetails()!.ethernet_protocol_number }}</span>
             </div>
           }
-        </div>
-      </div>
-    }
-
-    <!-- Validation Messages -->
-    @if (validationMessages().length > 0) {
-      <div class="card validation-section">
-        <h2>⚠ Validation Warnings</h2>
-        <ul class="validation-list">
-          @for (msg of validationMessages(); track $index) {
-            <li class="warning-item">{{ msg }}</li>
+          @if (scopes().length > 0) {
+            <div class="config-row">
+              <strong>Scopes:</strong>
+              <span>{{ scopes().length }} ({{ formatScopeNames() }})</span>
+            </div>
           }
-        </ul>
+          @if (userTypes().length > 0) {
+            <div class="config-row">
+              <strong>User Types:</strong>
+              <span>{{ userTypes().length }} ({{ formatUserTypeNames() }})</span>
+            </div>
+          }
+          @if (parserDetails()!.conversion_file) {
+            <div class="config-row">
+              <strong>Conversion File:</strong>
+              <span>Uploaded</span>
+            </div>
+          }
+          @if (parserDetails()!.signature_file) {
+            <div class="config-row">
+              <strong>Signature File:</strong>
+              <span>Uploaded</span>
+            </div>
+          }
+        </div>
       </div>
     }
 
@@ -156,10 +129,6 @@
                 <span class="badge">{{ enumItem.enum_size }} bit</span>
               </div>
               <div class="item-details">
-                <div class="detail-row">
-                  <span class="label">Reference:</span>
-                  <span>{{ enumItem.enum_reference || 'N/A' }}</span>
-                </div>
                 <div class="detail-row">
                   <span class="label">Values:</span>
                   <span>{{ enumItem.enum_value_ids?.length || 0 }} defined</span>
@@ -193,14 +162,6 @@
               </div>
               <div class="item-details">
                 <div class="detail-row">
-                  <span class="label">Reference:</span>
-                  <span>{{ bitfield.bitfield_reference || 'N/A' }}</span>
-                </div>
-                <div class="detail-row">
-                  <span class="label">Endianness:</span>
-                  <span>{{ bitfield.bitfield_endianness || 'N/A' }}</span>
-                </div>
-                <div class="detail-row">
                   <span class="label">Fields:</span>
                   <span>{{ bitfield.bitfield_field_ids?.length || 0 }} defined</span>
                 </div>
@@ -229,17 +190,75 @@
             >
               <div class="item-header">
                 <strong>{{ obj.object_name }}</strong>
-                <span class="badge">scope {{ obj.scope_id ?? '—' }}</span>
               </div>
               <div class="item-details">
-                <div class="detail-row">
-                  <span class="label">Reference:</span>
-                  <span>{{ obj.object_reference || 'N/A' }}</span>
-                </div>
                 <div class="detail-row">
                   <span class="label">Fields:</span>
                   <span>{{ obj.object_field_ids?.length || 0 }} defined</span>
                 </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Switches -->
+    <div class="card details-section">
+      <h2>Switches ({{ switches().length }})</h2>
+      @if (switches().length === 0) {
+        <p class="empty-text">No switches defined for this parser</p>
+      } @else {
+        <div class="items-grid">
+          @for (sw of switches(); track sw.switch_id) {
+            <div class="item-card">
+              <div class="item-header">
+                <strong>{{ sw.switch_name }}</strong>
+              </div>
+              <div class="item-details">
+                <div class="detail-row">
+                  <span class="label">Options:</span>
+                  <span>{{ sw.switch_option_ids?.length || 0 }} defined</span>
+                </div>
+                @if (sw.default_action_id) {
+                  <div class="detail-row">
+                    <span class="label">Default:</span>
+                    <span>Configured</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Dependencies -->
+    <div class="card details-section">
+      <h2>Dependencies ({{ dependencies().length }})</h2>
+      @if (dependencies().length === 0) {
+        <p class="empty-text">No dependencies defined</p>
+      } @else {
+        <div class="items-grid">
+          @for (dep of dependencies(); track dep.dependency_id) {
+            <div class="item-card">
+              <div class="item-header">
+                <strong>{{ dep.name }}</strong>
+                <span class="badge">{{ dep.type }}</span>
+              </div>
+              <div class="item-details">
+                @if (dep.reference_type) {
+                  <div class="detail-row">
+                    <span class="label">Reference:</span>
+                    <span>{{ dep.reference_type }}</span>
+                  </div>
+                }
+                @if (dep.size) {
+                  <div class="detail-row">
+                    <span class="label">Size:</span>
+                    <span>{{ dep.size }}</span>
+                  </div>
+                }
               </div>
             </div>
           }
