@@ -197,7 +197,7 @@ export class SwitchFormModalComponent implements OnInit {
   }
 
   needsSize(type: string): boolean {
-    return ['int', 'bytes', 'string'].includes(type);
+    return ['uint', 'int', 'bytes', 'string'].includes(type);
   }
 
   getReferenceLabel(type: string): string {

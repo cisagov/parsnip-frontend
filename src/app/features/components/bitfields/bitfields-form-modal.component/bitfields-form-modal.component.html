@@ -18,18 +18,18 @@
     </div>
 
     <div class="form-group">
-      <label for="bitfield_reference">BitField Reference *</label>
+      <label for="bitfield_reference">BitField Reference</label>
       <input
         type="text"
         id="bitfield_reference"
         name="bitfield_reference"
         [(ngModel)]="formData.bitfield_reference"
-        required
         class="form-control"
         placeholder="e.g., flags, status_bits, ctrl_bits"
       />
       <small class="help-text">
-        Short identifier for code generation (e.g., flags for ProtocolFlags)
+        Optional short identifier for code generation (e.g., flags for
+        ProtocolFlags). Leave blank if no reference is needed.
       </small>
     </div>
 

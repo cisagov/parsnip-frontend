@@ -50,22 +50,22 @@
 
     <div class="form-group">
       <label for="size">Enum Size *</label>
-      <select
+      <input
+        type="number"
         id="size"
         name="size"
         [(ngModel)]="formData.size"
         required
+        min="1"
+        max="64"
+        step="1"
         class="form-control"
-      >
-        <option value="">Select size</option>
-        <option [value]="8">8 bit</option>
-        <option [value]="16">16 bit</option>
-        <option [value]="32">32 bit</option>
-        <option [value]="64">64 bit</option>
-      </select>
-       <small class="help-text">
-            Specifies the bit length used to represent this enum.
-        </small>
+        placeholder="Bit width (1-64)"
+      />
+      <small class="help-text">
+        Bit width of this enum's encoded value. Enums embedded in bitfields may
+        be narrower than a byte (e.g. 3 bits).
+      </small>
     </div>
 
     <div class="form-group">
