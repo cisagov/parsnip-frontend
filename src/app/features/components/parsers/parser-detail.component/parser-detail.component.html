@@ -237,6 +237,9 @@
                     <td>{{ userType.func_name || 'N/A' }}</td>
                     <td>{{ userType.return_type || 'N/A' }}</td>
                     <td>
+                    <button class="btn-icon-small" (click)="onEditUserType(userType)">
+                        <app-icon name="pencil" [size]="14"></app-icon>
+                    </button>
                     <button class="btn-icon-small" (click)="deleteUserType(userType.id!)">
                         <span>🗑</span>
                     </button>
@@ -248,6 +251,59 @@
         } @else {
             <div class="empty-state">No user types defined</div>
         }
+        </div>
+
+        <!-- Protocol Description -->
+        <div class="section">
+          <div class="section-header"><h2>Description</h2></div>
+          @if (editMode()) {
+            <div class="form-group">
+              <label>Short Description</label>
+              <input type="text" [(ngModel)]="editData.short_description" placeholder="Brief protocol summary" />
+            </div>
+            <div class="form-group">
+              <label>Long Description</label>
+              <textarea [(ngModel)]="editData.long_description" rows="4" placeholder="Full protocol description"></textarea>
+            </div>
+          } @else {
+            @if (parser()!.short_description) {
+              <p><strong>Short:</strong> {{ parser()!.short_description }}</p>
+            }
+            @if (parser()!.long_description) {
+              <p><strong>Long:</strong> {{ parser()!.long_description }}</p>
+            }
+            @if (!parser()!.short_description && !parser()!.long_description) {
+              <div class="empty-state">No description set</div>
+            }
+          }
+        </div>
+
+        <!-- Files -->
+        <div class="section">
+          <div class="section-header"><h2>Files</h2></div>
+          @if (editMode()) {
+            <div class="form-group">
+              <label>Conversion File (C++ source)</label>
+              @if (editData.conversion_file) {
+                <span class="file-status">Uploaded</span>
+                <button class="btn-secondary btn-sm" (click)="clearFile('conversion_file')">Clear</button>
+              } @else {
+                <input type="file" (change)="onFileUpload($event, 'conversion_file')" />
+              }
+            </div>
+            <div class="form-group">
+              <label>Signature File (DPD signatures)</label>
+              @if (editData.signature_file) {
+                <span class="file-status">Uploaded</span>
+                <button class="btn-secondary btn-sm" (click)="clearFile('signature_file')">Clear</button>
+              } @else {
+                <input type="file" (change)="onFileUpload($event, 'signature_file')" />
+              }
+            </div>
+          } @else {
+            <p><strong>Conversion File:</strong> {{ parser()!.conversion_file ? 'Uploaded' : 'Not set' }}</p>
+            <p><strong>Signature File:</strong> {{ parser()!.signature_file ? 'Uploaded' : 'Not set' }}</p>
+          }
         </div>
 
         <!-- Quick Actions -->
@@ -263,3 +319,10 @@
     <div class="error">Parser not found</div>
     }
 </div>
+
+<app-user-type-form-modal
+  [isOpen]="userTypeModalOpen"
+  [userTypeToEdit]="editingUserType"
+  (save)="onSaveUserType($event)"
+  (cancel)="onCancelUserType()"
+/>

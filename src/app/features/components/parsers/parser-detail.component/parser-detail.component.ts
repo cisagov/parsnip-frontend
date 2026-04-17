@@ -8,13 +8,17 @@ import {
   ConfigurationCreatePayload,
   ConfigurationDto,
   ConfigurationUpdatePayload,
+  PortTupleDto,
   ScopeDto,
+  UserTypeCreatePayload,
+  UserTypeDto,
 } from '../../../../models/configuration.model';
 import { ParserApiService } from '../../../../services/parser-api.service';
 import { ParserRef } from '../../../../models/parser.model';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { ToastService } from '../../../../services/toast.services';
 import { ScopeModalComponent } from '../../../../shared/scope-modal/scope-modal.component';
+import { UserTypeFormModalComponent } from '../user-type-form-modal.component/user-type-form-modal.component';
 
 interface ParserDetailViewModel {
   id: number;
@@ -34,12 +38,16 @@ interface ParserDetailViewModel {
     func_name: string | null;
     return_type: string | null;
   }>;
+  short_description: string;
+  long_description: string;
+  conversion_file: string | null;
+  signature_file: string | null;
 }
 
 @Component({
   selector: 'app-parser-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, ScopeModalComponent],
+  imports: [CommonModule, FormsModule, IconComponent, ScopeModalComponent, UserTypeFormModalComponent],
   templateUrl: './parser-detail.component.html',
   styleUrls: ['./parser-detail.component.scss'],
 })
@@ -55,9 +63,13 @@ export class ParserDetailComponent implements OnInit {
   readonly loading = signal(true);
   readonly editMode = signal(false);
   readonly parserScopes = signal<ScopeDto[]>([]);
+  readonly parserPortTuples = signal<PortTupleDto[]>([]);
 
   editData: any = {};
   scopeModalOpen = false;
+  userTypeModalOpen = false;
+  editingUserType: UserTypeDto | null = null;
+  readonly parserUserTypes = signal<UserTypeDto[]>([]);
 
   ngOnInit() {
     const idParam = this.route.snapshot.paramMap.get('parserId');
@@ -80,6 +92,10 @@ export class ParserDetailComponent implements OnInit {
         uses_udp: current.uses_udp || false,
         port_tuples: [...(current.port_tuples || [])],
         ethernet_protocol_number: current.ethernet_protocol_number || null,
+        short_description: current.short_description || '',
+        long_description: current.long_description || '',
+        conversion_file: current.conversion_file || null,
+        signature_file: current.signature_file || null,
       };
       this.editMode.set(true);
     }
@@ -191,6 +207,10 @@ export class ParserDetailComponent implements OnInit {
       uses_layer_2: !!this.editData.uses_layer_2,
       ethernet_protocol_number: this.editData.ethernet_protocol_number ?? null,
       version: '1.0',
+      short_description: this.editData.short_description || null,
+      long_description: this.editData.long_description || null,
+      conversion_file: this.editData.conversion_file || null,
+      signature_file: this.editData.signature_file || null,
     };
 
     const configurationId = currentParser.configuration_id;
@@ -231,22 +251,29 @@ export class ParserDetailComponent implements OnInit {
           forkJoin({
             config: this.configService.getParserConfiguration(parserRef.id),
             scopes: this.configService.getScopesForConfiguration(cid),
+            portTuples: this.configService.getPortTuplesForConfiguration(cid),
+            userTypes: this.configService.getUserTypesForConfiguration(cid),
           }).subscribe({
-            next: ({ config, scopes }) => {
-              this.parser.set(this.toViewModel(parserRef, config, scopes));
+            next: ({ config, scopes, portTuples, userTypes }) => {
+              this.parser.set(this.toViewModel(parserRef, config, scopes, portTuples, userTypes));
               this.parserScopes.set(scopes);
+              this.parserPortTuples.set(portTuples);
+              this.parserUserTypes.set(userTypes);
               this.loading.set(false);
             },
             error: (err) => {
               console.error('Error loading configuration or scopes:', err);
-              this.parser.set(this.toViewModel(parserRef, null, []));
+              this.parser.set(this.toViewModel(parserRef, null, [], []));
               this.parserScopes.set([]);
+              this.parserPortTuples.set([]);
+              this.parserUserTypes.set([]);
               this.loading.set(false);
             },
           });
         } else {
-          this.parser.set(this.toViewModel(parserRef, null, []));
+          this.parser.set(this.toViewModel(parserRef, null, [], []));
           this.parserScopes.set([]);
+          this.parserPortTuples.set([]);
           this.loading.set(false);
         }
       },
@@ -322,10 +349,6 @@ export class ParserDetailComponent implements OnInit {
       });
   }
 
-  addUserType() {
-    this.toast.info('User type management coming soon!');
-  }
-
   deleteUserType(id: number) {
     if (confirm('Are you sure you want to delete this user type?')) {
       this.configService.deleteUserType(id).subscribe({
@@ -360,22 +383,99 @@ export class ParserDetailComponent implements OnInit {
     parserRef: ParserRef,
     config: ConfigurationDto | null,
     scopes: ScopeDto[],
+    portTuples: PortTupleDto[] = [],
+    userTypes: UserTypeDto[] = [],
   ): ParserDetailViewModel {
     return {
       id: parserRef.id,
       parser_name: parserRef.name,
       configuration_id: parserRef.configurationId ?? null,
       entry_point: config?.entry_point ?? '',
-      // The old "uses_tcp_ip" flag does not exist on the new DTO; derive it
-      // from whether tcp/udp transports are enabled.
       uses_tcp_ip: !!(config && (config.uses_tcp || config.uses_udp)),
       uses_tcp: !!config?.uses_tcp,
       uses_udp: !!config?.uses_udp,
       uses_layer_2: !!config?.uses_layer_2,
       ethernet_protocol_number: config?.ethernet_protocol_number ?? null,
-      port_tuples: [],
+      port_tuples: portTuples.map((pt) => ({ protocol: pt.tcp_or_udp, port: pt.number })),
       scope: scopes.map((s) => s.name),
-      user_types: [],
+      user_types: userTypes.map((ut) => ({
+        id: ut.user_type_id,
+        type_name: ut.type_name,
+        func_name: ut.function_name,
+        return_type: ut.return_type,
+      })),
+      short_description: config?.short_description ?? '',
+      long_description: config?.long_description ?? '',
+      conversion_file: config?.conversion_file ?? null,
+      signature_file: config?.signature_file ?? null,
     };
+  }
+
+  addUserType() {
+    this.editingUserType = null;
+    this.userTypeModalOpen = true;
+  }
+
+  onEditUserType(ut: { id: number; type_name: string; func_name: string | null; return_type: string | null }) {
+    const dto = this.parserUserTypes().find((u) => u.user_type_id === ut.id);
+    if (dto) {
+      this.editingUserType = dto;
+      this.userTypeModalOpen = true;
+    }
+  }
+
+  onSaveUserType(payload: UserTypeCreatePayload) {
+    const current = this.parser();
+    if (!current) return;
+
+    if (this.editingUserType) {
+      this.configService.updateUserType(this.editingUserType.user_type_id, payload).subscribe({
+        next: () => {
+          this.userTypeModalOpen = false;
+          this.editingUserType = null;
+          this.loadParser(current.id);
+          this.toast.success('User type updated');
+        },
+        error: (err) => {
+          console.error('User type update failed:', err);
+          this.toast.error('Failed to update user type');
+        },
+      });
+    } else if (current.configuration_id != null) {
+      this.configService.createAndLinkUserType(current.configuration_id, payload).subscribe({
+        next: () => {
+          this.userTypeModalOpen = false;
+          this.loadParser(current.id);
+          this.toast.success('User type created');
+        },
+        error: (err) => {
+          console.error('User type creation failed:', err);
+          this.toast.error('Failed to create user type');
+        },
+      });
+    } else {
+      this.toast.error('Save a configuration first before adding user types');
+    }
+  }
+
+  onFileUpload(event: Event, field: 'conversion_file' | 'signature_file') {
+    const input = event.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = (reader.result as string).split(',')[1] ?? reader.result;
+      this.editData[field] = base64;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  clearFile(field: 'conversion_file' | 'signature_file') {
+    this.editData[field] = null;
+  }
+
+  onCancelUserType() {
+    this.userTypeModalOpen = false;
+    this.editingUserType = null;
   }
 }
