@@ -35,6 +35,7 @@ import { ParserApiService } from '../../services/parser-api.service';
 })
 export class ComponentsComponent implements OnInit {
   private readonly parserApi = inject(ParserApiService);
+  private readonly configService = inject(ConfigurationService);
   private readonly parserContext = inject(ParserContextService);
   private readonly router = inject(Router);
 
@@ -96,6 +97,7 @@ export class ComponentsComponent implements OnInit {
           }
 
           this.selectedParserName = restored.name;
+          this.loadScopesForParser(restored);
         } else {
           this.selectedParserName = '';
         }
@@ -163,7 +165,18 @@ export class ComponentsComponent implements OnInit {
     const parser = this.parsers().find((p) => p.name === parserName);
     if (parser) {
       this.parserContext.setParser(parser);
+      this.loadScopesForParser(parser);
     }
+  }
+
+  private loadScopesForParser(parser: ParserRef) {
+    if (parser.configurationId == null) return;
+    this.configService.getScopesForConfiguration(parser.configurationId).subscribe({
+      next: (scopes) => {
+        const updated = { ...parser, scope: scopes.map((s) => s.name) };
+        this.parserContext.setParser(updated);
+      },
+    });
   }
 
   goToFiles() {
