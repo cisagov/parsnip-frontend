@@ -1,5 +1,5 @@
 <div class="container">
-  <h1>Export Configuration</h1>
+  <h1>Export</h1>
   <p class="subtitle">Generate the Parsnip Intermediate Language (PIL) package for a parser</p>
 
   <!-- Parser Selection -->
@@ -24,60 +24,26 @@
       </p>
     </div>
   } @else {
-    <!-- Package Summary -->
-    <div class="card summary-section">
-      <h2>Package Summary: {{ selectedParserName }}</h2>
-      <div class="summary-stats">
-        <div class="stat-item">
-          <span class="stat-label">Configuration:</span>
-          <span class="stat-value">
-            {{ configurationPresent() ? 'Set' : 'Not set' }}
-          </span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">Enumerations:</span>
-          <span class="stat-value">{{ enumCount() }}</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">BitFields:</span>
-          <span class="stat-value">{{ bitfieldCount() }}</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">Objects:</span>
-          <span class="stat-value">{{ objectCount() }}</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">Switches:</span>
-          <span class="stat-value">{{ switchCount() }}</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">Dependencies (global):</span>
-          <span class="stat-value">{{ dependencyCount() }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Single Download -->
+    <!-- Download -->
     <div class="card export-card complete-export">
       <div class="export-icon">📦</div>
       <h3>Download Package</h3>
       <p>
         Bundles the parser's configuration, enumerations, bitfields, objects,
-        and switches into a single <code>.pil</code> file produced by the
-        backend's <code>generate_il</code> route.
+        and switches into a single <code>.pil</code> file.
       </p>
       <button
         class="btn btn-primary btn-large"
         (click)="downloadPackage()"
         [disabled]="exporting()"
       >
-        {{ exporting() ? 'Generating…' : '⬇ Download .pil Package' }}
+        {{ exporting() ? 'Generating...' : 'Download .pil Package' }}
       </button>
     </div>
 
-    <!-- Export Info -->
+    <!-- About -->
     <div class="card info-section">
-      <h2>💡 About the Package</h2>
+      <h2>About the Package</h2>
       <p>
         The PIL package contains everything the compiler needs to emit a Zeek
         Spicy parser for this protocol:
@@ -88,22 +54,14 @@
         <li><strong>BitFields:</strong> Bitfield definitions + fields</li>
         <li><strong>Objects:</strong> Object structures + fields + inputs + conditionals</li>
         <li><strong>Switches:</strong> Switch definitions + options + actions</li>
-        <li><strong>Dependencies:</strong> Values referenced by switches / passed into objects (globally pooled, linked per parser)</li>
+        <li><strong>Dependencies:</strong> Values referenced by switches / passed into objects</li>
       </ul>
-      <p class="hint">
-        The backend's <code>generate_il</code> route does the heavy lifting. If
-        it's not available yet, this button returns a 404 — coordinate with the
-        backend team.
-      </p>
     </div>
 
     <!-- Action Buttons -->
     <div class="actions-section">
       <button class="btn btn-secondary" routerLink="/review">
         ← Back to Review
-      </button>
-      <button class="btn btn-secondary" routerLink="/components">
-        Edit Components
       </button>
     </div>
   }
