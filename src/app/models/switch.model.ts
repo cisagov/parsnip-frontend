@@ -3,6 +3,7 @@ export interface SwitchDto {
   scope_id: number | null;
   switch_name: string;
   switch_option_ids: number[];
+  default_action_id: number | null;
 }
 
 export interface SwitchesResponseDto {
@@ -14,6 +15,7 @@ export interface SwitchCreatePayload {
   switch_name: string;
   scope_id?: number | null;
   switch_option_ids?: number[];
+  default_action_id?: number | null;
 }
 
 export type SwitchUpdatePayload = SwitchCreatePayload;
@@ -37,6 +39,12 @@ export interface SwitchActionDto {
   switch_action_type: string;
   switch_action_reference_type: string | null;
   switch_action_scope: string | null;
+  switch_action_size: number | null;
+  switch_action_element_type: string | null;
+  switch_action_until_condition_type: string | null;
+  switch_action_until_indicator: string | null;
+  switch_action_until_minus: number | null;
+  input_ids: number[];
 }
 
 export interface SwitchActionsResponseDto {
@@ -49,6 +57,11 @@ export interface SwitchActionCreatePayload {
   switch_action_type: string;
   switch_action_reference_type?: string | null;
   switch_action_scope?: string | null;
+  switch_action_size?: number | null;
+  switch_action_element_type?: string | null;
+  switch_action_until_condition_type?: string | null;
+  switch_action_until_indicator?: string | null;
+  switch_action_until_minus?: number | null;
 }
 
 export type SwitchActionUpdatePayload = SwitchActionCreatePayload;

@@ -62,11 +62,13 @@ export interface InputDto {
   input_id: number;
   source: string;
   is_additional: boolean;
+  minus: number | null;
 }
 
 export interface InputCreatePayload {
   source: string;
   is_additional?: boolean;
+  minus?: number | null;
 }
 
 export interface UntilConditionalDto {
@@ -120,4 +122,15 @@ export interface DependencyDto {
   endianness: string | null;
   object_ids: number[];
   switch_ids: number[];
+}
+
+export interface DependencyCreatePayload {
+  name: string;
+  type: string;
+  size?: number | null;
+  reference_type?: string | null;
+  scope?: string | null;
+  description?: string | null;
+  notes?: string | null;
+  endianness?: string | null;
 }
