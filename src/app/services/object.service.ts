@@ -6,6 +6,7 @@ import {
   ConditionalFieldDto,
   ConditionalTupleCreatePayload,
   ConditionalTupleDto,
+  DependencyCreatePayload,
   DependencyDto,
   InputCreatePayload,
   InputDto,
@@ -188,6 +189,18 @@ export class ObjectService {
 
   deleteConditionalTuple(tupleId: number): Observable<void> {
     return this.api.delete<void>(`/conditional_tuples/${tupleId}`);
+  }
+
+  createDependency(payload: DependencyCreatePayload): Observable<{ dependency_id: number }> {
+    return this.api.post<{ dependency_id: number }>('/dependencies', payload);
+  }
+
+  getDependency(dependencyId: number): Observable<DependencyDto> {
+    return this.api.get<DependencyDto>(`/dependencies/${dependencyId}`);
+  }
+
+  deleteDependency(dependencyId: number): Observable<void> {
+    return this.api.delete<void>(`/dependencies/${dependencyId}`);
   }
 
   getDependenciesForObject(objectId: number): Observable<DependencyDto[]> {

@@ -14,7 +14,7 @@ import {
   SwitchUpdatePayload,
   SwitchesResponseDto,
 } from '../models/switch.model';
-import { DependencyDto } from '../models/object.model';
+import { DependencyDto, InputCreatePayload, InputDto } from '../models/object.model';
 
 @Injectable({ providedIn: 'root' })
 export class SwitchService {
@@ -159,5 +159,21 @@ export class SwitchService {
     return this.api.delete<void>(`/switches/${switchId}/dependencies`, {
       dependency_id: dependencyId,
     });
+  }
+
+  getInputsForAction(actionId: number): Observable<InputDto[]> {
+    return this.api
+      .get<{ inputs: InputDto[] }>(`/switch_actions/${actionId}/inputs`)
+      .pipe(map((res) => res.inputs ?? []));
+  }
+
+  createInputForAction(
+    actionId: number,
+    payload: InputCreatePayload,
+  ): Observable<{ input_id: number }> {
+    return this.api.post<{ input_id: number }>(
+      `/switch_actions/${actionId}/inputs`,
+      payload,
+    );
   }
 }
