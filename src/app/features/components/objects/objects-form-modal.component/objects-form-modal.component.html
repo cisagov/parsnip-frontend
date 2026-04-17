@@ -71,14 +71,14 @@
               <label for="scope">Object Scope *</label>
               <select
                 id="scope"
-                name="scope"
-                [(ngModel)]="formData.scope"
+                name="scope_id"
+                [(ngModel)]="formData.scope_id"
                 required
                 class="form-control"
               >
-                <option value="">Select scope</option>
-                @for (scope of getAvailableScopes(); track scope) {
-                  <option [value]="scope">{{ scope }}</option>
+                <option [ngValue]="null">Select scope</option>
+                @for (scope of getAvailableScopes(); track scope.scope_id) {
+                  <option [ngValue]="scope.scope_id">{{ scope.name }}</option>
                 }
                 @if (getAvailableScopes().length === 0) {
                   <option disabled>No scopes defined in parser</option>
