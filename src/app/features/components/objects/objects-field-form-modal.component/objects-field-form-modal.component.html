@@ -66,18 +66,29 @@
             <optgroup label="Primitive Types">
             <option value="uint">Unsigned Integer</option>
             <option value="int">Signed Integer</option>
+            <option value="bool">Boolean</option>
             <option value="bytes">Bytes</option>
+            <option value="string">String</option>
             <option value="float">Float Value</option>
+            <option value="addr">Address</option>
             <option value="void">Void</option>
             </optgroup>
             <optgroup label="Reference Types">
             <option value="enum">Enum Reference</option>
             <option value="bitfield">Bitfield Reference</option>
             <option value="object">Object Reference</option>
+            <option value="switch">Switch Reference</option>
             </optgroup>
             <optgroup label="Collection Types">
             <option value="list">List/Array</option>
             </optgroup>
+            @if (availableUserTypes().length > 0) {
+            <optgroup label="Custom Types">
+              @for (ut of availableUserTypes(); track ut) {
+                <option [value]="ut">{{ ut }}</option>
+              }
+            </optgroup>
+            }
         </select>
         <small class="help-text">
             Determines how this field is parsed and interpreted.

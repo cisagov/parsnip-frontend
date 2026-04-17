@@ -1,5 +1,6 @@
 import {
   Component,
+  effect,
   input,
   output,
   signal,
@@ -8,17 +9,34 @@ import {
   SimpleChanges,
   inject,
 } from '@angular/core';
+import { forkJoin, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   ObjectDto,
   ObjectFieldCreatePayload,
   ObjectFieldDto,
+  InputCreatePayload,
+  ConditionalTupleCreatePayload,
+  UntilConditionalCreatePayload,
 } from '../../../../models/object.model';
+
+export interface ObjectFieldFormResult {
+  field: ObjectFieldCreatePayload;
+  inputs: InputCreatePayload[];
+  conditionals: {
+    logic: 'AND' | 'OR';
+    tuples: ConditionalTupleCreatePayload[];
+  } | null;
+  until: UntilConditionalCreatePayload | null;
+}
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { EnumService } from '../../../../services/enum.service';
 import { BitfieldService } from '../../../../services/bitfield.service';
 import { ObjectService } from '../../../../services/object.service';
+import { ConfigurationService } from '../../../../services/configuration.service';
+import { SwitchService } from '../../../../services/switch.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 
@@ -33,18 +51,22 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   readonly isOpen = input.required<boolean>();
   readonly fieldToEdit = input<ObjectFieldDto | null>(null);
   readonly currentObjectName = input<string>('');
-  readonly save = output<ObjectFieldCreatePayload>();
+  readonly save = output<ObjectFieldFormResult>();
   readonly cancel = output<void>();
 
   private readonly enumService = inject(EnumService);
   private readonly bitfieldService = inject(BitfieldService);
   private readonly objectService = inject(ObjectService);
+  private readonly configService = inject(ConfigurationService);
+  private readonly switchService = inject(SwitchService);
   private readonly parserContext = inject(ParserContextService);
 
   readonly loadingReferences = signal(false);
   readonly availableEnums = signal<string[]>([]);
   readonly availableBitfields = signal<string[]>([]);
   readonly availableObjects = signal<string[]>([]);
+  readonly availableUserTypes = signal<string[]>([]);
+  readonly availableSwitches = signal<string[]>([]);
 
   useCustomScope = false;
 
@@ -80,6 +102,15 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
 
   hasConditionalFields = false;
   conditionalLogic = 'AND';
+
+  constructor() {
+    effect(() => {
+      if (this.isOpen()) {
+        this.loadAvailableReferences();
+        this.resetForm();
+      }
+    });
+  }
 
   ngOnInit() {
     this.loadAvailableReferences();
@@ -119,6 +150,17 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
         this.loadingReferences.set(false);
       },
     });
+
+    this.switchService.getSwitchesForParser(parserId).subscribe({
+      next: (switches) => this.availableSwitches.set(switches.map((s) => s.switch_name)),
+    });
+
+    const configId = this.parserContext.getConfigurationId();
+    if (configId != null) {
+      this.configService.getUserTypesForConfiguration(configId).subscribe({
+        next: (userTypes) => this.availableUserTypes.set(userTypes.map((ut) => ut.type_name)),
+      });
+    }
   }
 
   // ---- Reset Form ----
@@ -154,6 +196,10 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
         value: '',
         minus: '',
       };
+
+      if (field.object_field_id) {
+        this.loadExistingAdvancedOptions(field.object_field_id);
+      }
     } else {
       this.formData = {
         name: '',
@@ -188,9 +234,65 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     }
   }
 
+  private loadExistingAdvancedOptions(fieldId: number) {
+    this.objectService.getInputsForField(fieldId).subscribe({
+      next: (inputs) => {
+        this.inputsList.set(
+          inputs.filter((i) => !i.is_additional).map((i) => i.source),
+        );
+        this.additionalInputsList.set(
+          inputs.filter((i) => i.is_additional).map((i) => i.source),
+        );
+        if (inputs.length > 0) this.showAdvanced.set(true);
+      },
+    });
+
+    this.objectService.getConditionalFieldsForField(fieldId).subscribe({
+      next: (cfs) => {
+        if (cfs.length === 0) return;
+        const cf = cfs[0];
+        this.hasConditionalFields = true;
+        this.conditionalLogic = cf.conditional_and ? 'AND' : 'OR';
+        this.showAdvanced.set(true);
+
+        this.objectService.getConditionalTuplesForField(cf.conditional_field_id).subscribe({
+          next: (tuples) => {
+            this.conditionalFieldsList.set(
+              tuples.map((t) => ({
+                indicator: t.indicator,
+                operator: t.operator,
+                value: t.value,
+              })),
+            );
+          },
+        });
+      },
+    });
+
+    this.objectService.getUntilConditionalsForField(fieldId).subscribe({
+      next: (untils) => {
+        if (untils.length === 0) return;
+        const u = untils[0];
+        this.hasUntilCondition = true;
+        this.untilConditionData = {
+          type: u.condition_type || '',
+          indicator: u.indicator || '',
+          operator: '',
+          value: '',
+          minus: u.minus ?? '',
+        };
+        this.showAdvanced.set(true);
+      },
+    });
+  }
+
   // ---- Utility ----
   isReferenceType(t: string) {
-    return ['enum', 'bitfield', 'object'].includes(t);
+    return ['enum', 'bitfield', 'object', 'switch'].includes(t);
+  }
+
+  isUserDefinedType(t: string) {
+    return this.availableUserTypes().includes(t);
   }
 
   getAvailableReferences(): string[] {
@@ -201,6 +303,7 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
       return this.availableObjects().filter(
         (o) => o !== this.currentObjectName()
       );
+    if (t === 'switch') return this.availableSwitches();
     return [];
   }
 
@@ -292,29 +395,60 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
 
   // ---- Submit / Cancel ----
   onSubmit() {
-    const data: ObjectFieldCreatePayload = {
+    const field: ObjectFieldCreatePayload = {
       object_field_name: this.formData.name,
       object_field_offset: Number(this.formData.offset),
       object_field_type: this.formData.type,
     };
 
     if (this.formData.description?.trim())
-      data.object_field_description = this.formData.description;
+      field.object_field_description = this.formData.description;
     if (this.formData.notes?.trim())
-      data.object_field_notes = this.formData.notes;
-    if (this.formData.size) data.object_field_size = Number(this.formData.size);
+      field.object_field_notes = this.formData.notes;
+    if (this.formData.size) field.object_field_size = Number(this.formData.size);
     if (this.formData.reference_type)
-      data.object_field_reference_type = this.formData.reference_type;
+      field.object_field_reference_type = this.formData.reference_type;
     if (this.formData.element_type)
-      data.object_field_element_type = this.formData.element_type;
+      field.object_field_element_type = this.formData.element_type;
     if (this.useCustomScope && this.formData.reference_scope?.trim())
-      data.object_field_reference_scope = this.formData.reference_scope;
+      field.object_field_reference_scope = this.formData.reference_scope;
 
-    // Note: inputs / conditional_fields / until_condition are separate entities now;
-    // they need to be created via dedicated ObjectService methods after the field
-    // is saved. Not emitted as part of the create payload.
+    const inputs: InputCreatePayload[] = [
+      ...this.inputsList()
+        .filter((s) => s.trim())
+        .map((source) => ({ source, is_additional: false })),
+      ...this.additionalInputsList()
+        .filter((s) => s.trim())
+        .map((source) => ({ source, is_additional: true })),
+    ];
 
-    this.save.emit(data);
+    const tuples = this.conditionalFieldsList().filter(
+      (c: any) => c.indicator?.trim() && c.operator?.trim() && (c.value !== '' && c.value != null),
+    );
+    const conditionals =
+      this.hasConditionalFields && tuples.length > 0
+        ? {
+            logic: this.conditionalLogic as 'AND' | 'OR',
+            tuples: tuples.map((c: any) => ({
+              indicator: c.indicator,
+              operator: c.operator,
+              value: String(c.value),
+            })),
+          }
+        : null;
+
+    const until: UntilConditionalCreatePayload | null =
+      this.hasUntilCondition && this.untilConditionData.type?.trim() && this.untilConditionData.indicator?.trim()
+        ? {
+            condition_type: this.untilConditionData.type,
+            indicator: this.untilConditionData.indicator,
+            ...(this.untilConditionData.minus !== '' && this.untilConditionData.minus != null
+              ? { minus: Number(this.untilConditionData.minus) }
+              : {}),
+          }
+        : null;
+
+    this.save.emit({ field, inputs, conditionals, until });
   }
 
   onCancel() {
