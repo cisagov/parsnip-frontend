@@ -39,13 +39,6 @@
           <small class="help-text">A descriptive name for this switch</small>
         </div>
 
-        <div class="form-group">
-          <label>
-            <input type="checkbox" [(ngModel)]="hasUntilCondition" />
-            Add Until Condition
-          </label>
-          <small class="help-text">Stop parsing when a condition is met</small>
-        </div>
       </div>
     }
 
@@ -73,11 +66,97 @@
         @if (selectedDependencyEnum) {
           <div class="dependency-preview">
             <h4>Dependency Configuration</h4>
-            <div class="preview-item"><strong>Name:</strong> {{ dependencyName }}</div>
+            <div class="form-group">
+              <label for="dep_name">Dependency Name *</label>
+              <input
+                id="dep_name"
+                type="text"
+                [(ngModel)]="dependencyName"
+                class="form-control"
+                placeholder="e.g., messageType"
+              />
+            </div>
             <div class="preview-item"><strong>Type:</strong> enum</div>
             <div class="preview-item"><strong>Reference:</strong> {{ selectedDependencyEnum }}</div>
           </div>
         }
+
+        <div class="additional-dependencies">
+          <div class="section-header">
+            <h4>Additional Dependencies</h4>
+            <button type="button" class="btn btn-secondary" (click)="addAdditionalDependency()">
+              Add Dependency
+            </button>
+          </div>
+
+          @for (dep of additionalDependencies; track $index) {
+            <div class="dependency-preview">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Name</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="dep.name"
+                    class="form-control"
+                    placeholder="e.g., byteCount"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label>Type</label>
+                  <select [(ngModel)]="dep.type" class="form-control">
+                    <option value="uint">uint</option>
+                    <option value="int">int</option>
+                    <option value="enum">enum</option>
+                    <option value="bitfield">bitfield</option>
+                    <option value="object">object</option>
+                    <option value="bytes">bytes</option>
+                    <option value="string">string</option>
+                  </select>
+                </div>
+
+                @if (dep.type === 'uint' || dep.type === 'int' || dep.type === 'bytes') {
+                  <div class="form-group">
+                    <label>Size</label>
+                    <input
+                      type="number"
+                      [(ngModel)]="dep.size"
+                      class="form-control"
+                      min="1"
+                    />
+                  </div>
+                }
+              </div>
+
+              @if (needsReference(dep.type)) {
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Reference {{ getReferenceLabel(dep.type) }}</label>
+                    <select [(ngModel)]="dep.reference_type" class="form-control">
+                      <option value="">-- Select Reference --</option>
+                      @for (ref of getReferenceOptions(dep.type); track ref) {
+                        <option [value]="ref">{{ ref }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Scope</label>
+                    <input
+                      type="text"
+                      [(ngModel)]="dep.scope"
+                      class="form-control"
+                      placeholder="general"
+                    />
+                  </div>
+                </div>
+              }
+
+              <button type="button" class="btn btn-secondary" (click)="removeAdditionalDependency($index)">
+                Remove Dependency
+              </button>
+            </div>
+          }
+        </div>
       </div>
     }
 
@@ -129,12 +208,12 @@
 
                   @if (needsReference(getOption(enumValue).action_type)) {
                     <div class="form-group">
-                      <label>Reference {{ getReferenceLabel(getOption(enumValue).action_type) }}</label>
+                      <label>{{ getOption(enumValue).action_type === 'list' ? 'Element Type' : 'Reference ' + getReferenceLabel(getOption(enumValue).action_type) }}</label>
                       <select
                         [(ngModel)]="getOption(enumValue).reference_type"
                         class="form-control"
                       >
-                        <option value="">-- Select {{ getReferenceLabel(getOption(enumValue).action_type) }} --</option>
+                        <option value="">-- Select --</option>
                         @for (ref of getReferenceOptions(getOption(enumValue).action_type); track ref) {
                           <option [value]="ref">{{ ref }}</option>
                         }
@@ -155,13 +234,42 @@
                   }
 
                   <div class="form-group">
-                    <label>Description (optional)</label>
+                    <label>Scope</label>
                     <input
                       type="text"
-                      [(ngModel)]="getOption(enumValue).action_description"
+                      [(ngModel)]="getOption(enumValue).reference_scope"
                       class="form-control"
-                      placeholder="Optional description"
+                      placeholder="general"
                     />
+                  </div>
+
+                  <!-- Action Inputs -->
+                  <div class="inputs-section">
+                    <div class="inputs-header">
+                      <label>Inputs</label>
+                      <button type="button" class="btn btn-sm btn-secondary" (click)="addOptionInput(enumValue)">+ Input</button>
+                    </div>
+                    @for (inp of getOption(enumValue).inputs; track $index) {
+                      <div class="input-row">
+                        <input
+                          type="text"
+                          [(ngModel)]="inp.source"
+                          class="form-control"
+                          placeholder="e.g. commandNumber"
+                        />
+                        <input
+                          type="number"
+                          [(ngModel)]="inp.minus"
+                          class="form-control input-minus"
+                          placeholder="minus"
+                          title="Subtract from source value"
+                        />
+                        <label class="checkbox-label">
+                          <input type="checkbox" [(ngModel)]="inp.is_additional" /> Additional
+                        </label>
+                        <button type="button" class="btn btn-sm btn-danger" (click)="removeOptionInput(enumValue, $index)">×</button>
+                      </div>
+                    }
                   </div>
                 </div>
               </div>
@@ -169,56 +277,98 @@
           </div>
 
           <div class="default-action-section">
-            <h4>Default Action</h4>
-            <p class="help-text">What to parse if no option matches</p>
+            <div class="option-header">
+              <strong>Default Action</strong>
+              <span class="help-text">What to parse if no option matches</span>
+            </div>
+            <div class="option-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Action Type</label>
+                  <select
+                    [(ngModel)]="defaultAction.type"
+                    (change)="onDefaultActionTypeChange()"
+                    class="form-control"
+                  >
+                    <option value="">-- None (Skip) --</option>
+                    <option value="object">Parse Object</option>
+                    <option value="enum">Read Enum</option>
+                    <option value="bitfield">Read Bitfield</option>
+                    <option value="uint">Read Unsigned Int</option>
+                    <option value="int">Read Integer</option>
+                    <option value="bytes">Read Bytes</option>
+                    <option value="string">Read String</option>
+                    <option value="list">Read List</option>
+                    <option value="void">Void (no action)</option>
+                  </select>
+                </div>
 
-            <div class="form-row">
-              <div class="form-group">
-                <label>Action Type</label>
-                <select
-                  [(ngModel)]="defaultAction.type"
-                  (change)="onDefaultActionTypeChange()"
-                  class="form-control"
-                >
-                  <option value="">-- None (Skip) --</option>
-                  <option value="object">Parse Object</option>
-                  <option value="enum">Read Enum</option>
-                  <option value="bitfield">Read Bitfield</option>
-                  <option value="uint">Read Unsigned Int</option>
-                  <option value="int">Read Integer</option>
-                  <option value="bytes">Read Bytes</option>
-                  <option value="list">Read List</option>
-                  <option value="void">Void (no action)</option>
-                </select>
+                @if (defaultAction.type) {
+                  <div class="form-group">
+                    <label>Action Name</label>
+                    <input
+                      type="text"
+                      [(ngModel)]="defaultAction.name"
+                      class="form-control"
+                      placeholder="Field name"
+                    />
+                  </div>
+                }
               </div>
 
-              @if (defaultAction.type) {
+              @if (defaultAction.type && needsReference(defaultAction.type)) {
                 <div class="form-group">
-                  <label>Action Name</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="defaultAction.name"
+                  <label>{{ defaultAction.type === 'list' ? 'Element Type' : 'Reference ' + getReferenceLabel(defaultAction.type) }}</label>
+                  <select
+                    [(ngModel)]="defaultAction.reference_type"
                     class="form-control"
-                    placeholder="Field name"
+                  >
+                    <option value="">-- Select --</option>
+                    @for (ref of getReferenceOptions(defaultAction.type); track ref) {
+                      <option [value]="ref">{{ ref }}</option>
+                    }
+                  </select>
+                </div>
+              }
+
+              @if (defaultAction.type && needsSize(defaultAction.type)) {
+                <div class="form-group">
+                  <label>Size (bytes)</label>
+                  <input
+                    type="number"
+                    [(ngModel)]="defaultAction.action_size"
+                    class="form-control"
+                    min="1"
                   />
                 </div>
               }
-            </div>
 
-            @if (defaultAction.type && needsReference(defaultAction.type)) {
-              <div class="form-group">
-                <label>Reference {{ getReferenceLabel(defaultAction.type) }}</label>
-                <select
-                  [(ngModel)]="defaultAction.reference_type"
-                  class="form-control"
-                >
-                  <option value="">-- Select {{ getReferenceLabel(defaultAction.type) }} --</option>
-                  @for (ref of getReferenceOptions(defaultAction.type); track ref) {
-                    <option [value]="ref">{{ ref }}</option>
-                  }
-                </select>
-              </div>
-            }
+              @if (defaultAction.type) {
+                <div class="until-section">
+                  <h5>Until Condition (optional)</h5>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Condition Type</label>
+                      <select [(ngModel)]="defaultAction.until_condition_type" class="form-control">
+                        <option value="">-- None --</option>
+                        <option value="COUNT">COUNT</option>
+                        <option value="BYTECOUNT">BYTECOUNT</option>
+                      </select>
+                    </div>
+                    @if (defaultAction.until_condition_type) {
+                      <div class="form-group">
+                        <label>Indicator</label>
+                        <input type="text" [(ngModel)]="defaultAction.until_indicator" class="form-control" placeholder="e.g. byteCount" />
+                      </div>
+                      <div class="form-group">
+                        <label>Minus (optional)</label>
+                        <input type="number" [(ngModel)]="defaultAction.until_minus" class="form-control" />
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
           </div>
         } @else {
           <div class="empty-state">

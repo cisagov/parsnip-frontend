@@ -143,39 +143,136 @@ label {
 .options-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     margin-bottom: 24px;
-    max-height: 400px;
-    overflow-y: auto;
 }
 
-.option-card {
+.option-card,
+.default-action-section {
     border: 1px solid var(--border-color);
     border-radius: 6px;
     overflow: hidden;
+    background: white;
 }
 
-.option-header {
-    background: #f5f5f5;
-    padding: 12px 16px;
+.option-card .option-header,
+.default-action-section .option-header {
+    background: #fafafa;
+    padding: 10px 16px;
     border-bottom: 1px solid var(--border-color);
+    font-size: 13px;
+    color: var(--text-dark);
+}
+
+.default-action-section {
+    margin-top: 20px;
+    border-left: 3px solid var(--primary-color);
+}
+
+.default-action-section .option-header {
+    background: #fff8ee;
+}
+
+.default-action-section .option-header .help-text {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-light);
+    font-weight: 400;
 }
 
 .option-body {
     padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
-.default-action-section {
-    background: #fff9f0;
-    padding: 20px;
-    border-radius: 6px;
-    border: 2px dashed var(--primary-color);
-    margin-top: 24px;
+.option-body .form-row {
+    margin: 0;
 }
 
-.default-action-section h4 {
+.option-body .form-group {
+    margin-bottom: 0;
+}
+
+/* Action inputs sub-section */
+.inputs-section {
+    padding-top: 12px;
+    border-top: 1px dashed var(--border-color);
+}
+
+.inputs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     margin-bottom: 8px;
-    color: var(--text-dark);
+}
+
+.inputs-header label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.input-row {
+    display: grid;
+    grid-template-columns: 1fr 100px auto auto;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.input-row .input-minus {
+    width: 100%;
+}
+
+.input-row .checkbox-label {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    font-size: 12px;
+    white-space: nowrap;
+    margin: 0;
+    font-weight: 400;
+    color: var(--text-light);
+}
+
+/* Until condition sub-section */
+.until-section {
+    padding-top: 12px;
+    border-top: 1px dashed var(--border-color);
+}
+
+.until-section h5 {
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.btn-danger {
+    background-color: transparent;
+    color: #ef5350;
+    border: 1px solid transparent;
+    padding: 4px 10px;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.btn-danger:hover {
+    background-color: #ffeeee;
+    border-color: #ef5350;
 }
 
 .empty-state {
