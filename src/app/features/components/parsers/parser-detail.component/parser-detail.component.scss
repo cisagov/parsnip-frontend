@@ -150,6 +150,27 @@
     background: #45a049;
 }
 
+.btn-export {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: none;
+    background: var(--primary-color);
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+
+.btn-export:hover:not(:disabled) {
+    background: #e88a2e;
+}
+
+.btn-export:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
 .btn-cancel {
     padding: 8px 16px;
     border-radius: 4px;
@@ -210,6 +231,38 @@
     border-color: var(--primary-color);
     box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
 }
+
+.description-field { gap: 6px; margin-bottom: 18px; }
+.description-field label {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-light);
+    font-weight: 600;
+}
+.description-field .help-text { font-size: 12px; color: var(--text-light); font-style: italic; }
+.description-input,
+.description-textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+    line-height: 1.5;
+    font-family: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.description-input::placeholder,
+.description-textarea::placeholder { color: #9ca3af; }
+.description-input:focus,
+.description-textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.15);
+}
+.description-textarea { resize: vertical; min-height: 120px; }
 
 .form-section {
     padding: 16px;
@@ -439,21 +492,32 @@
 
 /* SMALL ICON BUTTON (trash) */
 .btn-icon-small {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
     border: none;
     background: transparent;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     color: #e88a2e;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .btn-icon-small:hover {
-    transform: scale(1.1);
+    background: rgba(232, 138, 46, 0.1);
+    transform: scale(1.05);
+}
+
+.btn-icon-small.danger { color: #c03a2b; }
+.btn-icon-small.danger:hover { background: rgba(192, 58, 43, 0.1); }
+
+.row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
 }
 
 /* TABLE STYLES */
@@ -488,6 +552,86 @@
     text-align: center;
     color: var(--text-light);
     font-style: italic;
+}
+
+.export-diagnostics {
+    border: 1px solid #fecaca;
+    background: linear-gradient(180deg, #fff7f7 0%, #ffffff 100%);
+}
+
+.diagnostics-summary {
+    margin: 6px 0 0;
+    color: #7f1d1d;
+    font-size: 14px;
+}
+
+.diagnostics-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.diagnostic-item {
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: #fff;
+}
+
+.diagnostic-item p {
+    margin: 10px 0 0;
+    color: var(--text-dark);
+    line-height: 1.45;
+}
+
+.diagnostic-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.diagnostic-header code {
+    font-size: 12px;
+    color: #991b1b;
+    background: #fee2e2;
+    border-radius: 999px;
+    padding: 4px 8px;
+}
+
+.diagnostic-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.diagnostic-meta span {
+    font-size: 12px;
+    color: #7f1d1d;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 999px;
+    padding: 4px 8px;
+}
+
+.btn-secondary {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: white;
+    color: var(--text-dark);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+    background: #f8fafc;
+}
+
+.btn-sm {
+    font-size: 13px;
+    padding: 6px 10px;
 }
 
 .quick-actions {

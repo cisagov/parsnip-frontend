@@ -15,6 +15,14 @@
             <button class="btn-icon" (click)="goBack()" title="Back to parser list">
             <app-icon name="arrow-left"></app-icon>
             </button>
+            <button
+              class="btn-export"
+              (click)="downloadPackage()"
+              [disabled]="exporting()"
+              title="Download .pil package"
+            >
+              {{ exporting() ? 'Generating...' : 'Export .pil' }}
+            </button>
             <button class="btn-icon btn-edit" (click)="enterEditMode()" title="Edit Configuration">
                  <app-icon name="pencil"></app-icon>
             </button>
@@ -191,6 +199,42 @@
         }
         </div>
 
+        @if (exportErrorMessage() || exportDiagnostics().length > 0) {
+        <div class="section export-diagnostics">
+            <div class="section-header">
+                <div>
+                    <h2>Export Diagnostics</h2>
+                    <p class="diagnostics-summary">
+                        {{ exportErrorMessage() || 'IL preflight failed' }}.
+                        Resolve these issues before exporting again.
+                    </p>
+                </div>
+                <button class="btn-secondary btn-sm" (click)="dismissExportDiagnostics()">
+                    Dismiss
+                </button>
+            </div>
+
+            <div class="diagnostics-list">
+                @for (diagnostic of exportDiagnostics(); track $index) {
+                <article class="diagnostic-item">
+                    <div class="diagnostic-header">
+                        <strong>{{ formatDiagnosticTitle(diagnostic) }}</strong>
+                        <code>{{ diagnostic.kind }}</code>
+                    </div>
+                    <p>{{ diagnostic.reason }}</p>
+                    @if (formatDiagnosticMeta(diagnostic).length > 0) {
+                    <div class="diagnostic-meta">
+                        @for (detail of formatDiagnosticMeta(diagnostic); track detail) {
+                        <span>{{ detail }}</span>
+                        }
+                    </div>
+                    }
+                </article>
+                }
+            </div>
+        </div>
+        }
+
         <!-- Scope Section -->
         <div class="section">
             <div class="section-header">
@@ -248,12 +292,14 @@
                     <td>{{ userType.func_name || 'N/A' }}</td>
                     <td>{{ userType.return_type || 'N/A' }}</td>
                     <td>
-                    <button class="btn-icon-small" (click)="onEditUserType(userType)">
-                        <app-icon name="pencil" [size]="14"></app-icon>
-                    </button>
-                    <button class="btn-icon-small" (click)="deleteUserType(userType.id!)">
-                        <span>🗑</span>
-                    </button>
+                    <div class="row-actions">
+                        <button class="btn-icon-small" (click)="onEditUserType(userType)" title="Edit">
+                            <app-icon name="pencil" [size]="18"></app-icon>
+                        </button>
+                        <button class="btn-icon-small danger" (click)="deleteUserType(userType.id!)" title="Delete">
+                            <app-icon name="trash" [size]="18"></app-icon>
+                        </button>
+                    </div>
                     </td>
                 </tr>
                 }
@@ -268,13 +314,25 @@
         <div class="section">
           <div class="section-header"><h2>Description</h2></div>
           @if (editMode()) {
-            <div class="form-group">
+            <div class="form-group description-field">
               <label>Short Description</label>
-              <input type="text" [(ngModel)]="editData.short_description" placeholder="Brief protocol summary" />
+              <input
+                type="text"
+                class="form-control description-input"
+                [(ngModel)]="editData.short_description"
+                placeholder="Brief protocol summary"
+                maxlength="160"
+              />
+              <small class="help-text">One-line summary shown in listings.</small>
             </div>
-            <div class="form-group">
+            <div class="form-group description-field">
               <label>Long Description</label>
-              <textarea [(ngModel)]="editData.long_description" rows="4" placeholder="Full protocol description"></textarea>
+              <textarea
+                class="form-control description-textarea"
+                [(ngModel)]="editData.long_description"
+                rows="5"
+                placeholder="Full protocol description — purpose, provenance, relevant standards"
+              ></textarea>
             </div>
           } @else {
             @if (parser()!.short_description) {

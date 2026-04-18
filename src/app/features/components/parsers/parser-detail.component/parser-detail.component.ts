@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -46,6 +47,25 @@ interface ParserDetailViewModel {
   signature_file: string | null;
 }
 
+interface ExportPreflightDiagnostic {
+  kind: string;
+  reason: string;
+  object?: string;
+  field?: string;
+  switch?: string;
+  action?: string;
+  entry_point?: string;
+  reference_type?: string;
+  reference_scope?: string;
+  referenced_kind?: string;
+  dependencies?: string[];
+}
+
+interface ExportPreflightErrorPayload {
+  error?: string;
+  diagnostics: ExportPreflightDiagnostic[];
+}
+
 @Component({
   selector: 'app-parser-detail',
   standalone: true,
@@ -65,9 +85,12 @@ export class ParserDetailComponent implements OnInit {
   readonly parser = signal<ParserDetailViewModel | null>(null);
   readonly loading = signal(true);
   readonly editMode = signal(false);
+  readonly exporting = signal(false);
   readonly parserScopes = signal<ScopeDto[]>([]);
   readonly parserPortTuples = signal<PortTupleDto[]>([]);
   readonly parserObjects = signal<ObjectDto[]>([]);
+  readonly exportErrorMessage = signal<string | null>(null);
+  readonly exportDiagnostics = signal<ExportPreflightDiagnostic[]>([]);
 
   editData: any = {};
   scopeModalOpen = false;
@@ -88,6 +111,7 @@ export class ParserDetailComponent implements OnInit {
   enterEditMode() {
     const current = this.parser();
     if (current) {
+      this.clearExportDiagnostics();
       // Split existing entry_point into scope + object if qualified.
       // If it isn't qualified (legacy data) or doesn't match an object, the
       // composite dropdowns start empty and the raw value is kept as fallback.
@@ -143,6 +167,77 @@ export class ParserDetailComponent implements OnInit {
   cancelEdit() {
     this.editMode.set(false);
     this.editData = {};
+  }
+
+  downloadPackage() {
+    const current = this.parser();
+    if (!current) return;
+
+    this.exporting.set(true);
+    this.clearExportDiagnostics();
+
+    this.parserApi.generateIL(current.id).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${current.parser_name}.pil`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        this.exporting.set(false);
+        this.toast.success(`Downloaded ${current.parser_name}.pil`);
+      },
+      error: (err: unknown) => {
+        void this.handleExportError(err);
+      },
+    });
+  }
+
+  dismissExportDiagnostics() {
+    this.clearExportDiagnostics();
+  }
+
+  formatDiagnosticTitle(diagnostic: ExportPreflightDiagnostic): string {
+    if (diagnostic.object && diagnostic.field) {
+      return `${diagnostic.object}.${diagnostic.field}`;
+    }
+
+    if (diagnostic.switch && diagnostic.action) {
+      return `${diagnostic.switch}.${diagnostic.action}`;
+    }
+
+    if (diagnostic.entry_point) {
+      return diagnostic.entry_point;
+    }
+
+    if (diagnostic.object) {
+      return diagnostic.object;
+    }
+
+    if (diagnostic.switch) {
+      return diagnostic.switch;
+    }
+
+    return diagnostic.kind.replaceAll('_', ' ');
+  }
+
+  formatDiagnosticMeta(diagnostic: ExportPreflightDiagnostic): string[] {
+    const meta: string[] = [];
+    if (diagnostic.referenced_kind) {
+      meta.push(`reference kind: ${diagnostic.referenced_kind}`);
+    }
+    if (diagnostic.reference_type) {
+      meta.push(`reference: ${diagnostic.reference_type}`);
+    }
+    if (diagnostic.reference_scope) {
+      meta.push(`scope: ${diagnostic.reference_scope}`);
+    }
+    if (diagnostic.dependencies?.length) {
+      meta.push(`dependencies: ${diagnostic.dependencies.join(', ')}`);
+    }
+    return meta;
   }
 
   onProtocolTypeChange(isTcpIp: boolean) {
@@ -274,6 +369,7 @@ export class ParserDetailComponent implements OnInit {
       next: () => {
         this.loadParser(currentParser.id);
         this.editMode.set(false);
+        this.clearExportDiagnostics();
         this.toast.success(
           configurationId == null
             ? 'Configuration created'
@@ -289,6 +385,7 @@ export class ParserDetailComponent implements OnInit {
 
   loadParser(parserId: number) {
     this.loading.set(true);
+    this.clearExportDiagnostics();
     this.parserApi.getParser(parserId).subscribe({
       next: (parserRef: ParserRef) => {
         const cid = parserRef.configurationId;
@@ -514,5 +611,70 @@ export class ParserDetailComponent implements OnInit {
   onCancelUserType() {
     this.userTypeModalOpen = false;
     this.editingUserType = null;
+  }
+
+  private clearExportDiagnostics() {
+    this.exportErrorMessage.set(null);
+    this.exportDiagnostics.set([]);
+  }
+
+  private async handleExportError(err: unknown): Promise<void> {
+    this.exporting.set(false);
+
+    const preflight = await this.parsePreflightError(err);
+    if (preflight) {
+      this.exportErrorMessage.set(preflight.error ?? 'IL preflight failed');
+      this.exportDiagnostics.set(preflight.diagnostics);
+      this.toast.error(`Export blocked by ${preflight.diagnostics.length} preflight issue(s).`);
+      return;
+    }
+
+    console.error('Failed to generate PIL package:', err);
+    this.toast.error(
+      err instanceof HttpErrorResponse && err.status === 404
+        ? 'generate_il endpoint not available on the backend yet'
+        : 'Failed to generate PIL package',
+    );
+  }
+
+  private async parsePreflightError(
+    err: unknown,
+  ): Promise<ExportPreflightErrorPayload | null> {
+    if (!(err instanceof HttpErrorResponse) || err.status !== 422) {
+      return null;
+    }
+
+    const parsed = await this.parseErrorBody(err.error);
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      !Array.isArray((parsed as ExportPreflightErrorPayload).diagnostics)
+    ) {
+      return null;
+    }
+
+    return parsed as ExportPreflightErrorPayload;
+  }
+
+  private async parseErrorBody(body: unknown): Promise<unknown> {
+    if (body instanceof Blob) {
+      const text = await body.text();
+      if (!text) return null;
+      try {
+        return JSON.parse(text);
+      } catch {
+        return text;
+      }
+    }
+
+    if (typeof body === 'string') {
+      try {
+        return JSON.parse(body);
+      } catch {
+        return body;
+      }
+    }
+
+    return body;
   }
 }
