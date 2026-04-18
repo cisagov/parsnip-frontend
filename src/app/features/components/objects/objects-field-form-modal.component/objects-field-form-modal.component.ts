@@ -295,6 +295,53 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     return this.availableUserTypes().includes(t);
   }
 
+  /**
+   * Mirror backend export preflight checks at submit time so users catch
+   * invalid state before POST rather than on export. Returns null when valid,
+   * an error string when invalid.
+   */
+  validationError(): string | null {
+    const type = (this.formData.type || '').trim();
+    if (!type) return null; // form-level required handles this
+
+    // Reference-type fields (enum/bitfield/object/switch) must resolve
+    if (this.isReferenceType(type)) {
+      const ref = (this.formData.reference_type || '').trim();
+      if (!ref) {
+        return `Reference ${this.getReferenceLabel(type)} is required for ${type} fields.`;
+      }
+      const available = this.getAvailableReferences();
+      if (!available.includes(ref)) {
+        return `${this.getReferenceLabel(type)} "${ref}" does not exist in this parser.`;
+      }
+    }
+
+    // list with a complex elementType must resolve the referenceType too
+    if (type === 'list') {
+      const element = (this.formData.element_type || '').trim();
+      if (this.isReferenceType(element)) {
+        const ref = (this.formData.reference_type || '').trim();
+        if (!ref) {
+          return `Element reference is required when list elementType is ${element}.`;
+        }
+        const available = this.getListReferenceOptions();
+        if (!available.includes(ref)) {
+          return `${this.getReferenceLabel(element)} "${ref}" does not exist in this parser.`;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  getReferenceLabel(type: string): string {
+    if (type === 'enum') return 'Enum';
+    if (type === 'bitfield') return 'Bitfield';
+    if (type === 'object') return 'Object';
+    if (type === 'switch') return 'Switch';
+    return 'Reference';
+  }
+
   getAvailableReferences(): string[] {
     const t = this.formData.type;
     if (t === 'enum') return this.availableEnums();
@@ -395,6 +442,12 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
 
   // ---- Submit / Cancel ----
   onSubmit() {
+    if (this.validationError()) {
+      // Template surfaces the error banner; block the emit so no invalid
+      // payload reaches the backend.
+      return;
+    }
+
     const field: ObjectFieldCreatePayload = {
       object_field_name: this.formData.name,
       object_field_offset: Number(this.formData.offset),

@@ -527,12 +527,19 @@
         </div>
     </details>
 
+    <!-- Validation error banner (preflight-parity check) -->
+    @if (validationError()) {
+      <div class="validation-error" role="alert">
+        <span>⚠</span> {{ validationError() }}
+      </div>
+    }
+
     <!-- Form Actions -->
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="onCancel()">
         <span>✕</span> Cancel
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="!fieldForm.form.valid || loadingReferences()">
+        <button type="submit" class="btn btn-primary" [disabled]="!fieldForm.form.valid || loadingReferences() || !!validationError()">
         <span>✓</span> Save Field
         </button>
     </div>
