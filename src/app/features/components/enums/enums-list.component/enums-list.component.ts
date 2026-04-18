@@ -146,8 +146,4 @@ export class EnumsListComponent implements OnInit {
     this.deletingEnum.set(null);
   }
 
-  onDownload() {
-    // No backend route exists for downloading enums.
-    console.warn('downloadEnums is not implemented on the backend.');
-  }
 }

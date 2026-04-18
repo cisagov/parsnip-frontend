@@ -342,14 +342,6 @@ export class ParserDetailComponent implements OnInit {
     }
   }
 
-  downloadParser() {
-    this.toast.info('Download not yet wired to new API');
-  }
-
-  copyParser() {
-    this.toast.info('Copy functionality coming soon!');
-  }
-
   deleteParser() {
     const current = this.parser();
     if (!current) return;
