@@ -13,6 +13,7 @@ import {
 } from '../../features/components/parsers/parser-form-modal.component/parser-form-modal.component';
 import { ParserDeleteModalComponent } from '../../features/components/parsers/parser-delete-modal.component/parser-delete-modal.component';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { ToastService } from '../../services/toast.services';
 
 @Component({
   selector: 'app-files',
@@ -25,6 +26,7 @@ export class FilesComponent implements OnInit {
   private readonly parserApi = inject(ParserApiService);
   private readonly configService = inject(ConfigurationService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly parsers = signal<ParserRef[]>([]);
   readonly loading = signal(false);
@@ -198,7 +200,7 @@ export class FilesComponent implements OnInit {
           err?.status === 404
             ? 'generate_il endpoint not available on the backend yet.'
             : 'Failed to generate PIL package.';
-        alert(msg);
+        this.toast.error(msg);
       },
     });
   }

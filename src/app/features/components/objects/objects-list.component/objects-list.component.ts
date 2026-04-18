@@ -20,6 +20,7 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 import { AngularSplitModule } from 'angular-split';
 import { ObjectsDeleteModalComponent } from '../objects-delete-modal.component/objects-delete-modal.component';
 import { Router } from '@angular/router';
+import { ToastService } from '../../../../services/toast.services';
 
 @Component({
   selector: 'app-objects-list',
@@ -40,6 +41,7 @@ export class ObjectsListComponent implements OnInit {
 
   private readonly objectService = inject(ObjectService);
   readonly parserContext = inject(ParserContextService);
+  private readonly toast = inject(ToastService);
 
   readonly objects = signal<ObjectDto[]>([]);
   readonly loading = signal(false);
@@ -109,7 +111,7 @@ export class ObjectsListComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error fetching object:', err);
-        alert('Failed to load object details');
+        this.toast.error('Failed to load object details');
       },
     });
   }
@@ -128,7 +130,7 @@ export class ObjectsListComponent implements OnInit {
       next: (object) => this.openDetail.emit(object),
       error: (err) => {
         console.error('Error fetching object:', err);
-        alert('Failed to load object details');
+        this.toast.error('Failed to load object details');
       },
     });
   }
@@ -142,7 +144,7 @@ export class ObjectsListComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error fetching object for delete:', err);
-          alert('Failed to prepare object for deletion');
+          this.toast.error('Failed to prepare object for deletion');
         },
       });
     } else {
@@ -162,7 +164,7 @@ export class ObjectsListComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error deleting object:', err);
-        alert('Failed to delete object');
+        this.toast.error('Failed to delete object');
       },
     });
   }
@@ -190,7 +192,7 @@ export class ObjectsListComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error updating object:', err);
-          alert('Failed to update object');
+          this.toast.error('Failed to update object');
         },
       });
       return;
@@ -198,7 +200,7 @@ export class ObjectsListComponent implements OnInit {
 
     const parserId = this.parserContext.getParserId();
     if (parserId == null) {
-      alert('Please select a parser first.');
+      this.toast.error('Please select a parser first.');
       return;
     }
 
@@ -209,7 +211,7 @@ export class ObjectsListComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error creating object:', err);
-        alert('Failed to create object');
+        this.toast.error('Failed to create object');
       },
     });
   }
@@ -219,7 +221,7 @@ export class ObjectsListComponent implements OnInit {
 
     const parserId = this.parserContext.getParserId();
     if (parserId == null) {
-      alert('Please select a parser first.');
+      this.toast.error('Please select a parser first.');
       return;
     }
 
@@ -232,7 +234,7 @@ export class ObjectsListComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error creating object:', err);
-          alert('Failed to create object');
+          this.toast.error('Failed to create object');
         },
       });
   }
@@ -246,6 +248,6 @@ export class ObjectsListComponent implements OnInit {
     console.warn(
       'Object download not yet implemented against the new API.',
     );
-    alert('Download is temporarily unavailable.');
+    this.toast.warning('Download is temporarily unavailable.');
   }
 }

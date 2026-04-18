@@ -114,7 +114,7 @@ export class ObjectsDetailComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error loading object:', err);
-        alert('Failed to load object details.');
+        this.toast.error('Failed to load object details.');
       },
     });
   }
@@ -176,7 +176,7 @@ export class ObjectsDetailComponent implements OnInit {
       },
       error: err => {
         console.error('Error deleting field:', err);
-        alert('Failed to delete field.');
+        this.toast.error('Failed to delete field.');
       },
     });
   }
@@ -188,7 +188,10 @@ export class ObjectsDetailComponent implements OnInit {
 
   onSaveField(result: ObjectFieldFormResult) {
     const obj = this.object();
-    if (!obj) return alert('Cannot save field: missing object');
+    if (!obj) {
+      this.toast.error('Cannot save field: missing object');
+      return;
+    }
 
     const editingField = this.editingField();
     const req$ = editingField
@@ -213,7 +216,7 @@ export class ObjectsDetailComponent implements OnInit {
       },
       error: (err: unknown) => {
         console.error('Error saving field:', err);
-        alert('Failed to save field.');
+        this.toast.error('Failed to save field.');
       },
     });
   }
@@ -386,7 +389,7 @@ export class ObjectsDetailComponent implements OnInit {
       },
       error: err => {
         console.error('Error deleting switch:', err);
-        alert('Failed to delete switch.');
+        this.toast.error('Failed to delete switch.');
       },
     });
   }
@@ -399,7 +402,7 @@ export class ObjectsDetailComponent implements OnInit {
   onSaveSwitch(data: SwitchFormResult) {
     const parserId = this.parserContext.getParserId();
     if (parserId == null) {
-      alert('No parser selected.');
+      this.toast.error('No parser selected.');
       return;
     }
 
@@ -420,7 +423,7 @@ export class ObjectsDetailComponent implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Failed to save switch:', err);
-          alert('Failed to save switch.');
+          this.toast.error('Failed to save switch.');
         },
       });
   }
@@ -596,7 +599,7 @@ export class ObjectsDetailComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to add dependency:', err);
-        alert('Failed to add dependency.');
+        this.toast.error('Failed to add dependency.');
       },
     });
   }

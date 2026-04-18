@@ -22,6 +22,7 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.component/objects-field-delete-modal.component';
 import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
+import { ToastService } from '../../../../services/toast.services';
 
 @Component({
   selector: 'app-objects-expanded-view',
@@ -42,6 +43,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
   private readonly objectService = inject(ObjectService);
   private readonly switchService = inject(SwitchService);
   readonly parserContext = inject(ParserContextService);
+  private readonly toast = inject(ToastService);
 
   readonly isOpen = input.required<boolean>();
   readonly object = input<ObjectDto | null>(null);
@@ -128,7 +130,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
       },
       error: err => {
         console.error('Error deleting field:', err);
-        alert('Failed to delete field.');
+        this.toast.error('Failed to delete field.');
       },
     });
   }
@@ -140,7 +142,10 @@ export class ObjectsExpandedViewComponent implements OnInit {
 
   onSaveField(result: ObjectFieldFormResult) {
     const obj = this.object();
-    if (!obj) return alert('Cannot save field: missing object');
+    if (!obj) {
+      this.toast.error('Cannot save field: missing object');
+      return;
+    }
 
     const editingField = this.editingField();
     const req$ = editingField
@@ -165,7 +170,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
       },
       error: (err: unknown) => {
         console.error('Error saving field:', err);
-        alert('Failed to save field.');
+        this.toast.error('Failed to save field.');
       },
     });
   }
@@ -245,7 +250,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
   onSaveBulkImportFields(fields: ObjectFieldFormResult[]) {
     const obj = this.object();
     if (!obj) {
-      alert('Cannot import fields: missing object');
+      this.toast.error('Cannot import fields: missing object');
       this.showBulkImportModal.set(false);
       return;
     }
@@ -266,13 +271,13 @@ export class ObjectsExpandedViewComponent implements OnInit {
     forkJoin(requests).subscribe({
       next: results => {
         this.showBulkImportModal.set(false);
-        alert(`Successfully imported ${results.length} fields!`);
+        this.toast.success(`Imported ${results.length} fields`);
         this.reloadFields();
       },
       error: error => {
         this.loadingFields.set(false);
         const msg = error?.error?.error || error?.message || 'Failed to import fields';
-        alert(`Import failed: ${msg}`);
+        this.toast.error(`Import failed: ${msg}`);
       },
     });
   }
@@ -330,7 +335,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
       },
       error: err => {
         console.error('Error deleting switch:', err);
-        alert('Failed to delete switch.');
+        this.toast.error('Failed to delete switch.');
       },
     });
   }
@@ -343,7 +348,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
   onSaveSwitch(data: SwitchFormResult) {
     const parserId = this.parserContext.getParserId();
     if (parserId == null) {
-      alert('No parser selected.');
+      this.toast.error('No parser selected.');
       return;
     }
 
@@ -364,7 +369,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Failed to save switch:', err);
-          alert('Failed to save switch.');
+          this.toast.error('Failed to save switch.');
         },
       });
   }
