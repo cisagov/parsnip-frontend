@@ -103,7 +103,24 @@
             <div class="edit-form">
             <div class="form-group">
                 <label>Entry Point <span class="required">*</span></label>
-                <input type="text" [(ngModel)]="editData.entry_point" placeholder="e.g., parse_protocol" class="form-control">
+                <div class="form-row" style="display: flex; gap: 8px;">
+                    <select [(ngModel)]="editData.entry_point_scope" (ngModelChange)="onEntryPointScopeChange()" class="form-control" style="flex: 1;">
+                        <option value="">Scope...</option>
+                        @for (s of parserScopes(); track s.scope_id) {
+                            <option [value]="s.name">{{ s.name }}</option>
+                        }
+                    </select>
+                    <select [(ngModel)]="editData.entry_point_object" class="form-control" style="flex: 2;" [disabled]="!editData.entry_point_scope">
+                        <option value="">Object...</option>
+                        @for (o of objectsInSelectedScope(); track o.object_id) {
+                            <option [value]="o.object_name">{{ o.object_name }}</option>
+                        }
+                    </select>
+                </div>
+                <small class="help-text">
+                    Composed as <code>{{ composedEntryPoint() || editData.entry_point_raw || '(empty)' }}</code>.
+                    Validated against the object graph at export time.
+                </small>
             </div>
 
             <div class="form-section">

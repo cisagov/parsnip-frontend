@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ConfigurationService } from '../../../../services/configuration.service';
+import { ObjectService } from '../../../../services/object.service';
 import { forkJoin, Observable } from 'rxjs';
 import {
   ConfigurationCreatePayload,
@@ -13,6 +14,7 @@ import {
   UserTypeCreatePayload,
   UserTypeDto,
 } from '../../../../models/configuration.model';
+import { ObjectDto } from '../../../../models/object.model';
 import { ParserApiService } from '../../../../services/parser-api.service';
 import { ParserRef } from '../../../../models/parser.model';
 import { IconComponent } from '../../../../shared/icon/icon.component';
@@ -57,6 +59,7 @@ export class ParserDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly configService = inject(ConfigurationService);
+  private readonly objectService = inject(ObjectService);
   private readonly parserApi = inject(ParserApiService);
 
   readonly parser = signal<ParserDetailViewModel | null>(null);
@@ -64,6 +67,7 @@ export class ParserDetailComponent implements OnInit {
   readonly editMode = signal(false);
   readonly parserScopes = signal<ScopeDto[]>([]);
   readonly parserPortTuples = signal<PortTupleDto[]>([]);
+  readonly parserObjects = signal<ObjectDto[]>([]);
 
   editData: any = {};
   scopeModalOpen = false;
@@ -84,8 +88,17 @@ export class ParserDetailComponent implements OnInit {
   enterEditMode() {
     const current = this.parser();
     if (current) {
+      // Split existing entry_point into scope + object if qualified.
+      // If it isn't qualified (legacy data) or doesn't match an object, the
+      // composite dropdowns start empty and the raw value is kept as fallback.
+      const raw = current.entry_point || '';
+      const dotIndex = raw.indexOf('.');
+      const entry_point_scope = dotIndex > 0 ? raw.slice(0, dotIndex) : '';
+      const entry_point_object = dotIndex > 0 ? raw.slice(dotIndex + 1) : '';
       this.editData = {
-        entry_point: current.entry_point || '',
+        entry_point_raw: raw, // preserved for legacy-data fallback display
+        entry_point_scope,
+        entry_point_object,
         uses_tcp_ip: current.uses_tcp_ip || false,
         uses_layer_2: current.uses_layer_2 || false,
         uses_tcp: this.hasPortTuples('tcp'),
@@ -98,7 +111,33 @@ export class ParserDetailComponent implements OnInit {
         signature_file: current.signature_file || null,
       };
       this.editMode.set(true);
+      // Load objects so the composite dropdown can render.
+      this.objectService.getObjectsForParser(current.id).subscribe({
+        next: (objs) => this.parserObjects.set(objs),
+        error: () => this.parserObjects.set([]),
+      });
     }
+  }
+
+  /** Objects matching the currently-selected scope in the composite picker. */
+  objectsInSelectedScope(): ObjectDto[] {
+    const scopeName = this.editData?.entry_point_scope;
+    if (!scopeName) return [];
+    const scopeId = this.parserScopes().find((s) => s.name === scopeName)?.scope_id;
+    if (scopeId == null) return [];
+    return this.parserObjects().filter((o) => o.scope_id === scopeId);
+  }
+
+  onEntryPointScopeChange() {
+    // Clear dependent selection when scope changes.
+    this.editData.entry_point_object = '';
+  }
+
+  /** Composed entry_point as scope.object, or empty string if incomplete. */
+  composedEntryPoint(): string {
+    const s = (this.editData?.entry_point_scope || '').trim();
+    const o = (this.editData?.entry_point_object || '').trim();
+    return s && o ? `${s}.${o}` : '';
   }
 
   cancelEdit() {
@@ -200,8 +239,14 @@ export class ParserDetailComponent implements OnInit {
     const currentParser = this.parser();
     if (!currentParser) return;
 
+    // Prefer the composite scope+object selection. Fall back to the raw
+    // preserved value when the composite is incomplete (legacy data that
+    // didn't match an object in any current scope).
+    const composed = this.composedEntryPoint();
+    const entryPoint = composed || (this.editData.entry_point_raw ?? '');
+
     const payload: ConfigurationCreatePayload = {
-      entry_point: this.editData.entry_point ?? '',
+      entry_point: entryPoint,
       uses_tcp: !!this.editData.uses_tcp,
       uses_udp: !!this.editData.uses_udp,
       uses_layer_2: !!this.editData.uses_layer_2,
