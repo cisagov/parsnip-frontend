@@ -34,7 +34,7 @@
 
     @if (needsReference()) {
       <div class="form-group">
-        <label for="dep_ref">Reference Type</label>
+        <label for="dep_ref">Reference {{ formData.type }} *</label>
         <select id="dep_ref" [(ngModel)]="formData.reference_type">
           <option value="">Select reference...</option>
           @for (ref of getReferenceOptions(); track ref) {
@@ -44,8 +44,15 @@
       </div>
 
       <div class="form-group">
-        <label for="dep_scope">Scope</label>
+        <label for="dep_scope">Scope *</label>
         <input id="dep_scope" type="text" [(ngModel)]="formData.scope" placeholder="general" />
+        <small>Required for {{ formData.type }} references. Typically "general".</small>
+      </div>
+    }
+
+    @if (validationError()) {
+      <div class="validation-error" role="alert">
+        <span>⚠</span> {{ validationError() }}
       </div>
     }
 
