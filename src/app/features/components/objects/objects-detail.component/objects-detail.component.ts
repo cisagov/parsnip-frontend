@@ -29,6 +29,7 @@ import {
 import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
 import { DependencyFormModalComponent } from '../../../../shared/dependency-form-modal/dependency-form-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
+import { ToastService } from '../../../../services/toast.services';
 
 @Component({
   selector: 'app-objects-detail',
@@ -53,6 +54,7 @@ export class ObjectsDetailComponent implements OnInit {
   private readonly parserApi = inject(ParserApiService);
   private readonly switchService = inject(SwitchService);
   readonly parserContext = inject(ParserContextService);
+  private readonly toast = inject(ToastService);
 
   readonly object = signal<ObjectDto | null>(null);
   readonly parserName = signal<string>('');
@@ -291,7 +293,7 @@ export class ObjectsDetailComponent implements OnInit {
   onSaveBulkImportFields(fields: ObjectFieldFormResult[]) {
     const obj = this.object();
     if (!obj) {
-      alert('Cannot import fields: missing object');
+      this.toast.error('Cannot import fields: missing object');
       this.showBulkImportModal.set(false);
       return;
     }
@@ -312,13 +314,13 @@ export class ObjectsDetailComponent implements OnInit {
     forkJoin(requests).subscribe({
       next: results => {
         this.showBulkImportModal.set(false);
-        alert(`Successfully imported ${results.length} fields!`);
+        this.toast.success(`Imported ${results.length} fields`);
         this.reloadObject();
       },
       error: error => {
         this.loadingFields.set(false);
         const msg = error?.error?.error || error?.message || 'Failed to import fields';
-        alert(`Import failed: ${msg}`);
+        this.toast.error(`Import failed: ${msg}`);
       },
     });
   }

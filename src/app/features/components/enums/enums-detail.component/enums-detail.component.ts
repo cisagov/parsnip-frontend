@@ -15,6 +15,7 @@ import { EnumsValueFormModalComponent } from '../enums-value-form-modal.componen
 import { EnumsBulkImportModalComponent } from '../enums-bulk-import-modal.component/enums-bulk-import-modal.component';
 import { EnumsValueDeleteModalComponent } from '../enums-value-delete-modal.component/enums-value-delete-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
+import { ToastService } from '../../../../services/toast.services';
 
 @Component({
   selector: 'app-enums-detail',
@@ -34,6 +35,7 @@ export class EnumsDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly enumService = inject(EnumService);
   private readonly parserContext = inject(ParserContextService);
+  private readonly toast = inject(ToastService);
 
   readonly enum = signal<EnumDto | null>(null);
   readonly parserName = signal<string>('');
@@ -193,14 +195,14 @@ export class EnumsDetailComponent implements OnInit {
     ).subscribe({
       next: (responses) => {
         this.showBulkImportModal.set(false);
-        alert(`Successfully imported ${responses.length} enum values!`);
+        this.toast.success(`Imported ${responses.length} enum values`);
         this.loadValues(enumId);
         this.reloadParentEnum(enumId);
       },
       error: (error) => {
         this.loading.set(false);
         const errorMsg = error?.error?.error || 'Failed to import enum values';
-        alert(`Import failed: ${errorMsg}`);
+        this.toast.error(`Import failed: ${errorMsg}`);
       },
     });
   }
