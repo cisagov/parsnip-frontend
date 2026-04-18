@@ -157,18 +157,17 @@
         </div>
     }
 
-    <!-- Entry Point -->
+    <!-- Entry Point (optional at create time) -->
     <div class="form-group">
-        <label for="entry_point">Entry Point *</label>
-        <input 
-        type="text" 
+        <label for="entry_point">Entry Point</label>
+        <input
+        type="text"
         id="entry_point"
         name="entry_point"
         [(ngModel)]="formData.entry_point"
-        required
         class="form-control"
-        placeholder="e.g., Header, MBAPHeader, PacketHeader">
-        <small class="help-text">Name of the root object where parsing begins. This object must be created in the Components section.</small>
+        placeholder="Leave blank — set after creating the root object">
+        <small class="help-text">Optional at create time. Set this after adding the root object on the parser detail page; export preflight will require it before emitting IL.</small>
     </div>
 
     <!-- Scope Management -->
