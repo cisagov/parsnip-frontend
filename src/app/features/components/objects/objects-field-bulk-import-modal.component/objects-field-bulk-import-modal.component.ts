@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
@@ -9,6 +9,21 @@ import {
   UntilConditionalCreatePayload,
 } from '../../../../models/object.model';
 import { ObjectFieldFormResult } from '../objects-field-form-modal.component/objects-field-form-modal.component';
+import { EnumService } from '../../../../services/enum.service';
+import { BitfieldService } from '../../../../services/bitfield.service';
+import { ObjectService } from '../../../../services/object.service';
+import { SwitchService } from '../../../../services/switch.service';
+import { ConfigurationService } from '../../../../services/configuration.service';
+import { ParserContextService } from '../../../../services/parser-context.service';
+
+// Built-in field types accepted by the backend (mirrors VALID_FIELD_TYPES
+// in parsnip-backend/api/models/base.py).
+const BUILTIN_FIELD_TYPES = new Set([
+  'uint', 'int', 'bool', 'void', 'bytes', 'addr', 'float',
+  'enum', 'object', 'bitfield', 'switch', 'list',
+]);
+
+const COMPLEX_REF_TYPES = new Set(['enum', 'object', 'bitfield', 'switch']);
 
 interface ParsedField {
   offset: number | null;
@@ -56,12 +71,64 @@ export class ObjectsFieldsBulkImportModalComponent {
   readonly save = output<ObjectFieldFormResult[]>();
   readonly cancel = output<void>();
 
+  private readonly enumService = inject(EnumService);
+  private readonly bitfieldService = inject(BitfieldService);
+  private readonly objectService = inject(ObjectService);
+  private readonly switchService = inject(SwitchService);
+  private readonly configService = inject(ConfigurationService);
+  private readonly parserContext = inject(ParserContextService);
+
   inputText = '';
   parsedFields = signal<ParsedField[]>([]);
   parseError = signal<string | null>(null);
 
   validCount = signal(0);
   invalidCount = signal(0);
+
+  // Entities this parser has — used to validate references and custom types.
+  private availableEnums = signal<Set<string>>(new Set());
+  private availableBitfields = signal<Set<string>>(new Set());
+  private availableObjects = signal<Set<string>>(new Set());
+  private availableSwitches = signal<Set<string>>(new Set());
+  private availableUserTypes = signal<Set<string>>(new Set());
+
+  private readonly loadOnOpen = effect(() => {
+    if (this.isOpen()) {
+      this.loadAvailableEntities();
+    }
+  });
+
+  private loadAvailableEntities() {
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) return;
+
+    this.enumService.getEnumsForParser(parserId).subscribe({
+      next: (enums) => this.availableEnums.set(new Set(enums.map((e) => e.enum_name))),
+    });
+    this.bitfieldService.getBitfieldsForParser(parserId).subscribe({
+      next: (bfs) => this.availableBitfields.set(new Set(bfs.map((b) => b.bitfield_name))),
+    });
+    this.objectService.getObjectsForParser(parserId).subscribe({
+      next: (objs) => this.availableObjects.set(new Set(objs.map((o) => o.object_name))),
+    });
+    this.switchService.getSwitchesForParser(parserId).subscribe({
+      next: (sws) => this.availableSwitches.set(new Set(sws.map((s) => s.switch_name))),
+    });
+    const configId = this.parserContext.getConfigurationId();
+    if (configId != null) {
+      this.configService.getUserTypesForConfiguration(configId).subscribe({
+        next: (uts) => this.availableUserTypes.set(new Set(uts.map((ut) => ut.type_name))),
+      });
+    }
+  }
+
+  private referenceSetForType(type: string): Set<string> | null {
+    if (type === 'enum') return this.availableEnums();
+    if (type === 'bitfield') return this.availableBitfields();
+    if (type === 'object') return this.availableObjects();
+    if (type === 'switch') return this.availableSwitches();
+    return null;
+  }
 
   onInputChange() {
     if (!this.inputText.trim()) {
@@ -303,12 +370,54 @@ export class ObjectsFieldsBulkImportModalComponent {
     if (!result.name) {
       result.valid = false;
       result.error = 'Missing name';
-    } else if (result.offset === null || typeof field.offset !== 'number') {
+      return result;
+    }
+    if (result.offset === null || typeof field.offset !== 'number') {
       result.valid = false;
       result.error = 'Missing or invalid offset';
-    } else if (!result.type) {
+      return result;
+    }
+    if (!result.type) {
       result.valid = false;
       result.error = 'Missing type';
+      return result;
+    }
+
+    // Mirror export preflight: type must be built-in or a declared custom type
+    if (!BUILTIN_FIELD_TYPES.has(result.type) && !this.availableUserTypes().has(result.type)) {
+      result.valid = false;
+      result.error = `Type "${result.type}" is not built-in and not declared as a CustomFieldType`;
+      return result;
+    }
+
+    // Complex-type reference must resolve to an existing entity in the parser
+    if (COMPLEX_REF_TYPES.has(result.type)) {
+      if (!result.reference_type) {
+        result.valid = false;
+        result.error = `Missing reference_type for ${result.type} field`;
+        return result;
+      }
+      const refs = this.referenceSetForType(result.type);
+      if (refs && !refs.has(result.reference_type)) {
+        result.valid = false;
+        result.error = `${result.type} "${result.reference_type}" does not exist in this parser`;
+        return result;
+      }
+    }
+
+    // list with a complex element_type: same check on reference_type
+    if (result.type === 'list' && result.element_type && COMPLEX_REF_TYPES.has(result.element_type)) {
+      if (!result.reference_type) {
+        result.valid = false;
+        result.error = `Missing reference_type for list<${result.element_type}> field`;
+        return result;
+      }
+      const refs = this.referenceSetForType(result.element_type);
+      if (refs && !refs.has(result.reference_type)) {
+        result.valid = false;
+        result.error = `${result.element_type} "${result.reference_type}" does not exist in this parser`;
+        return result;
+      }
     }
 
     return result;
