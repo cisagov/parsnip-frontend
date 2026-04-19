@@ -36,11 +36,13 @@
   </div>
 
   @if (viewMode() === 'graph') {
-    <app-objects-graph-view
-      (expand)="onExpand($event)"
-      (edit)="onEdit($event)"
-      (deleteObject)="onDelete($event)"
-    />
+    <div class="card connections-placeholder">
+      <h3>Connections view not supported yet</h3>
+      <p>
+        A blueprint-style visualizer of how objects relate to each other is on
+        the roadmap. For now, switch back to the List view to manage objects.
+      </p>
+    </div>
   } @else {
     @if (loading()) {
       <div class="spinner"></div>

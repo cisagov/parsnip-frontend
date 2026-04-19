@@ -15,9 +15,7 @@ import {
   ObjectDto,
 } from '../../../../models/object.model';
 import { ObjectsFormModalComponent } from '../../objects/objects-form-modal.component/objects-form-modal.component';
-import { ObjectsGraphViewComponent } from '../../objects/objects-graph-view.component/objects-graph-view.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
-import { AngularSplitModule } from 'angular-split';
 import { ObjectsDeleteModalComponent } from '../objects-delete-modal.component/objects-delete-modal.component';
 import { Router } from '@angular/router';
 import { ToastService } from '../../../../services/toast.services';
@@ -30,8 +28,6 @@ import { ToastService } from '../../../../services/toast.services';
     IconComponent,
     ObjectsDeleteModalComponent,
     ObjectsFormModalComponent,
-    ObjectsGraphViewComponent,
-    AngularSplitModule,
   ],
   templateUrl: './objects-list.component.html',
   styleUrls: ['./objects-list.component.scss'],
