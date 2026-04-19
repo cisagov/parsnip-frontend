@@ -38,11 +38,11 @@
         <div class="section-header">
           <h3>Enum Values ({{ values().length }})</h3>
           <div class="header-actions">
-            <button class="icon-btn" (click)="onBulkImport()" title="Bulk Import">
+            <button class="icon-btn" data-testid="bulk-import-enum-values-btn" (click)="onBulkImport()" title="Bulk Import">
                 <app-icon name="upload"></app-icon>
               </button>
 
-              <button class="btn-add"(click)="onAddValue()" title="Add Value">
+              <button class="btn-add" data-testid="add-enum-value-btn" (click)="onAddValue()" title="Add Value">
                 <app-icon name="plus-circle" [size]="20"></app-icon>
               </button>
           </div>

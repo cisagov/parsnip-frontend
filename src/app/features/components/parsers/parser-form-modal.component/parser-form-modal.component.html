@@ -1,6 +1,6 @@
 <app-modal 
     [isOpen]="isOpen()" 
-    [title]="parserToEdit() ? 'Edit Parser' : 'Add Parser'"
+    [heading]="parserToEdit() ? 'Edit Parser' : 'Add Parser'"
     (close)="onCancel()">
     <form (ngSubmit)="onSubmit()" #parserForm="ngForm">
     <div class="form-group">

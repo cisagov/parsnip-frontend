@@ -18,7 +18,6 @@ export interface ParserRef {
   name: string;
   configurationId: number | null;
 
-  // optional extras if you want them later
   scope?: string[];
   objectIds?: number[];
   enumIds?: number[];

@@ -6,7 +6,7 @@
       <span class="parser-count">
         Parser count: {{ parsers().length }}
       </span>
-      <button class="btn-add" (click)="onAddConfiguration()" title="Add a New Parser">
+      <button class="btn-add" data-testid="add-parser-btn" (click)="onAddConfiguration()" title="Add a New Parser">
         <app-icon name="plus-circle" [size]="20"></app-icon>
       </button>
     </div>

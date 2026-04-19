@@ -1,6 +1,6 @@
 <app-modal
   [isOpen]="isOpen()"
-  [title]="switchToEdit() ? 'Edit Switch' : 'Add Switch'"
+  [heading]="switchToEdit() ? 'Edit Switch' : 'Add Switch'"
   (close)="onCancel()"
 >
   <div class="switch-form">

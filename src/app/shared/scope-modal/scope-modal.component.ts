@@ -64,7 +64,6 @@ export class ScopeModalComponent implements OnChanges {
       return;
     }
 
-    // avoid duplicates (exact match)
     if (!this.draftScopes.includes(trimmed)) {
       this.draftScopes = [...this.draftScopes, trimmed];
     }
@@ -81,11 +80,7 @@ export class ScopeModalComponent implements OnChanges {
   }
 
   onSave(): void {
-    // extra safety guard
-    if (!this.hasChanges) {
-      return;
-    }
-
+    if (!this.hasChanges) return;
     this.save.emit(this.draftScopes);
   }
 }

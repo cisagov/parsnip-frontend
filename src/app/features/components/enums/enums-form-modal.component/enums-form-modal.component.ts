@@ -64,7 +64,7 @@ export class EnumsFormModalComponent implements OnInit {
   private buildPayload(): EnumCreatePayload {
     const data: EnumCreatePayload = {
       enum_name: this.formData.name?.trim(),
-      enum_reference: this.formData.reference?.trim() || null,
+      enum_reference: this.formData.reference?.trim() ?? '',
       enum_size: Number(this.formData.size),
       enum_endianness: this.formData.endianness || 'big',
       enum_notes: this.formData.note?.trim() || '',

@@ -10,7 +10,7 @@ import { CommonModule } from '@angular/common';
 })
 export class ModalComponent {
   readonly isOpen = input.required<boolean>();
-  readonly title = input.required<string>();
+  readonly heading = input.required<string>();
   readonly wide = input<boolean>(false);
   readonly close = output<void>();
 

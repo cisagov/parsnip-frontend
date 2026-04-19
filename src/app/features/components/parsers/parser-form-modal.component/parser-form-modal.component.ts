@@ -123,8 +123,7 @@ export class ParserFormModalComponent implements OnInit {
       configuration_id: this.parserToEdit()?.configurationId ?? null,
     };
 
-    // In edit mode only the parser_name is editable from this modal; config edits
-    // happen in parser-detail. Emit just the name + existing configuration_id.
+    // Edit mode changes only the name; config lives in parser-detail.
     if (!this.parserToEdit()) {
       data.configuration = {
         entry_point: this.formData.entry_point?.trim() ?? '',
@@ -170,7 +169,6 @@ export class ParserFormModalComponent implements OnInit {
     this.cancel.emit();
   }
 
-  // TCP/UDP Port Helpers
   getTcpPorts() {
     return this.formData.tcp_ports || [8080];
   }
@@ -197,7 +195,6 @@ export class ParserFormModalComponent implements OnInit {
     this.formData.udp_ports.splice(index, 1);
   }
 
-  // Scope Helpers
   getScopes() {
     return this.formData.scopes || ['general'];
   }

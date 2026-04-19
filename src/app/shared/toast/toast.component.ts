@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ToastService } from '../../services/toast.services';
-import { IconComponent } from '../icon/icon.component'; // adjust path if needed
+import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-toast',

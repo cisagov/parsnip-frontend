@@ -1,6 +1,6 @@
 <app-modal
   [isOpen]="isOpen()"
-  [title]="valueToEdit() ? 'Edit Enum Value' : 'Add Enum Value'"
+  [heading]="valueToEdit() ? 'Edit Enum Value' : 'Add Enum Value'"
   (close)="onCancel()"
 >
   <form (ngSubmit)="onSubmit()" #valueForm="ngForm">

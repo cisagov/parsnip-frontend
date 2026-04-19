@@ -1,6 +1,6 @@
 <app-modal
   [isOpen]="isOpen()"
-  [title]="enumToEdit() ? 'Edit Enum' : 'Add New Enum'"
+  [heading]="enumToEdit() ? 'Edit Enum' : 'Add New Enum'"
   (close)="onCancel()"
 >
   <form (ngSubmit)="onSubmit()" #enumForm="ngForm">
@@ -18,18 +18,17 @@
     </div>
 
     <div class="form-group">
-      <label for="reference">Enum Reference *</label>
+      <label for="reference">Enum Reference</label>
       <input
         type="text"
         id="reference"
         name="reference"
         [(ngModel)]="formData.reference"
-        required
         class="form-control"
         placeholder="e.g., msg_type, status_code (short identifier for code generation)"
       />
       <small class="help-text">
-        Short identifier used in generated code (e.g., msg_type for MessageType)
+        Optional short identifier used in generated code (e.g., msg_type for MessageType). Leave blank when the canonical IL has an empty reference.
       </small>
     </div>
 

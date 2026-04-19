@@ -1,4 +1,4 @@
-<app-modal [isOpen]="isOpen()" [title]="userTypeToEdit() ? 'Edit User Type' : 'Add User Type'" (close)="onCancel()">
+<app-modal [isOpen]="isOpen()" [heading]="userTypeToEdit() ? 'Edit User Type' : 'Add User Type'" (close)="onCancel()">
   <div class="modal-body">
     <div class="form-group">
       <label for="type_name">Type Name</label>

@@ -1,6 +1,6 @@
 <app-modal 
     [isOpen]="isOpen()" 
-    [title]="fieldToEdit() ? 'Edit Field' : 'Add Field'"
+    [heading]="fieldToEdit() ? 'Edit Field' : 'Add Field'"
     (close)="onCancel()">
     <form (ngSubmit)="onSubmit()" #fieldForm="ngForm">
     <!-- Basic Fields -->
@@ -197,23 +197,17 @@
         @if (formData.type === 'list') {
         <div class="form-group">
             <label for="element_type">List Element Type *</label>
-            <select 
-            id="element_type" 
-            name="element_type" 
-            [(ngModel)]="formData.element_type" 
-            (change)="onElementTypeChange()" 
-            required 
+            <select
+            id="element_type"
+            name="element_type"
+            [(ngModel)]="formData.element_type"
+            (change)="onElementTypeChange()"
+            required
             class="form-control">
             <option value="">-- Select Element Type --</option>
             <optgroup label="Primitive Types">
-                <option value="uint8">uint8</option>
-                <option value="uint16">uint16</option>
-                <option value="uint32">uint32</option>
-                <option value="uint64">uint64</option>
-                <option value="int8">int8</option>
-                <option value="int16">int16</option>
-                <option value="int32">int32</option>
-                <option value="int64">int64</option>
+                <option value="uint">uint (requires size)</option>
+                <option value="int">int (requires size)</option>
                 <option value="bytes">bytes</option>
                 <option value="float">float</option>
             </optgroup>
@@ -223,8 +217,22 @@
                 <option value="object">Object</option>
             </optgroup>
             </select>
-            <small class="help-text">What type of elements does this list contain?</small>
+            <small class="help-text">What type of elements does this list contain? Canonical IL splits element type and size (e.g. uint + 8), so select the abstract type here and set size below.</small>
         </div>
+
+        <!-- Conditional: element size for uint/int list elements -->
+        @if (formData.element_type === 'uint' || formData.element_type === 'int') {
+        <div class="form-group nested">
+            <label for="list_element_size">{{ formData.element_type === 'uint' ? 'Unsigned' : 'Signed' }} Element Size *</label>
+            <select id="list_element_size" name="list_element_size" [(ngModel)]="formData.size" required class="form-control">
+            <option value="">-- Select Size --</option>
+            <option value="8">8-bit</option>
+            <option value="16">16-bit</option>
+            <option value="32">32-bit</option>
+            <option value="64">64-bit</option>
+            </select>
+        </div>
+        }
 
         <!-- Nested: If list element is a reference type -->
         @if (isReferenceType(formData.element_type)) {
@@ -284,12 +292,19 @@
             <div class="input-list">
             @for (input of inputsList(); track $index) {
                 <div class="input-item">
-                <input 
-                    type="text" 
-                    [(ngModel)]="inputsList()[$index]" 
-                    name="input_{{$index}}"
+                <input
+                    type="text"
+                    [(ngModel)]="inputsList()[$index].source"
+                    name="input_source_{{$index}}"
                     class="form-control"
                     placeholder="Input parameter name">
+                <input
+                    type="number"
+                    [(ngModel)]="inputsList()[$index].minus"
+                    name="input_minus_{{$index}}"
+                    class="form-control input-minus"
+                    placeholder="minus"
+                    title="Optional: subtract this integer from the source at parse time">
                     <button
                         type="button"
                         class="icon-btn danger"
@@ -317,12 +332,19 @@
             <div class="input-list">
             @for (input of additionalInputsList(); track $index) {
                 <div class="input-item">
-                <input 
-                    type="text" 
-                    [(ngModel)]="additionalInputsList()[$index]" 
-                    name="additional_input_{{$index}}"
+                <input
+                    type="text"
+                    [(ngModel)]="additionalInputsList()[$index].source"
+                    name="additional_input_source_{{$index}}"
                     class="form-control"
                     placeholder="Additional parameter">
+                <input
+                    type="number"
+                    [(ngModel)]="additionalInputsList()[$index].minus"
+                    name="additional_input_minus_{{$index}}"
+                    class="form-control input-minus"
+                    placeholder="minus"
+                    title="Optional: subtract this integer from the source at parse time">
                     <button
                         type="button"
                         class="icon-btn danger"
@@ -364,10 +386,11 @@
                     [(ngModel)]="untilConditionData.type" 
                     class="form-control">
                     <option value="">-- Select Type --</option>
-                    <option value="byte_count">Byte Count</option>
+                    <option value="COUNT">Count (element count)</option>
+                    <option value="BYTECOUNT">Byte Count</option>
+                    <option value="ENDOFDATA">End of Data</option>
                     <option value="field_value">Field Value</option>
                     <option value="delimiter">Delimiter</option>
-                    <option value="end_of_data">End of Data</option>
                     </select>
                 </div>
 
@@ -415,17 +438,17 @@
                 </div>
                 }
 
-                @if (untilConditionData.type === 'byte_count') {
+                @if (untilConditionData.type === 'COUNT' || untilConditionData.type === 'BYTECOUNT') {
                 <div class="form-group">
-                    <label for="until_minus">Subtract From Count</label>
-                    <input 
-                    type="text" 
-                    id="until_minus" 
-                    name="until_minus" 
-                    [(ngModel)]="untilConditionData.minus" 
+                    <label for="until_minus">Minus</label>
+                    <input
+                    type="number"
+                    id="until_minus"
+                    name="until_minus"
+                    [(ngModel)]="untilConditionData.minus"
                     class="form-control"
-                    placeholder="e.g., header, offset">
-                    <small class="help-text">Field name to subtract from byte count</small>
+                    placeholder="Optional integer to subtract (e.g. 8)">
+                    <small class="help-text">Optional: integer subtracted from the indicator at parse time (e.g. `length minus 8`).</small>
                 </div>
                 }
             </div>
@@ -492,7 +515,7 @@
                         name="cond_operator_{{$index}}"
                         class="form-control">
                         <option value="">-- Operator --</option>
-                        <option value="==">==</option>
+                        <option value="=">=</option>
                         <option value="!=">!=</option>
                         <option value=">">></option>
                         <option value="<"><</option>

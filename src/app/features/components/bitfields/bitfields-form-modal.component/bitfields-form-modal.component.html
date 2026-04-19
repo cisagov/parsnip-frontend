@@ -1,6 +1,6 @@
 <app-modal
   [isOpen]="isOpen()"
-  [title]="bitfieldToEdit() ? 'Edit BitField' : 'Add BitField'"
+  [heading]="bitfieldToEdit() ? 'Edit BitField' : 'Add BitField'"
   (close)="onCancel()"
 >
   <form (ngSubmit)="onSubmit()" #bitfieldForm="ngForm">

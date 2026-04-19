@@ -37,11 +37,11 @@
           <div class="section-header">
             <h3>Object Fields ({{ fields().length }})</h3>
             <div class="header-actions">
-              <button class="icon-btn" (click)="onBulkImportFields()" title="Bulk Import">
+              <button class="icon-btn" data-testid="bulk-import-object-fields-btn" (click)="onBulkImportFields()" title="Bulk Import">
                 <app-icon name="upload"></app-icon>
               </button>
 
-              <button class="btn-add"(click)="onAddField()" title="Add Field">
+              <button class="btn-add" data-testid="add-object-field-btn" (click)="onAddField()" title="Add Field">
                 <app-icon name="plus-circle" [size]="20"></app-icon>
               </button>
             </div>
@@ -125,7 +125,10 @@
         <div class="switches-section">
           <div class="section-header">
             <h3>Switches ({{ switches().length }})</h3>
-            <button class="btn-add"(click)="onAddSwitch()" title="Add Switch">
+            <button class="icon-btn" data-testid="bulk-import-switches-btn" (click)="onBulkImportSwitches()" title="Bulk Import">
+              <app-icon name="upload" [size]="20"></app-icon>
+            </button>
+            <button class="btn-add" data-testid="add-switch-btn" (click)="onAddSwitch()" title="Add Switch">
               <app-icon name="plus-circle" [size]="20"></app-icon>
             </button>
           </div>
@@ -136,6 +139,12 @@
             [parserId]="parserContext.getParserId() || 0"
             (save)="onSaveSwitch($event)"
             (cancel)="onCancelSwitchForm()"
+          />
+
+          <app-switches-bulk-import-modal
+            [isOpen]="showSwitchBulkImportModal()"
+            (save)="onBulkImportSwitchesSave($event)"
+            (cancel)="onCancelSwitchBulkImport()"
           />
 
           <app-switch-delete-modal

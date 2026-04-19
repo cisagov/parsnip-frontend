@@ -1,6 +1,6 @@
 import { Component, signal, inject, OnInit, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EnumsListComponent } from '../../features/components/enums/enums-list.component/enums-list.component';
 import { FormsModule } from '@angular/forms';
 import { BitfieldsListComponent } from '../../features/components/bitfields/bitfields-list.component/bitfields-list.component';
@@ -38,6 +38,7 @@ export class ComponentsComponent implements OnInit {
   private readonly configService = inject(ConfigurationService);
   private readonly parserContext = inject(ParserContextService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly activeTab = signal<'enums' | 'bitfields' | 'objects'>('enums');
   readonly parsers = signal<ParserRef[]>([]);
@@ -79,9 +80,30 @@ export class ComponentsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const routeParserIdRaw = this.route.snapshot.paramMap.get('parserId');
+    const routeParserId =
+      routeParserIdRaw != null && !Number.isNaN(Number(routeParserIdRaw))
+        ? Number(routeParserIdRaw)
+        : null;
+
     this.parserApi.getParsers().subscribe({
       next: (parsers) => {
         this.parsers.set(parsers);
+
+        // Route param wins over stale session state.
+        if (routeParserId != null) {
+          const fromRoute = parsers.find((p) => p.id === routeParserId);
+          if (fromRoute) {
+            this.parserContext.setParser(fromRoute);
+            this.selectedParserName = fromRoute.name;
+            this.loadScopesForParser(fromRoute);
+            return;
+          }
+          this.parserContext.clearParser();
+          this.selectedParserName = '';
+          console.warn(`Parser id ${routeParserId} not found in parser list`);
+          return;
+        }
 
         this.parserContext.restoreParser();
 

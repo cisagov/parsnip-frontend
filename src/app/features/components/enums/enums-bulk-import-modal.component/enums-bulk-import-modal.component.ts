@@ -67,18 +67,20 @@ export class EnumsBulkImportModalComponent {
       const data = JSON.parse(text);
       const array = Array.isArray(data) ? data : [data];
 
-      const parsed = array.map((item, index) =>
-        this.validateValue(
+      const parsed = array.map((item, index) => {
+        const rawValue = item.enum_value ?? item.field_value ?? item.value;
+        return this.validateValue(
           {
-            enum_value: item.enum_value || item.field_value || item.value || '',
+            enum_value: rawValue !== undefined && rawValue !== null ? String(rawValue) : '',
             enum_value_name: item.enum_value_name || item.field_name || item.name || '',
-            enum_log_value: item.enum_log_value || item.log_value || item.log || '',
+            enum_log_value:
+              item.enum_log_value || item.log_value || item.loggingValue || item.log || '',
             enum_value_note:
               item.enum_value_note || item.field_note || item.note || item.notes || '',
           },
           index
-        )
-      );
+        );
+      });
 
       this.parsedValues.set(parsed);
       this.updateCounts();

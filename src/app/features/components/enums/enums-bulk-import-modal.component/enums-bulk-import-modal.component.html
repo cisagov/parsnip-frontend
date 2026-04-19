@@ -1,6 +1,6 @@
 <app-modal 
     [isOpen]="isOpen()" 
-    [title]="'Bulk Import Enum Values'"
+    [heading]="'Bulk Import Enum Values'"
     (close)="onCancel()"
     [wide]="true">
     <div class="bulk-import-container">
@@ -28,6 +28,15 @@
             <pre class="example">[
 {{"{"}} "field_value": "0x01", "field_name": "READ_COILS", "log_value": "Read Coils", "field_note": "Read coil status" {{"}"}},
 {{"{"}} "field_value": "0x02", "field_name": "READ_DISCRETE_INPUTS", "log_value": "Read Discrete Inputs", "field_note": "Read input status" {{"}"}}
+]</pre>
+        </div>
+
+        <div class="format-option">
+            <h4>Canonical IL Format</h4>
+            <p class="example-hint">Paste an enum's <code>fields</code> array straight from an IL <code>enums.json</code>. Numeric values and the <code>loggingValue</code> key are accepted verbatim.</p>
+            <pre class="example">[
+{{"{"}} "name": "READ_UNIQUE_IDENTIFIER", "value": 0, "loggingValue": "Read Unique Identifier", "notes": "" {{"}"}},
+{{"{"}} "name": "READ_PRIMARY_VARIABLE", "value": 1, "loggingValue": "Read Primary Variable", "notes": "" {{"}"}}
 ]</pre>
         </div>
         </div>

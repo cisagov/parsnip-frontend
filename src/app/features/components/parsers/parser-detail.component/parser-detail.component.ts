@@ -112,15 +112,12 @@ export class ParserDetailComponent implements OnInit {
     const current = this.parser();
     if (current) {
       this.clearExportDiagnostics();
-      // Split existing entry_point into scope + object if qualified.
-      // If it isn't qualified (legacy data) or doesn't match an object, the
-      // composite dropdowns start empty and the raw value is kept as fallback.
       const raw = current.entry_point || '';
       const dotIndex = raw.indexOf('.');
       const entry_point_scope = dotIndex > 0 ? raw.slice(0, dotIndex) : '';
       const entry_point_object = dotIndex > 0 ? raw.slice(dotIndex + 1) : '';
       this.editData = {
-        entry_point_raw: raw, // preserved for legacy-data fallback display
+        entry_point_raw: raw,
         entry_point_scope,
         entry_point_object,
         uses_tcp_ip: current.uses_tcp_ip || false,
@@ -334,9 +331,6 @@ export class ParserDetailComponent implements OnInit {
     const currentParser = this.parser();
     if (!currentParser) return;
 
-    // Prefer the composite scope+object selection. Fall back to the raw
-    // preserved value when the composite is incomplete (legacy data that
-    // didn't match an object in any current scope).
     const composed = this.composedEntryPoint();
     const entryPoint = composed || (this.editData.entry_point_raw ?? '');
 

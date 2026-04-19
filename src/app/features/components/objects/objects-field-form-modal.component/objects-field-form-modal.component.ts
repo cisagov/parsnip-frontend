@@ -87,8 +87,8 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   };
 
   readonly showAdvanced = signal(false);
-  readonly inputsList = signal<string[]>([]);
-  readonly additionalInputsList = signal<string[]>([]);
+  readonly inputsList = signal<{ source: string; minus: string }[]>([]);
+  readonly additionalInputsList = signal<{ source: string; minus: string }[]>([]);
   readonly conditionalFieldsList = signal<any[]>([]);
 
   hasUntilCondition = false;
@@ -123,7 +123,6 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     }
   }
 
-  // ---- Reference Loading ----
   loadAvailableReferences() {
     const parserId = this.parserContext.getParserId();
     if (parserId == null) return;
@@ -163,7 +162,6 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     }
   }
 
-  // ---- Reset Form ----
   resetForm() {
     const field = this.fieldToEdit();
     if (field) {
@@ -238,10 +236,14 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     this.objectService.getInputsForField(fieldId).subscribe({
       next: (inputs) => {
         this.inputsList.set(
-          inputs.filter((i) => !i.is_additional).map((i) => i.source),
+          inputs
+            .filter((i) => !i.is_additional)
+            .map((i) => ({ source: i.source, minus: i.minus != null ? String(i.minus) : '' })),
         );
         this.additionalInputsList.set(
-          inputs.filter((i) => i.is_additional).map((i) => i.source),
+          inputs
+            .filter((i) => i.is_additional)
+            .map((i) => ({ source: i.source, minus: i.minus != null ? String(i.minus) : '' })),
         );
         if (inputs.length > 0) this.showAdvanced.set(true);
       },
@@ -286,7 +288,6 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     });
   }
 
-  // ---- Utility ----
   isReferenceType(t: string) {
     return ['enum', 'bitfield', 'object', 'switch'].includes(t);
   }
@@ -302,9 +303,8 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
    */
   validationError(): string | null {
     const type = (this.formData.type || '').trim();
-    if (!type) return null; // form-level required handles this
+    if (!type) return null;
 
-    // Reference-type fields (enum/bitfield/object/switch) must resolve
     if (this.isReferenceType(type)) {
       const ref = (this.formData.reference_type || '').trim();
       if (!ref) {
@@ -316,7 +316,6 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
       }
     }
 
-    // list with a complex elementType must resolve the referenceType too
     if (type === 'list') {
       const element = (this.formData.element_type || '').trim();
       if (this.isReferenceType(element)) {
@@ -376,20 +375,22 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   onElementTypeChange() {
     this.formData.reference_type = '';
     this.useCustomScope = false;
+    if (this.formData.element_type !== 'uint' && this.formData.element_type !== 'int') {
+      this.formData.size = null;
+    }
   }
 
   onReferenceSelected() {
     if (!this.useCustomScope) this.formData.reference_scope = '';
   }
 
-  // ---- Advanced Features ----
   toggleAdvanced(e: Event) {
     e.preventDefault();
     this.showAdvanced.set(!this.showAdvanced());
   }
 
   addInput() {
-    this.inputsList.set([...this.inputsList(), '']);
+    this.inputsList.set([...this.inputsList(), { source: '', minus: '' }]);
   }
 
   removeInput(i: number) {
@@ -399,7 +400,7 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   }
 
   addAdditionalInput() {
-    this.additionalInputsList.set([...this.additionalInputsList(), '']);
+    this.additionalInputsList.set([...this.additionalInputsList(), { source: '', minus: '' }]);
   }
 
   removeAdditionalInput(i: number) {
@@ -440,13 +441,8 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     this.conditionalFieldsList.set(arr);
   }
 
-  // ---- Submit / Cancel ----
   onSubmit() {
-    if (this.validationError()) {
-      // Template surfaces the error banner; block the emit so no invalid
-      // payload reaches the backend.
-      return;
-    }
+    if (this.validationError()) return;
 
     const field: ObjectFieldCreatePayload = {
       object_field_name: this.formData.name,
@@ -466,13 +462,18 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     if (this.useCustomScope && this.formData.reference_scope?.trim())
       field.object_field_reference_scope = this.formData.reference_scope;
 
+    const toInputPayload = (entry: { source: string; minus: string }, is_additional: boolean): InputCreatePayload => {
+      const payload: InputCreatePayload = { source: entry.source, is_additional };
+      if (entry.minus !== '' && entry.minus != null) payload.minus = Number(entry.minus);
+      return payload;
+    };
     const inputs: InputCreatePayload[] = [
       ...this.inputsList()
-        .filter((s) => s.trim())
-        .map((source) => ({ source, is_additional: false })),
+        .filter((e) => e.source.trim())
+        .map((e) => toInputPayload(e, false)),
       ...this.additionalInputsList()
-        .filter((s) => s.trim())
-        .map((source) => ({ source, is_additional: true })),
+        .filter((e) => e.source.trim())
+        .map((e) => toInputPayload(e, true)),
     ];
 
     const tuples = this.conditionalFieldsList().filter(

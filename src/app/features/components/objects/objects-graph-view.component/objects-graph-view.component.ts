@@ -95,8 +95,6 @@ export class ObjectsGraphViewComponent implements OnInit {
   }
 
   async loadSwitchesForObjects(_objects: ObjectDto[]) {
-    // Switch <-> object connections are not yet wired up to the new switch API.
-    // Leaving as no-op until the new switch model exposes object-level relationships.
     void this.switchService;
     this.connections.set([]);
   }
