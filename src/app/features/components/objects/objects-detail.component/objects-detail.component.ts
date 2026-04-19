@@ -202,13 +202,13 @@ export class ObjectsDetailComponent implements OnInit {
           .pipe(map((res) => res.object_field_id));
 
     req$.pipe(
-      switchMap((fieldId) => {
-        const deleteExisting$ = editingField
-          ? this.deleteExistingAdvancedOptions(fieldId)
-          : of(null);
-        return deleteExisting$.pipe(map(() => fieldId));
-      }),
-      switchMap((fieldId) => this.createAdvancedOptions(fieldId, result)),
+      switchMap((fieldId) =>
+        this.objectService.upsertObjectFieldAdvanced(fieldId, {
+          inputs: result.inputs,
+          conditional: result.conditionals,
+          until: result.until,
+        }),
+      ),
     ).subscribe({
       next: () => {
         this.showFieldModal.set(false);
@@ -220,63 +220,6 @@ export class ObjectsDetailComponent implements OnInit {
         this.toast.error('Failed to save field.');
       },
     });
-  }
-
-  private deleteExistingAdvancedOptions(fieldId: number): Observable<unknown> {
-    return forkJoin({
-      inputs: this.objectService.getInputsForField(fieldId),
-      conditionals: this.objectService.getConditionalFieldsForField(fieldId),
-      untils: this.objectService.getUntilConditionalsForField(fieldId),
-    }).pipe(
-      switchMap(({ inputs, conditionals, untils }) => {
-        const deletes: Observable<unknown>[] = [
-          ...inputs.map((i) => this.objectService.deleteInput(i.input_id)),
-          ...conditionals.map((c) => this.objectService.deleteConditionalField(c.conditional_field_id)),
-          ...untils.map((u) => this.objectService.deleteUntilConditional(u.until_conditional_id)),
-        ];
-        return deletes.length > 0 ? forkJoin(deletes) : of(null);
-      }),
-    );
-  }
-
-  private createAdvancedOptions(fieldId: number, result: ObjectFieldFormResult): Observable<unknown> {
-    const ops: Observable<unknown>[] = [];
-
-    // Serialize so DB-assigned IDs match authoring order (forkJoin is concurrent).
-    if (result.inputs.length > 0) {
-      const inputChain$ = result.inputs.reduce(
-        (acc, inp) => acc.pipe(switchMap(() => this.objectService.createInputForField(fieldId, inp))),
-        of(null as unknown),
-      );
-      ops.push(inputChain$);
-    }
-
-    if (result.conditionals) {
-      const cond = result.conditionals;
-      ops.push(
-        this.objectService.createConditionalFieldForField(fieldId, {
-          conditional_and: cond.logic === 'AND',
-          conditional_or: cond.logic === 'OR',
-          conditional_tuple_ids: [],
-        }).pipe(
-          switchMap(({ conditional_field_id }) => {
-            if (cond.tuples.length === 0) return of(null);
-            return cond.tuples.reduce(
-              (acc, t) => acc.pipe(
-                switchMap(() => this.objectService.createConditionalTupleForField(conditional_field_id, t)),
-              ),
-              of(null as unknown),
-            );
-          }),
-        ),
-      );
-    }
-
-    if (result.until) {
-      ops.push(this.objectService.createUntilConditionalForField(fieldId, result.until));
-    }
-
-    return ops.length > 0 ? forkJoin(ops) : of(null);
   }
 
   onCancelFieldForm() {
@@ -303,11 +246,16 @@ export class ObjectsDetailComponent implements OnInit {
 
     this.loadingFields.set(true);
 
-    // Sequential — each field fans out to inputs/conditionals/untils; parallel fan-out exhausts the browser's per-origin connection budget.
-    // Per-op catchError: one aborted POST must not abandon the rest of the queue.
+    // Sequential + per-op catchError: one aborted POST must not abandon the queue.
     const requests = fields.map(result =>
       this.objectService.createObjectFieldForObject(obj.object_id, result.field).pipe(
-        switchMap(({ object_field_id }) => this.createAdvancedOptions(object_field_id, result)),
+        switchMap(({ object_field_id }) =>
+          this.objectService.upsertObjectFieldAdvanced(object_field_id, {
+            inputs: result.inputs,
+            conditional: result.conditionals,
+            until: result.until,
+          }),
+        ),
         catchError(() => of(null)),
       ),
     );

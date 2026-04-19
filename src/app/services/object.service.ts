@@ -221,6 +221,25 @@ export class ObjectService {
       .pipe(map((res) => res.dependencies ?? []));
   }
 
+  upsertObjectFieldAdvanced(
+    fieldId: number,
+    body: {
+      inputs: Array<{ source: string; is_additional?: boolean; minus?: number | null }>;
+      conditional: {
+        logic: 'AND' | 'OR' | null;
+        tuples: Array<{ indicator: string; operator: string; value: string | number | null }>;
+      } | null;
+      until: { condition_type: string; indicator?: string | null; minus?: number | null } | null;
+    },
+  ): Observable<{
+    object_field_id: number;
+    input_count: number;
+    conditional_field_count: number;
+    until_conditional_count: number;
+  }> {
+    return this.api.post(`/object_fields/${fieldId}/upsert-advanced`, body);
+  }
+
   linkDependencyToObject(objectId: number, dependencyId: number): Observable<void> {
     return this.api.put<void>(`/objects/${objectId}/dependencies`, {
       dependency_id: dependencyId,

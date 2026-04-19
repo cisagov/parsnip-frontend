@@ -354,8 +354,15 @@ export class ParserDetailComponent implements OnInit {
             .updateConfiguration(configurationId, payload as ConfigurationUpdatePayload)
             .pipe(switchMap(() => of<number | null>(configurationId)));
 
+    let configSaved = false;
+
     configSave$
-      .pipe(switchMap((cid) => this.reconcilePortTuples(cid).pipe(switchMap(() => of(cid)))))
+      .pipe(
+        switchMap((cid) => {
+          configSaved = true;
+          return this.reconcilePortTuples(cid).pipe(switchMap(() => of(cid)));
+        }),
+      )
       .subscribe({
         next: () => {
           this.loadParser(currentParser.id);
@@ -369,16 +376,20 @@ export class ParserDetailComponent implements OnInit {
         },
         error: (err: unknown) => {
           console.error('Save failed:', err);
-          this.toast.error('Failed to save configuration');
+          if (configSaved) {
+            this.loadParser(currentParser.id);
+            this.editMode.set(false);
+            this.toast.error(
+              'Configuration saved, but port-tuple updates did not fully persist. Re-open edit mode to review actual ports and retry.',
+            );
+          } else {
+            this.toast.error('Failed to save configuration');
+          }
         },
       });
   }
 
-  /**
-   * Diff editData.port_tuples against the currently-persisted parserPortTuples()
-   * and fan out create/update/delete so the exported PIL matches the UI.
-   * Without this reconciliation, port edits are silently dropped at save time.
-   */
+  // Errors propagate — a port op failure is config drift, not a batch abort.
   private reconcilePortTuples(configurationId: number | null): Observable<unknown> {
     if (configurationId == null) return of(null);
 
@@ -397,32 +408,27 @@ export class ParserDetailComponent implements OnInit {
     for (const pt of edited) {
       if (pt.id == null) {
         ops.push(
-          this.configService
-            .createAndLinkPortTuple(configurationId, {
-              number: pt.port,
-              tcp_or_udp: pt.protocol,
-            })
-            .pipe(catchError(() => of(null))),
+          this.configService.createAndLinkPortTuple(configurationId, {
+            number: pt.port,
+            tcp_or_udp: pt.protocol,
+          }),
         );
         continue;
       }
       const prev = existing.find((e) => e.port_tuple_id === pt.id);
       if (prev && (prev.number !== pt.port || prev.tcp_or_udp !== pt.protocol)) {
         ops.push(
-          this.configService
-            .updatePortTuple(pt.id, { number: pt.port, tcp_or_udp: pt.protocol })
-            .pipe(catchError(() => of(null))),
+          this.configService.updatePortTuple(pt.id, {
+            number: pt.port,
+            tcp_or_udp: pt.protocol,
+          }),
         );
       }
     }
 
     for (const prev of existing) {
       if (!editedIds.has(prev.port_tuple_id)) {
-        ops.push(
-          this.configService
-            .unlinkPortTuple(configurationId, prev.port_tuple_id)
-            .pipe(catchError(() => of(null))),
-        );
+        ops.push(this.configService.unlinkPortTuple(configurationId, prev.port_tuple_id));
       }
     }
 
