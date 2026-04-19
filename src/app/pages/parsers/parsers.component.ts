@@ -16,13 +16,13 @@ import { IconComponent } from '../../shared/icon/icon.component';
 import { ToastService } from '../../services/toast.services';
 
 @Component({
-  selector: 'app-files',
+  selector: 'app-parsers',
   standalone: true,
   imports: [CommonModule, IconComponent, ParserFormModalComponent, ParserDeleteModalComponent],
-  templateUrl: './files.component.html',
-  styleUrls: ['./files.component.scss'],
+  templateUrl: './parsers.component.html',
+  styleUrls: ['./parsers.component.scss'],
 })
-export class FilesComponent implements OnInit {
+export class ParsersComponent implements OnInit {
   private readonly parserApi = inject(ParserApiService);
   private readonly configService = inject(ConfigurationService);
   private readonly router = inject(Router);

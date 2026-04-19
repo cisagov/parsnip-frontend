@@ -13,8 +13,8 @@ export const routes: Routes = [
   },
   {
     path: 'parsers',
-    loadComponent: () => import('./pages/files/files.component')
-      .then(m => m.FilesComponent)
+    loadComponent: () => import('./pages/parsers/parsers.component')
+      .then(m => m.ParsersComponent)
   },
   {
     path: 'parsers/:parserId',
