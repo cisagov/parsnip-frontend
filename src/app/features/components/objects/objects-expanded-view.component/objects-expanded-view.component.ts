@@ -1,7 +1,7 @@
 import { Component, input, output, effect, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { forkJoin, Observable, of } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { concat, forkJoin, Observable, of } from 'rxjs';
+import { catchError, map, switchMap, toArray } from 'rxjs/operators';
 import {
   ObjectDto,
   ObjectFieldDto,
@@ -18,6 +18,7 @@ import {
   SwitchFormModalComponent,
   SwitchFormResult,
 } from '../../switches/switch-form-modal.component/switch-form-modal.component';
+import { SwitchesBulkImportModalComponent } from '../../switches/switches-bulk-import-modal.component/switches-bulk-import-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.component/objects-field-delete-modal.component';
 import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
@@ -34,6 +35,7 @@ import { ToastService } from '../../../../services/toast.services';
     ObjectsFieldDeleteModalComponent,
     ObjectsFieldsBulkImportModalComponent,
     SwitchFormModalComponent,
+    SwitchesBulkImportModalComponent,
     SwitchDeleteModalComponent
   ],
   templateUrl: './objects-expanded-view.component.html',
@@ -61,6 +63,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
   readonly switches = signal<SwitchDto[]>([]);
   readonly loadingSwitches = signal(false);
   readonly showSwitchModal = signal(false);
+  readonly showSwitchBulkImportModal = signal(false);
   readonly showSwitchDeleteModal = signal(false);
   readonly editingSwitch = signal<SwitchDto | null>(null);
   readonly deletingSwitch = signal<SwitchDto | null>(null);
@@ -195,9 +198,7 @@ export class ObjectsExpandedViewComponent implements OnInit {
   private createAdvancedOptions(fieldId: number, result: ObjectFieldFormResult): Observable<unknown> {
     const ops: Observable<unknown>[] = [];
 
-    // Serialize input POSTs so DB-assigned IDs (and emit order, sorted by id
-    // at the backend) match the order the user authored them. forkJoin runs
-    // observables concurrently and leaves input ordering non-deterministic.
+    // Serialize so DB-assigned IDs match authoring order (forkJoin is concurrent).
     if (result.inputs.length > 0) {
       const inputChain$ = result.inputs.reduce(
         (acc, inp) => acc.pipe(switchMap(() => this.objectService.createInputForField(fieldId, inp))),
@@ -215,8 +216,6 @@ export class ObjectsExpandedViewComponent implements OnInit {
           conditional_tuple_ids: [],
         }).pipe(
           switchMap(({ conditional_field_id }) => {
-            // Conditional-tuple order is also semantic (compare_il.py does not
-            // sort tuples), so serialize them too.
             if (cond.tuples.length === 0) return of(null);
             return cond.tuples.reduce(
               (acc, t) => acc.pipe(
@@ -262,22 +261,26 @@ export class ObjectsExpandedViewComponent implements OnInit {
 
     this.loadingFields.set(true);
 
+    // Sequential — each field fans out to inputs/conditionals/untils; parallel fan-out exhausts the browser's per-origin connection budget.
+    // Per-op catchError: one aborted POST must not abandon the rest of the queue.
     const requests = fields.map(result =>
       this.objectService.createObjectFieldForObject(obj.object_id, result.field).pipe(
         switchMap(({ object_field_id }) => this.createAdvancedOptions(object_field_id, result)),
+        catchError(() => of(null)),
       ),
     );
 
-    forkJoin(requests).subscribe({
+    concat(...requests).pipe(toArray()).subscribe({
       next: results => {
+        const succeeded = results.filter(r => r !== null).length;
+        const failed = results.length - succeeded;
         this.showBulkImportModal.set(false);
-        this.toast.success(`Imported ${results.length} fields`);
+        if (failed === 0) {
+          this.toast.success(`Imported ${succeeded} fields`);
+        } else {
+          this.toast.error(`Imported ${succeeded}/${results.length} fields (${failed} failed — retry to fill gaps)`);
+        }
         this.reloadFields();
-      },
-      error: error => {
-        this.loadingFields.set(false);
-        const msg = error?.error?.error || error?.message || 'Failed to import fields';
-        this.toast.error(`Import failed: ${msg}`);
       },
     });
   }
@@ -312,6 +315,49 @@ export class ObjectsExpandedViewComponent implements OnInit {
   onAddSwitch() {
     this.editingSwitch.set(null);
     this.showSwitchModal.set(true);
+  }
+
+  onBulkImportSwitches() {
+    this.showSwitchBulkImportModal.set(true);
+  }
+
+  onCancelSwitchBulkImport() {
+    this.showSwitchBulkImportModal.set(false);
+  }
+
+  onBulkImportSwitchesSave(switches: SwitchFormResult[]) {
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) {
+      this.toast.error('No parser selected.');
+      return;
+    }
+    if (switches.length === 0) {
+      this.showSwitchBulkImportModal.set(false);
+      return;
+    }
+
+    const createOne = (data: SwitchFormResult): Observable<unknown> =>
+      this.switchService
+        .createSwitchForParser(parserId, { switch_name: data.switch_name, switch_option_ids: [] })
+        .pipe(switchMap(({ switch_id }) => this.buildSwitchChildren(switch_id, data)));
+
+    const chain = switches.reduce<Observable<unknown>>(
+      (acc, data) => acc.pipe(switchMap(() => createOne(data))),
+      of(null),
+    );
+
+    chain.subscribe({
+      next: () => {
+        this.loadSwitches();
+        this.showSwitchBulkImportModal.set(false);
+        this.toast.success(`Imported ${switches.length} switch(es).`);
+      },
+      error: (err: unknown) => {
+        console.error('Bulk switch import failed:', err);
+        this.loadSwitches();
+        this.toast.error('Bulk switch import failed; some switches may not have persisted.');
+      },
+    });
   }
 
   onEditSwitch(sw: SwitchDto) {

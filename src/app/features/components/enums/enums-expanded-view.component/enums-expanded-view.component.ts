@@ -1,6 +1,7 @@
 import { Component, input, output, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { forkJoin } from 'rxjs';
+import { concat, of } from 'rxjs';
+import { catchError, toArray } from 'rxjs/operators';
 import {
   EnumDto,
   EnumValueCreatePayload,
@@ -135,21 +136,29 @@ export class EnumsExpandedViewComponent {
     }
     this.loading.set(true);
 
-    forkJoin(
-      values.map((v) => this.enumService.createEnumValueForEnum(enumId, v)),
-    ).subscribe({
-      next: (responses) => {
-        this.showBulkImportModal.set(false);
-        this.toast.success(`Imported ${responses.length} enum values`);
-        this.loadValues(enumId);
-        this.reloadParentEnum(enumId);
-      },
-      error: (error) => {
-        this.loading.set(false);
-        const errorMsg = error?.error?.error || 'Failed to import enum values';
-        this.toast.error(`Import failed: ${errorMsg}`);
-      },
-    });
+    // Sequential — parallel fan-out on large batches exhausts the browser's per-origin connection budget.
+    // Per-op catchError: one aborted POST (ERR_ABORTED from Chromium throttle) must not abandon the rest of the queue.
+    const ops = values.map((v) =>
+      this.enumService.createEnumValueForEnum(enumId, v).pipe(
+        catchError(() => of(null)),
+      ),
+    );
+    concat(...ops)
+      .pipe(toArray())
+      .subscribe({
+        next: (responses) => {
+          const succeeded = responses.filter((r) => r !== null).length;
+          const failed = responses.length - succeeded;
+          this.showBulkImportModal.set(false);
+          if (failed === 0) {
+            this.toast.success(`Imported ${succeeded} enum values`);
+          } else {
+            this.toast.error(`Imported ${succeeded}/${responses.length} enum values (${failed} failed — retry the bulk import to fill gaps)`);
+          }
+          this.loadValues(enumId);
+          this.reloadParentEnum(enumId);
+        },
+      });
   }
 
   onCancelBulkImport() {

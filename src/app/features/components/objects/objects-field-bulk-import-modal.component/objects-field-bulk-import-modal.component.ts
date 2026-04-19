@@ -390,34 +390,21 @@ export class ObjectsFieldsBulkImportModalComponent {
       return result;
     }
 
-    // Complex-type reference must resolve to an existing entity in the parser
-    if (COMPLEX_REF_TYPES.has(result.type)) {
-      if (!result.reference_type) {
-        result.valid = false;
-        result.error = `Missing reference_type for ${result.type} field`;
-        return result;
-      }
-      const refs = this.referenceSetForType(result.type);
-      if (refs && !refs.has(result.reference_type)) {
-        result.valid = false;
-        result.error = `${result.type} "${result.reference_type}" does not exist in this parser`;
-        return result;
-      }
+    if (COMPLEX_REF_TYPES.has(result.type) && !result.reference_type) {
+      result.valid = false;
+      result.error = `Missing reference_type for ${result.type} field`;
+      return result;
     }
 
-    // list with a complex element_type: same check on reference_type
-    if (result.type === 'list' && result.element_type && COMPLEX_REF_TYPES.has(result.element_type)) {
-      if (!result.reference_type) {
-        result.valid = false;
-        result.error = `Missing reference_type for list<${result.element_type}> field`;
-        return result;
-      }
-      const refs = this.referenceSetForType(result.element_type);
-      if (refs && !refs.has(result.reference_type)) {
-        result.valid = false;
-        result.error = `${result.element_type} "${result.reference_type}" does not exist in this parser`;
-        return result;
-      }
+    if (
+      result.type === 'list' &&
+      result.element_type &&
+      COMPLEX_REF_TYPES.has(result.element_type) &&
+      !result.reference_type
+    ) {
+      result.valid = false;
+      result.error = `Missing reference_type for list<${result.element_type}> field`;
+      return result;
     }
 
     return result;

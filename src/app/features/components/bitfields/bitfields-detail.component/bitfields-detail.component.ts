@@ -11,7 +11,11 @@ import { BitfieldService } from '../../../../services/bitfield.service';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
 import { BitfieldsFieldDeleteModalComponent } from '../bitfields-field-delete-modal.component/bitfields-field-delete-modal.component';
+import { BitfieldsFieldsBulkImportModalComponent } from '../bitfields-fields-bulk-import-modal.component/bitfields-fields-bulk-import-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
+import { ToastService } from '../../../../services/toast.services';
+import { concat, of } from 'rxjs';
+import { catchError, toArray } from 'rxjs/operators';
 
 @Component({
   selector: 'app-bitfields-detail',
@@ -21,6 +25,7 @@ import { ParserContextService } from '../../../../services/parser-context.servic
     IconComponent,
     BitfieldsFieldFormModalComponent,
     BitfieldsFieldDeleteModalComponent,
+    BitfieldsFieldsBulkImportModalComponent,
   ],
   templateUrl: './bitfields-detail.component.html',
   styleUrls: ['./bitfields-detail.component.scss'],
@@ -37,9 +42,12 @@ export class BitfieldsDetailComponent implements OnInit {
 
   readonly fields = signal<BitfieldFieldDto[]>([]);
   readonly showFieldFormModal = signal(false);
+  readonly showBulkImportModal = signal(false);
   readonly showDeleteModal = signal(false);
   readonly editingField = signal<BitfieldFieldDto | null>(null);
   readonly deletingField = signal<BitfieldFieldDto | null>(null);
+
+  private readonly toast = inject(ToastService);
 
   currentParser: string | null = '';
 
@@ -105,6 +113,47 @@ export class BitfieldsDetailComponent implements OnInit {
   onAddField() {
     this.editingField.set(null);
     this.showFieldFormModal.set(true);
+  }
+
+  onBulkImportFields() {
+    this.showBulkImportModal.set(true);
+  }
+
+  onCancelBulkImport() {
+    this.showBulkImportModal.set(false);
+  }
+
+  onBulkImportFieldsSave(fields: BitfieldFieldCreatePayload[]) {
+    const bf = this.bitfield();
+    if (!bf) return;
+    if (fields.length === 0) {
+      this.showBulkImportModal.set(false);
+      return;
+    }
+
+    // Sequential create so DB ids arrive in canonical order and emission
+    // (sorted by starting_bit) reflects the posted sequence for easier diffs.
+    // Per-op catchError: one aborted POST must not abandon the rest of the queue.
+    const ops = fields.map((payload) =>
+      this.bitfieldService.createBitfieldFieldForBitfield(bf.bitfield_id, payload).pipe(
+        catchError(() => of(null)),
+      ),
+    );
+    concat(...ops)
+      .pipe(toArray())
+      .subscribe({
+        next: (responses) => {
+          const succeeded = responses.filter((r) => r !== null).length;
+          const failed = responses.length - succeeded;
+          this.loadFields(bf.bitfield_id);
+          this.showBulkImportModal.set(false);
+          if (failed === 0) {
+            this.toast.success(`Imported ${succeeded} field(s).`);
+          } else {
+            this.toast.error(`Imported ${succeeded}/${responses.length} field(s) (${failed} failed — retry to fill gaps).`);
+          }
+        },
+      });
   }
 
   onEditField(field: BitfieldFieldDto) {
