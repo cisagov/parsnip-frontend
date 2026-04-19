@@ -1,0 +1,111 @@
+<app-modal
+    [isOpen]="isOpen()"
+    [heading]="'Bulk Import Switches'"
+    (close)="onCancel()"
+    [wide]="true">
+    <div class="bulk-import-container">
+    <div class="instructions">
+        <h3>📋 Import Format</h3>
+        <p>Paste a JSON array of switch objects. Canonical IL <code>switches.json</code> works verbatim.</p>
+
+        <div class="format-examples">
+        <div class="format-option">
+            <h4>Canonical IL Format</h4>
+            <p class="example-hint">
+              Each switch needs <code>name</code>, a primary enum-typed <code>dependsOn</code>, and at least one <code>option</code>.
+              Referenced enums (dependency <code>referenceType</code>) must already exist in this parser.
+              <code>additionalDependsOn</code>, <code>defaultAction</code>, and per-action <code>inputs</code> are all accepted.
+            </p>
+            <pre class="example">[
+{{"{"}}
+  "name": "AddressSwitch",
+  "dependsOn": {{"{"}} "name": "addressType", "type": "enum", "referenceType": "AddressType", "scope": "general" {{"}"}},
+  "options": [
+    {{"{"}} "value": "POLLING_ADDRESS", "action": {{"{"}} "name": "addressV4", "type": "uint", "size": 8 {{"}"}} {{"}"}},
+    {{"{"}} "value": "UNIQUE_ADDRESS", "action": {{"{"}} "name": "addressV6", "type": "bytes", "size": 40 {{"}"}} {{"}"}}
+  ]
+{{"}"}}
+]</pre>
+        </div>
+        </div>
+    </div>
+
+    <div class="input-section">
+        <label for="bulkSwitchData">Paste Your Data:</label>
+        <textarea
+        id="bulkSwitchData"
+        [(ngModel)]="inputText"
+        (ngModelChange)="onInputChange()"
+        class="bulk-textarea"
+        placeholder="Paste canonical switches.json array here..."
+        rows="12"></textarea>
+
+        <div class="parse-controls">
+        <button type="button" class="btn btn-secondary" (click)="parseInput()">
+            🔍 Parse & Preview
+        </button>
+        @if (parsedSwitches().length > 0) {
+            <span class="parse-info">
+            Found {{ parsedSwitches().length }} switches
+            ({{ validCount() }} valid, {{ invalidCount() }} invalid)
+            </span>
+        }
+        </div>
+    </div>
+
+    @if (parseError()) {
+        <div class="error-message">
+        ⚠️ {{ parseError() }}
+        </div>
+    }
+
+    @if (parsedSwitches().length > 0) {
+        <div class="preview-section">
+        <h4>Preview</h4>
+        <table class="preview-table">
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Primary dep</th>
+                <th>Add'l deps</th>
+                <th>Options</th>
+                <th>Default?</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            @for (sw of parsedSwitches(); track $index) {
+                <tr [class.invalid]="!sw.valid">
+                <td>{{ $index + 1 }}</td>
+                <td>{{ sw.switch_name }}</td>
+                <td>{{ sw.selected_enum_name || '-' }}</td>
+                <td>{{ sw.additional_dependency_count }}</td>
+                <td>{{ sw.option_count }}</td>
+                <td>{{ sw.default_action ? 'yes' : '-' }}</td>
+                <td>
+                    @if (sw.valid) {
+                    ✅
+                    } @else {
+                    ❌ {{ sw.error }}
+                    }
+                </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+
+    <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+        <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!canImport()"
+        (click)="onImport()">
+        Import {{ validCount() }} Switch(es)
+        </button>
+    </div>
+    </div>
+</app-modal>
