@@ -145,8 +145,4 @@ export class BitfieldsListComponent implements OnInit {
     this.showDeleteModal.set(false);
     this.deletingBitfield.set(null);
   }
-
-  onDownload() {
-    console.warn('downloadBitfields is no longer supported by BitfieldService');
-  }
 }

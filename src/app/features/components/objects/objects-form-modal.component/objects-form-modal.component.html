@@ -2,182 +2,109 @@
   <div class="modal-overlay" (click)="onCancel()">
     <div class="modal-content" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <div class="tabs">
-          <button
-            class="tab"
-            [class.active]="activeTab() === 'object'"
-            (click)="activeTab.set('object')"
-          >
-            Add Object
-          </button>
-          <button
-            class="tab"
-            [class.active]="activeTab() === 'direct-field'"
-            (click)="activeTab.set('direct-field')"
-          >
-            Add Direct Field
-          </button>
-        </div>
+        <h2>{{ objectToEdit() ? 'Edit Object' : 'Add Object' }}</h2>
         <button class="close-btn" (click)="onCancel()">×</button>
       </div>
 
       <form (ngSubmit)="onSubmit()" #objectForm="ngForm">
-        @if (activeTab() === 'object') {
-          <div class="modal-body">
-            <div class="form-group">
-              <label for="name">Object Name *</label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                [(ngModel)]="formData.name"
-                required
-                class="form-control"
-                placeholder="Enter object name"
-              />
-            </div>
-
-            <div class="form-group">
-              <label for="reference">Object Reference</label>
-              <input
-                type="text"
-                id="reference"
-                name="reference"
-                [(ngModel)]="formData.reference"
-                class="form-control"
-                placeholder="String"
-              />
-              <small class="help-text">
-                Short identifier used for code generation and internal references.
-              </small>
-            </div>
-
-            <div class="form-group">
-              <label for="note">Object Note</label>
-              <input
-                type="text"
-                id="note"
-                name="note"
-                [(ngModel)]="formData.note"
-                class="form-control"
-                placeholder="String"
-              />
-              <small class="help-text">
-                Optional description of this object's purpose
-              </small>
-            </div>
-
-            <div class="form-group">
-              <label for="scope">Object Scope *</label>
-              <select
-                id="scope"
-                name="scope_id"
-                [(ngModel)]="formData.scope_id"
-                required
-                class="form-control"
-              >
-                <option [ngValue]="null">Select scope</option>
-                @for (scope of getAvailableScopes(); track scope.scope_id) {
-                  <option [ngValue]="scope.scope_id">{{ scope.name }}</option>
-                }
-                @if (getAvailableScopes().length === 0) {
-                  <option disabled>No scopes defined in parser</option>
-                }
-              </select>
-              <small class="help-text">
-                Scope for organizing related objects. Manage scopes in the parser settings.
-              </small>
-            </div>
-
-            <div class="form-group">
-              <label>Logging Options</label>
-              <div class="checkbox-group">
-                <label class="checkbox-label">
-                  <input
-                    type="checkbox"
-                    name="log_independently"
-                    [(ngModel)]="formData.log_independently"
-                  />
-                  Log Independently
-                </label>
-                <label class="checkbox-label">
-                  <input
-                    type="checkbox"
-                    name="log_with_parent"
-                    [(ngModel)]="formData.log_with_parent"
-                  />
-                  Log With Parent
-                </label>
-              </div>
-              <small class="help-text">
-                Controls how this object is included in logging output.
-              </small>
-            </div>
-
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="name">Object Name *</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              [(ngModel)]="formData.name"
+              required
+              class="form-control"
+              placeholder="Enter object name"
+            />
           </div>
-        } @else {
-          <div class="modal-body">
-            <div class="form-group">
-              <label for="field_reference">Direct Field Reference *</label>
-              <input
-                type="text"
-                id="field_reference"
-                name="field_reference"
-                [(ngModel)]="directFieldData.reference"
-                required
-                class="form-control"
-                placeholder="String"
-              />
-              <small class="help-text">
-                Short identifier used for code generation and internal references.
-              </small>
-            </div>
 
-            <div class="form-group">
-              <label for="field_note">Direct Field Note</label>
-              <input
-                type="text"
-                id="field_note"
-                name="field_note"
-                [(ngModel)]="directFieldData.note"
-                class="form-control"
-                placeholder="String"
-              />
-              <small class="help-text">
-                Optional description of this field’s purpose.
-              </small>
-            </div>
-
-            <div class="form-group">
-              <label for="field_type">Direct Field Type *</label>
-              <select
-                id="field_type"
-                name="field_type"
-                [(ngModel)]="directFieldData.type"
-                required
-                class="form-control"
-              >
-                <option value="">Select</option>
-                <option value="unsigned_integer">Unsigned Integer</option>
-                <option value="integer">Integer</option>
-                <option value="bytes">Bytes</option>
-                <option value="float">Float Value</option>
-                <option value="void">Void</option>
-                <option value="list">List</option>
-              </select>
-              <small class="help-text">
-                Defines how the value should be interpreted during parsing.
-              </small>
-            </div>
+          <div class="form-group">
+            <label for="reference">Object Reference</label>
+            <input
+              type="text"
+              id="reference"
+              name="reference"
+              [(ngModel)]="formData.reference"
+              class="form-control"
+              placeholder="String"
+            />
+            <small class="help-text">
+              Short identifier used for code generation and internal references.
+            </small>
           </div>
-        }
+
+          <div class="form-group">
+            <label for="note">Object Note</label>
+            <input
+              type="text"
+              id="note"
+              name="note"
+              [(ngModel)]="formData.note"
+              class="form-control"
+              placeholder="String"
+            />
+            <small class="help-text">
+              Optional description of this object's purpose
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="scope">Object Scope *</label>
+            <select
+              id="scope"
+              name="scope_id"
+              [(ngModel)]="formData.scope_id"
+              required
+              class="form-control"
+            >
+              <option [ngValue]="null">Select scope</option>
+              @for (scope of getAvailableScopes(); track scope.scope_id) {
+                <option [ngValue]="scope.scope_id">{{ scope.name }}</option>
+              }
+              @if (getAvailableScopes().length === 0) {
+                <option disabled>No scopes defined in parser</option>
+              }
+            </select>
+            <small class="help-text">
+              Scope for organizing related objects. Manage scopes in the parser settings.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>Logging Options</label>
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  name="log_independently"
+                  [(ngModel)]="formData.log_independently"
+                />
+                Log Independently
+              </label>
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  name="log_with_parent"
+                  [(ngModel)]="formData.log_with_parent"
+                />
+                Log With Parent
+              </label>
+            </div>
+            <small class="help-text">
+              Controls how this object is included in logging output.
+            </small>
+          </div>
+        </div>
 
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" (click)="onCancel()">
             <span>✕</span> Cancel
           </button>
 
-          @if (!(activeTab() === 'object' && objectToEdit())) {
+          @if (!objectToEdit()) {
             <button
               type="button"
               class="btn btn-outline-primary"
@@ -193,7 +120,7 @@
             class="btn btn-primary"
             [disabled]="!objectForm.form.valid"
           >
-            <span>✓</span> {{ activeTab() === 'object' && objectToEdit() ? 'Update' : 'Save' }}
+            <span>✓</span> {{ objectToEdit() ? 'Update' : 'Save' }}
           </button>
         </div>
       </form>

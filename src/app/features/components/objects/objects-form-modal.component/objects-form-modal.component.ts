@@ -17,13 +17,12 @@ export class ObjectsFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
   readonly objectToEdit = input<ObjectDto | null>(null);
 
-  readonly save = output<{ type: 'object' | 'direct-field'; data: any }>();
-  readonly saveAndAddAnother = output<{ type: 'object' | 'direct-field'; data: any }>();
+  readonly save = output<ObjectCreatePayload>();
+  readonly saveAndAddAnother = output<ObjectCreatePayload>();
   readonly cancel = output<void>();
 
   private readonly parserContext = inject(ParserContextService);
   private readonly configService = inject(ConfigurationService);
-  readonly activeTab = signal<'object' | 'direct-field'>('object');
   readonly availableScopes = signal<ScopeDto[]>([]);
 
   formData: any = {
@@ -33,12 +32,6 @@ export class ObjectsFormModalComponent implements OnInit {
     scope_id: null,
     log_independently: false,
     log_with_parent: false,
-  };
-
-  directFieldData: any = {
-    reference: '',
-    note: '',
-    type: '',
   };
 
   constructor() {
@@ -84,7 +77,6 @@ export class ObjectsFormModalComponent implements OnInit {
         log_independently: object.log_independently ?? false,
         log_with_parent: object.log_with_parent ?? false,
       };
-      this.activeTab.set('object');
     } else {
       this.formData = {
         name: '',
@@ -94,41 +86,23 @@ export class ObjectsFormModalComponent implements OnInit {
         log_independently: false,
         log_with_parent: false,
       };
-      this.directFieldData = {
-        reference: '',
-        note: '',
-        type: '',
-      };
     }
   }
 
-  private buildPayload(): { type: 'object' | 'direct-field'; data: any } {
-    if (this.activeTab() === 'object') {
-      const data: ObjectCreatePayload = {
-        object_name: this.formData.name?.trim(),
-        object_reference: this.formData.reference?.trim() || '',
-        object_note: this.formData.note?.trim() || '',
-        log_independently: this.formData.log_independently,
-        log_with_parent: this.formData.log_with_parent,
-      };
-
-      if (this.formData.scope_id != null) {
-        data.scope_id = Number(this.formData.scope_id);
-      }
-
-      return { type: 'object', data };
-    }
-
-    const data: any = {
-      reference: this.directFieldData.reference?.trim(),
-      type: this.directFieldData.type,
+  private buildPayload(): ObjectCreatePayload {
+    const data: ObjectCreatePayload = {
+      object_name: this.formData.name?.trim(),
+      object_reference: this.formData.reference?.trim() || '',
+      object_note: this.formData.note?.trim() || '',
+      log_independently: this.formData.log_independently,
+      log_with_parent: this.formData.log_with_parent,
     };
 
-    if (this.directFieldData.note?.trim()) {
-      data.note = this.directFieldData.note.trim();
+    if (this.formData.scope_id != null) {
+      data.scope_id = Number(this.formData.scope_id);
     }
 
-    return { type: 'direct-field', data };
+    return data;
   }
 
   onSubmit() {
@@ -136,53 +110,32 @@ export class ObjectsFormModalComponent implements OnInit {
   }
 
   onSaveAndAddAnother(form: NgForm) {
-    if (this.activeTab() === 'object' && this.objectToEdit()) return;
+    if (this.objectToEdit()) return;
 
-    const currentTab = this.activeTab();
     this.saveAndAddAnother.emit(this.buildPayload());
 
-    if (currentTab === 'object') {
-      const general = this.availableScopes().find((s) => s.name === 'general');
-      const defaultScopeId = general?.scope_id ?? null;
-      this.formData = {
-        name: '',
-        reference: '',
-        note: '',
-        scope_id: defaultScopeId,
-        log_independently: false,
-        log_with_parent: false,
-      };
-
-      form.resetForm({
-        name: '',
-        reference: '',
-        note: '',
-        scope_id: defaultScopeId,
-        log_independently: false,
-        log_with_parent: false,
-      });
-
-      queueMicrotask(() => {
-        const el = document.getElementById('name') as HTMLInputElement | null;
-        el?.focus();
-      });
-      return;
-    }
-
-    this.directFieldData = {
+    const general = this.availableScopes().find((s) => s.name === 'general');
+    const defaultScopeId = general?.scope_id ?? null;
+    this.formData = {
+      name: '',
       reference: '',
       note: '',
-      type: '',
+      scope_id: defaultScopeId,
+      log_independently: false,
+      log_with_parent: false,
     };
 
     form.resetForm({
+      name: '',
       reference: '',
       note: '',
-      type: '',
+      scope_id: defaultScopeId,
+      log_independently: false,
+      log_with_parent: false,
     });
 
     queueMicrotask(() => {
-      const el = document.getElementById('field_reference') as HTMLInputElement | null;
+      const el = document.getElementById('name') as HTMLInputElement | null;
       el?.focus();
     });
   }

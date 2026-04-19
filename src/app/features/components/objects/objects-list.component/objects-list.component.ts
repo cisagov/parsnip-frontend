@@ -174,13 +174,7 @@ export class ObjectsListComponent implements OnInit {
     this.deletingObject.set(null);
   }
 
-  onSaveObject(event: { type: 'object' | 'direct-field'; data: any }) {
-    if (event.type !== 'object') {
-      // direct-field path is deprecated; ignore.
-      return;
-    }
-
-    const payload = event.data as ObjectCreatePayload;
+  onSaveObject(payload: ObjectCreatePayload) {
     const editing = this.editingObject();
 
     if (editing) {
@@ -216,38 +210,27 @@ export class ObjectsListComponent implements OnInit {
     });
   }
 
-  onSaveAndAddAnotherObject(event: { type: 'object' | 'direct-field'; data: any }) {
-    if (event.type !== 'object') return;
-
+  onSaveAndAddAnotherObject(payload: ObjectCreatePayload) {
     const parserId = this.parserContext.getParserId();
     if (parserId == null) {
       this.toast.error('Please select a parser first.');
       return;
     }
 
-    this.objectService
-      .createObjectForParser(parserId, event.data as ObjectCreatePayload)
-      .subscribe({
-        next: () => {
-          this.editingObject.set(null);
-          this.loadObjects();
-        },
-        error: (err) => {
-          console.error('Error creating object:', err);
-          this.toast.error('Failed to create object');
-        },
-      });
+    this.objectService.createObjectForParser(parserId, payload).subscribe({
+      next: () => {
+        this.editingObject.set(null);
+        this.loadObjects();
+      },
+      error: (err) => {
+        console.error('Error creating object:', err);
+        this.toast.error('Failed to create object');
+      },
+    });
   }
 
   onCancelForm() {
     this.showFormModal.set(false);
     this.editingObject.set(null);
-  }
-
-  onDownload() {
-    console.warn(
-      'Object download not yet implemented against the new API.',
-    );
-    this.toast.warning('Download is temporarily unavailable.');
   }
 }
