@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 
 import { ConfigurationService } from '../../services/configuration.service';
 import { EnumService } from '../../services/enum.service';
@@ -106,8 +106,44 @@ export class ReviewComponent implements OnInit {
       bitfields: this.bitfieldService.getBitfieldsForParser(parserId),
       objects: this.objectService.getObjectsForParser(parserId),
       switches: this.switchService.getSwitchesForParser(parserId),
-      dependencies: this.objectService.listDependencies(),
-    }).subscribe({
+    })
+      .pipe(
+        // Aggregate dependencies from the parser's own objects + switches
+        // rather than the global /dependencies endpoint, so this page is a
+        // trustworthy pre-export review of the selected parser.
+        switchMap((data) => {
+          const objDeps$ =
+            data.objects.length > 0
+              ? forkJoin(
+                  data.objects.map((o) =>
+                    this.objectService
+                      .getDependenciesForObject(o.object_id)
+                      .pipe(catchError(() => of([]))),
+                  ),
+                )
+              : of<DependencyDto[][]>([]);
+          const swDeps$ =
+            data.switches.length > 0
+              ? forkJoin(
+                  data.switches.map((s) =>
+                    this.switchService
+                      .getDependenciesForSwitch(s.switch_id)
+                      .pipe(catchError(() => of([]))),
+                  ),
+                )
+              : of<DependencyDto[][]>([]);
+          return forkJoin([objDeps$, swDeps$]).pipe(
+            map(([objDeps, swDeps]) => {
+              const byId = new Map<number, DependencyDto>();
+              for (const d of [...objDeps.flat(), ...swDeps.flat()]) {
+                byId.set(d.dependency_id, d);
+              }
+              return { ...data, dependencies: [...byId.values()] };
+            }),
+          );
+        }),
+      )
+      .subscribe({
       next: (data) => {
         this.parserDetails.set(data.parser);
         this.enums.set(data.enums);

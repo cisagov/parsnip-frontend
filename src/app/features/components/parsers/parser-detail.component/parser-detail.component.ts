@@ -5,7 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ConfigurationService } from '../../../../services/configuration.service';
 import { ObjectService } from '../../../../services/object.service';
-import { forkJoin, Observable } from 'rxjs';
+import { forkJoin, Observable, of } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import {
   ConfigurationCreatePayload,
   ConfigurationDto,
@@ -33,7 +34,7 @@ interface ParserDetailViewModel {
   uses_udp: boolean;
   uses_layer_2: boolean;
   ethernet_protocol_number: number | null;
-  port_tuples: Array<{ protocol: string; port: number }>;
+  port_tuples: Array<{ id?: number; protocol: string; port: number }>;
   scope: string[];
   user_types: Array<{
     id: number;
@@ -344,33 +345,88 @@ export class ParserDetailComponent implements OnInit {
     };
 
     const configurationId = currentParser.configuration_id;
-    const save$: Observable<unknown> =
+    const configSave$: Observable<number | null> =
       configurationId == null
-        ? this.configService.createAndLinkConfigurationForParser(
-            currentParser.id,
-            payload,
-          )
-        : this.configService.updateConfiguration(
-            configurationId,
-            payload as ConfigurationUpdatePayload,
-          );
+        ? this.configService
+            .createAndLinkConfigurationForParser(currentParser.id, payload)
+            .pipe(switchMap((res) => of(res.configuration_id ?? null)))
+        : this.configService
+            .updateConfiguration(configurationId, payload as ConfigurationUpdatePayload)
+            .pipe(switchMap(() => of<number | null>(configurationId)));
 
-    save$.subscribe({
-      next: () => {
-        this.loadParser(currentParser.id);
-        this.editMode.set(false);
-        this.clearExportDiagnostics();
-        this.toast.success(
-          configurationId == null
-            ? 'Configuration created'
-            : 'Configuration updated',
+    configSave$
+      .pipe(switchMap((cid) => this.reconcilePortTuples(cid).pipe(switchMap(() => of(cid)))))
+      .subscribe({
+        next: () => {
+          this.loadParser(currentParser.id);
+          this.editMode.set(false);
+          this.clearExportDiagnostics();
+          this.toast.success(
+            configurationId == null
+              ? 'Configuration created'
+              : 'Configuration updated',
+          );
+        },
+        error: (err: unknown) => {
+          console.error('Save failed:', err);
+          this.toast.error('Failed to save configuration');
+        },
+      });
+  }
+
+  /**
+   * Diff editData.port_tuples against the currently-persisted parserPortTuples()
+   * and fan out create/update/delete so the exported PIL matches the UI.
+   * Without this reconciliation, port edits are silently dropped at save time.
+   */
+  private reconcilePortTuples(configurationId: number | null): Observable<unknown> {
+    if (configurationId == null) return of(null);
+
+    const edited = (this.editData.port_tuples || []) as Array<{
+      id?: number;
+      protocol: string;
+      port: number;
+    }>;
+    const existing = this.parserPortTuples();
+    const editedIds = new Set(
+      edited.map((pt) => pt.id).filter((id): id is number => id != null),
+    );
+
+    const ops: Observable<unknown>[] = [];
+
+    for (const pt of edited) {
+      if (pt.id == null) {
+        ops.push(
+          this.configService
+            .createAndLinkPortTuple(configurationId, {
+              number: pt.port,
+              tcp_or_udp: pt.protocol,
+            })
+            .pipe(catchError(() => of(null))),
         );
-      },
-      error: (err: unknown) => {
-        console.error('Save failed:', err);
-        this.toast.error('Failed to save configuration');
-      },
-    });
+        continue;
+      }
+      const prev = existing.find((e) => e.port_tuple_id === pt.id);
+      if (prev && (prev.number !== pt.port || prev.tcp_or_udp !== pt.protocol)) {
+        ops.push(
+          this.configService
+            .updatePortTuple(pt.id, { number: pt.port, tcp_or_udp: pt.protocol })
+            .pipe(catchError(() => of(null))),
+        );
+      }
+    }
+
+    for (const prev of existing) {
+      if (!editedIds.has(prev.port_tuple_id)) {
+        ops.push(
+          this.configService
+            .unlinkPortTuple(configurationId, prev.port_tuple_id)
+            .pipe(catchError(() => of(null))),
+        );
+      }
+    }
+
+    return ops.length > 0 ? forkJoin(ops) : of(null);
   }
 
   loadParser(parserId: number) {
@@ -519,7 +575,11 @@ export class ParserDetailComponent implements OnInit {
       uses_udp: !!config?.uses_udp,
       uses_layer_2: !!config?.uses_layer_2,
       ethernet_protocol_number: config?.ethernet_protocol_number ?? null,
-      port_tuples: portTuples.map((pt) => ({ protocol: pt.tcp_or_udp, port: pt.number })),
+      port_tuples: portTuples.map((pt) => ({
+        id: pt.port_tuple_id,
+        protocol: pt.tcp_or_udp,
+        port: pt.number,
+      })),
       scope: scopes.map((s) => s.name),
       user_types: userTypes.map((ut) => ({
         id: ut.user_type_id,

@@ -183,24 +183,33 @@ export class SwitchService {
 
   /**
    * Materialize a SwitchFormResult (user-authored switch tree) against the
-   * backend. Creates a new switch when `existingSwitchId` is null; otherwise
-   * clears the existing children first. Returns the switch_id.
+   * backend. For edits, delegates to the atomic POST /switches/<id>/upsert-tree
+   * endpoint so a mid-rebuild failure cannot leave the switch partially gutted.
+   * For new switches, creates the parent then builds children client-side.
    */
   saveSwitchTree(
     parserId: number,
     data: SwitchFormResult,
     existingSwitchId: number | null = null,
   ): Observable<number> {
-    const switchId$: Observable<number> = existingSwitchId != null
-      ? this.clearSwitchChildren(existingSwitchId, data.switch_name).pipe(map(() => existingSwitchId))
-      : this.createSwitchForParser(parserId, {
-          switch_name: data.switch_name,
-          switch_option_ids: [],
-        }).pipe(map(({ switch_id }) => switch_id));
-
-    return switchId$.pipe(
-      switchMap((switch_id) => this.buildSwitchChildren(switch_id, data)),
+    if (existingSwitchId != null) {
+      return this.upsertSwitchTree(existingSwitchId, data).pipe(map(() => existingSwitchId));
+    }
+    return this.createSwitchForParser(parserId, {
+      switch_name: data.switch_name,
+      switch_option_ids: [],
+    }).pipe(
+      switchMap(({ switch_id }) => this.buildSwitchChildren(switch_id, data)),
     );
+  }
+
+  /**
+   * Atomic replacement of a switch's entire child tree. Backend runs the
+   * clear+rebuild inside one SQLAlchemy transaction and rolls back on error,
+   * so authored state can't be destroyed by a routine mid-stream failure.
+   */
+  upsertSwitchTree(switchId: number, data: SwitchFormResult): Observable<unknown> {
+    return this.api.post(`/switches/${switchId}/upsert-tree`, data);
   }
 
   private buildSwitchChildren(switch_id: number, data: SwitchFormResult): Observable<number> {
@@ -293,33 +302,4 @@ export class SwitchService {
     return ops.length > 0 ? forkJoin(ops).pipe(map(() => switch_id)) : of(switch_id);
   }
 
-  private clearSwitchChildren(switchId: number, newName: string): Observable<unknown> {
-    return forkJoin({
-      options: this.getSwitchOptions(switchId),
-      deps: this.getDependenciesForSwitch(switchId),
-      sw: this.getSwitch(switchId),
-    }).pipe(
-      switchMap(({ options, deps, sw }) =>
-        this.updateSwitch(switchId, { switch_name: newName, default_action_id: null }).pipe(
-          switchMap(() => {
-            const optionDeletes = options.map((opt) =>
-              this.deleteSwitchOption(opt.switch_option_id).pipe(
-                switchMap(() =>
-                  opt.action_id != null ? this.deleteSwitchAction(opt.action_id) : of(null),
-                ),
-              ),
-            );
-            const defaultActionDelete$ = sw.default_action_id
-              ? this.deleteSwitchAction(sw.default_action_id)
-              : of(null);
-            const depUnlinks = deps.map((d) =>
-              this.unlinkDependencyFromSwitch(switchId, d.dependency_id),
-            );
-            const all = [...optionDeletes, defaultActionDelete$, ...depUnlinks];
-            return all.length > 0 ? forkJoin(all) : of(null);
-          }),
-        ),
-      ),
-    );
-  }
 }
