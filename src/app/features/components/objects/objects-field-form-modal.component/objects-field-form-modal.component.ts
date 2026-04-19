@@ -87,6 +87,7 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   };
 
   readonly showAdvanced = signal(false);
+  readonly hydrating = signal(false);
   readonly inputsList = signal<{ source: string; minus: string }[]>([]);
   readonly additionalInputsList = signal<{ source: string; minus: string }[]>([]);
   readonly conditionalFieldsList = signal<any[]>([]);
@@ -233,59 +234,67 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   }
 
   private loadExistingAdvancedOptions(fieldId: number) {
-    this.objectService.getInputsForField(fieldId).subscribe({
-      next: (inputs) => {
-        this.inputsList.set(
-          inputs
-            .filter((i) => !i.is_additional)
-            .map((i) => ({ source: i.source, minus: i.minus != null ? String(i.minus) : '' })),
-        );
-        this.additionalInputsList.set(
-          inputs
-            .filter((i) => i.is_additional)
-            .map((i) => ({ source: i.source, minus: i.minus != null ? String(i.minus) : '' })),
-        );
-        if (inputs.length > 0) this.showAdvanced.set(true);
-      },
-    });
+    this.hydrating.set(true);
+    forkJoin({
+      inputs: this.objectService.getInputsForField(fieldId),
+      cfs: this.objectService.getConditionalFieldsForField(fieldId),
+      untils: this.objectService.getUntilConditionalsForField(fieldId),
+    })
+      .pipe(
+        switchMap(({ inputs, cfs, untils }) => {
+          this.inputsList.set(
+            inputs
+              .filter((i) => !i.is_additional)
+              .map((i) => ({ source: i.source, minus: i.minus != null ? String(i.minus) : '' })),
+          );
+          this.additionalInputsList.set(
+            inputs
+              .filter((i) => i.is_additional)
+              .map((i) => ({ source: i.source, minus: i.minus != null ? String(i.minus) : '' })),
+          );
+          if (inputs.length > 0) this.showAdvanced.set(true);
 
-    this.objectService.getConditionalFieldsForField(fieldId).subscribe({
-      next: (cfs) => {
-        if (cfs.length === 0) return;
-        const cf = cfs[0];
-        this.hasConditionalFields = true;
-        this.conditionalLogic = cf.conditional_and ? 'AND' : 'OR';
-        this.showAdvanced.set(true);
+          if (untils.length > 0) {
+            const u = untils[0];
+            this.hasUntilCondition = true;
+            this.untilConditionData = {
+              type: u.condition_type || '',
+              indicator: u.indicator || '',
+              operator: '',
+              value: '',
+              minus: u.minus ?? '',
+            };
+            this.showAdvanced.set(true);
+          }
 
-        this.objectService.getConditionalTuplesForField(cf.conditional_field_id).subscribe({
-          next: (tuples) => {
-            this.conditionalFieldsList.set(
-              tuples.map((t) => ({
-                indicator: t.indicator,
-                operator: t.operator,
-                value: t.value,
-              })),
+          if (cfs.length === 0) return of(null);
+          const cf = cfs[0];
+          this.hasConditionalFields = true;
+          this.conditionalLogic = cf.conditional_and ? 'AND' : 'OR';
+          this.showAdvanced.set(true);
+          return this.objectService
+            .getConditionalTuplesForField(cf.conditional_field_id)
+            .pipe(
+              switchMap((tuples) => {
+                this.conditionalFieldsList.set(
+                  tuples.map((t) => ({
+                    indicator: t.indicator,
+                    operator: t.operator,
+                    value: t.value,
+                  })),
+                );
+                return of(null);
+              }),
             );
-          },
-        });
-      },
-    });
-
-    this.objectService.getUntilConditionalsForField(fieldId).subscribe({
-      next: (untils) => {
-        if (untils.length === 0) return;
-        const u = untils[0];
-        this.hasUntilCondition = true;
-        this.untilConditionData = {
-          type: u.condition_type || '',
-          indicator: u.indicator || '',
-          operator: '',
-          value: '',
-          minus: u.minus ?? '',
-        };
-        this.showAdvanced.set(true);
-      },
-    });
+        }),
+      )
+      .subscribe({
+        next: () => this.hydrating.set(false),
+        error: (err) => {
+          console.error('Failed to hydrate object field for edit:', err);
+          this.hydrating.set(false);
+        },
+      });
   }
 
   isReferenceType(t: string) {
@@ -431,6 +440,7 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   }
 
   onSubmit() {
+    if (this.hydrating()) return;
     if (this.validationError()) return;
 
     const field: ObjectFieldCreatePayload = {

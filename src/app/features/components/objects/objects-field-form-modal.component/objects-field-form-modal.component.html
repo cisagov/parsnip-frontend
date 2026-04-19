@@ -279,7 +279,10 @@
     <details class="advanced-section" [open]="showAdvanced()">
         <summary (click)="toggleAdvanced($event)">Advanced Options (Optional)</summary>
         <div class="details-content">
-        
+
+        @if (hydrating()) {
+          <div class="hydrating-state">Loading existing options…</div>
+        } @else {
         <div class="form-section">
         <!-- Field Dependencies / Inputs -->
         <div class="subsection">
@@ -547,6 +550,7 @@
             }
         </div>
         </div>
+        }
         </div>
     </details>
 
@@ -562,7 +566,7 @@
         <button type="button" class="btn btn-secondary" (click)="onCancel()">
         <span>✕</span> Cancel
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="!fieldForm.form.valid || loadingReferences() || !!validationError()">
+        <button type="submit" class="btn btn-primary" [disabled]="!fieldForm.form.valid || loadingReferences() || hydrating() || !!validationError()">
         <span>✓</span> Save Field
         </button>
     </div>

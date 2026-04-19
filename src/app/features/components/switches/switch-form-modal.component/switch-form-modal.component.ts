@@ -58,6 +58,7 @@ export class SwitchFormModalComponent implements OnInit {
   readonly availableObjects = signal<ObjectDto[]>([]);
   readonly availableBitfields = signal<BitfieldDto[]>([]);
   readonly enumValues = signal<string[]>([]);
+  readonly hydrating = signal(false);
 
   selectedDependencyEnum: string = '';
   dependencyName: string = '';
@@ -139,6 +140,7 @@ export class SwitchFormModalComponent implements OnInit {
 
   private hydrateForEdit(sw: SwitchDto) {
     const parserId = this.parserId();
+    this.hydrating.set(true);
     forkJoin({
       deps: this.switchService.getDependenciesForSwitch(sw.switch_id),
       enums: parserId ? this.enumService.getEnumsForParser(parserId) : of([] as EnumDto[]),
@@ -201,7 +203,11 @@ export class SwitchFormModalComponent implements OnInit {
         return actionLoads.length > 0 ? forkJoin(actionLoads) : of([]);
       }),
     ).subscribe({
-      error: (err) => console.error('Failed to hydrate switch for edit:', err),
+      next: () => this.hydrating.set(false),
+      error: (err) => {
+        console.error('Failed to hydrate switch for edit:', err);
+        this.hydrating.set(false);
+      },
     });
   }
 
@@ -420,6 +426,7 @@ export class SwitchFormModalComponent implements OnInit {
   }
 
   isValid(): boolean {
+    if (this.hydrating()) return false;
     if (!this.formData.switch_name) return false;
     if (!this.selectedDependencyEnum) return false;
 

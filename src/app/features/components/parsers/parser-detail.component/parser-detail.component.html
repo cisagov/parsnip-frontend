@@ -158,10 +158,10 @@
                     <div class="port-config">
                     <label>TCP Ports</label>
                     <div class="port-list">
-                        @for (port of getTcpPortsList(); track port; let i = $index) {
+                        @for (port of getTcpPortsList(); track port) {
                         <div class="port-item">
-                            <input type="number" [(ngModel)]="editData.port_tuples[i].port" class="port-input" min="1" max="65535">
-                            <button type="button" class="btn-remove-port" (click)="removePort(i)">✕</button>
+                            <input type="number" [(ngModel)]="port.port" class="port-input" min="1" max="65535">
+                            <button type="button" class="btn-remove-port" (click)="removePort(port)">✕</button>
                         </div>
                         }
                         <button type="button" class="btn-add-port" (click)="addTcpPort()">+ Add TCP Port</button>
@@ -173,10 +173,10 @@
                     <div class="port-config">
                     <label>UDP Ports</label>
                     <div class="port-list">
-                        @for (port of getUdpPortsList(); track port; let i = $index) {
+                        @for (port of getUdpPortsList(); track port) {
                         <div class="port-item">
-                            <input type="number" [(ngModel)]="editData.port_tuples[getTcpPortsList().length + i].port" class="port-input" min="1" max="65535">
-                            <button type="button" class="btn-remove-port" (click)="removePort(getTcpPortsList().length + i)">✕</button>
+                            <input type="number" [(ngModel)]="port.port" class="port-input" min="1" max="65535">
+                            <button type="button" class="btn-remove-port" (click)="removePort(port)">✕</button>
                         </div>
                         }
                         <button type="button" class="btn-add-port" (click)="addUdpPort()">+ Add UDP Port</button>

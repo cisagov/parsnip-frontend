@@ -125,7 +125,7 @@ export class ParserDetailComponent implements OnInit {
         uses_layer_2: current.uses_layer_2 || false,
         uses_tcp: this.hasPortTuples('tcp'),
         uses_udp: current.uses_udp || false,
-        port_tuples: [...(current.port_tuples || [])],
+        port_tuples: (current.port_tuples || []).map((pt) => ({ ...pt })),
         ethernet_protocol_number: current.ethernet_protocol_number || null,
         short_description: current.short_description || '',
         long_description: current.long_description || '',
@@ -264,8 +264,9 @@ export class ParserDetailComponent implements OnInit {
     this.editData.port_tuples.push({ protocol: 'udp', port: 8080 });
   }
 
-  removePort(index: number) {
-    this.editData.port_tuples.splice(index, 1);
+  removePort(port: { id?: number; protocol: string; port: number }) {
+    const idx = this.editData.port_tuples?.indexOf(port) ?? -1;
+    if (idx >= 0) this.editData.port_tuples.splice(idx, 1);
   }
 
   openScopeModal(): void {
