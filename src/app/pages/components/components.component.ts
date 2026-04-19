@@ -6,6 +6,8 @@ import { FormsModule } from '@angular/forms';
 import { BitfieldsListComponent } from '../../features/components/bitfields/bitfields-list.component/bitfields-list.component';
 import { ObjectsListComponent } from '../../features/components/objects/objects-list.component/objects-list.component';
 import { ObjectsExpandedViewComponent } from '../../features/components/objects/objects-expanded-view.component/objects-expanded-view.component';
+import { SwitchesListComponent } from '../../features/components/switches/switches-list.component/switches-list.component';
+import { SwitchesExpandedViewComponent } from '../../features/components/switches/switches-expanded-view.component/switches-expanded-view.component';
 import { ConfigurationService } from '../../services/configuration.service';
 import { ParserContextService } from '../../services/parser-context.service';
 import { EnumsExpandedViewComponent } from '../../features/components/enums/enums-expanded-view.component/enums-expanded-view.component';
@@ -29,6 +31,8 @@ import { ParserApiService } from '../../services/parser-api.service';
     BitfieldsExpandedViewComponent,
     ObjectsListComponent,
     ObjectsExpandedViewComponent,
+    SwitchesListComponent,
+    SwitchesExpandedViewComponent,
   ],
   templateUrl: './components.component.html',
   styleUrls: ['./components.component.scss'],
@@ -40,12 +44,12 @@ export class ComponentsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  readonly activeTab = signal<'enums' | 'bitfields' | 'objects'>('enums');
+  readonly activeTab = signal<'enums' | 'bitfields' | 'objects' | 'switches'>('enums');
   readonly parsers = signal<ParserRef[]>([]);
   readonly selectedParser = this.parserContext.selectedParser;
 
   readonly expandedMode = signal(false);
-  readonly expandedTab = signal<'enums' | 'bitfields' | 'objects' | null>(null);
+  readonly expandedTab = signal<'enums' | 'bitfields' | 'objects' | 'switches' | null>(null);
   readonly expandedEntity = signal<any | null>(null);
 
   selectedParserName = '';
@@ -53,7 +57,7 @@ export class ComponentsComponent implements OnInit {
   constructor() {
     const navigation = this.router.getCurrentNavigation();
     const state = (navigation?.extras?.state ?? history.state) as
-      | { selectedParser?: string; activeTab?: 'enums' | 'bitfields' | 'objects' }
+      | { selectedParser?: string; activeTab?: 'enums' | 'bitfields' | 'objects' | 'switches' }
       | undefined;
 
     if (state?.activeTab) {
@@ -126,7 +130,7 @@ export class ComponentsComponent implements OnInit {
     });
   }
 
-  onOpenDetail(entity: any, tab: 'enums' | 'bitfields' | 'objects') {
+  onOpenDetail(entity: any, tab: 'enums' | 'bitfields' | 'objects' | 'switches') {
     const parser = this.selectedParser();
     if (!parser) return;
 
@@ -164,6 +168,13 @@ export class ComponentsComponent implements OnInit {
               object: entity,
             },
           },
+        );
+        break;
+
+      case 'switches':
+        this.router.navigate(
+          ['/components', parser.id, 'switches', entity.switch_id ?? entity.id],
+          { state: navState },
         );
         break;
     }

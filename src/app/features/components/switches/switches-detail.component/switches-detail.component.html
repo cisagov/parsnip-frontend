@@ -1,0 +1,160 @@
+<div class="detail-page">
+  @if (loading()) {
+    <div class="loading">Loading switch...</div>
+  } @else if (switch()) {
+    <div class="expanded-pane">
+      <div class="expanded-header">
+        <div class="name">
+          <span class="current-parser">Parser - {{ currentParser }}</span>
+          <h1>
+            {{ switch()!.switch_name }}
+            <span>Switch</span>
+          </h1>
+        </div>
+        <div class="actions">
+          <button class="icon-btn" (click)="onEdit()" title="Edit switch">
+            <app-icon name="pencil"></app-icon>
+          </button>
+          <button class="icon-btn danger" (click)="onDelete()" title="Delete switch">
+            <app-icon name="trash"></app-icon>
+          </button>
+          <button class="icon-btn" (click)="goBack()" title="Back to components">
+            <app-icon name="arrow-left"></app-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="expanded-body">
+        <!-- Options -->
+        <div class="section">
+          <div class="section-header">
+            <h3>Options ({{ options().length }})</h3>
+          </div>
+          @if (options().length === 0) {
+            <p class="empty-state">No options defined yet.</p>
+          } @else {
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Value</th>
+                    <th>Action Name</th>
+                    <th>Type</th>
+                    <th>Element Type</th>
+                    <th>Reference</th>
+                    <th>Scope</th>
+                    <th>Size</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of options(); track row.option.switch_option_id) {
+                    <tr>
+                      <td class="name-cell">{{ row.option.switch_option_value }}</td>
+                      <td>{{ row.action?.switch_action_name || '—' }}</td>
+                      <td>
+                        @if (row.action?.switch_action_type) {
+                          <code class="type-pill">{{ row.action!.switch_action_type }}</code>
+                        } @else {
+                          <span class="muted">—</span>
+                        }
+                      </td>
+                      <td class="muted">{{ row.action?.switch_action_element_type || '—' }}</td>
+                      <td>{{ row.action?.switch_action_reference_type || '—' }}</td>
+                      <td class="muted">{{ row.action?.switch_action_scope || '—' }}</td>
+                      <td class="muted">{{ row.action?.switch_action_size ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <!-- Default action -->
+        @if (defaultAction(); as da) {
+          <div class="section">
+            <div class="section-header">
+              <h3>Default Action</h3>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Element Type</th>
+                    <th>Reference</th>
+                    <th>Scope</th>
+                    <th>Size</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="name-cell">{{ da.switch_action_name }}</td>
+                    <td><code class="type-pill">{{ da.switch_action_type }}</code></td>
+                    <td class="muted">{{ da.switch_action_element_type || '—' }}</td>
+                    <td>{{ da.switch_action_reference_type || '—' }}</td>
+                    <td class="muted">{{ da.switch_action_scope || '—' }}</td>
+                    <td class="muted">{{ da.switch_action_size ?? '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <!-- Dependencies -->
+        <div class="section">
+          <div class="section-header">
+            <h3>Dependencies ({{ dependencies().length }})</h3>
+          </div>
+          @if (dependencies().length === 0) {
+            <p class="empty-state">No dependencies defined.</p>
+          } @else {
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Reference</th>
+                    <th>Scope</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (dep of dependencies(); track dep.dependency_id) {
+                    <tr>
+                      <td class="name-cell">{{ dep.name }}</td>
+                      <td><code class="type-pill">{{ dep.type }}</code></td>
+                      <td class="muted">{{ dep.size ?? '—' }}</td>
+                      <td>{{ dep.reference_type ?? '—' }}</td>
+                      <td class="muted">{{ dep.scope ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <app-switch-form-modal
+      [isOpen]="showFormModal()"
+      [switchToEdit]="switch()"
+      [parserId]="parserContext.getParserId() || 0"
+      (save)="onSaveSwitch($event)"
+      (cancel)="onCancelForm()"
+    />
+
+    <app-switch-delete-modal
+      [isOpen]="showDeleteModal()"
+      [switchToDelete]="switch()"
+      (confirm)="onConfirmDelete()"
+      (cancel)="onCancelDelete()"
+    />
+  } @else {
+    <div class="error">Switch not found</div>
+  }
+</div>

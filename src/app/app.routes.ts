@@ -50,6 +50,12 @@ export const routes: Routes = [
         .then(m => m.ObjectsDetailComponent),
   },
   {
+    path: 'components/:parserId/switches/:switchId',
+    loadComponent: () =>
+      import('./features/components/switches/switches-detail.component/switches-detail.component')
+        .then(m => m.SwitchesDetailComponent),
+  },
+  {
     path: 'review',
     loadComponent: () => import('./pages/review/review.component')
       .then(m => m.ReviewComponent)

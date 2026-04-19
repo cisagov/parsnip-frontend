@@ -37,6 +37,14 @@
       >
         Objects
       </button>
+
+      <button
+        class="tab"
+        [class.active]="activeTab() === 'switches'"
+        (click)="activeTab.set('switches')"
+      >
+        Switches
+      </button>
     </div>
 
     <!-- keep split inside page flow -->
@@ -58,6 +66,9 @@
             }
             @case ('objects') {
               <app-objects-list (openDetail)="onOpenDetail($event, 'objects')" />
+            }
+            @case ('switches') {
+              <app-switches-list (openDetail)="onOpenDetail($event, 'switches')" />
             }
           }
         </div>
@@ -88,6 +99,14 @@
                 <app-objects-expanded-view
                   [isOpen]="expandedMode()"
                   [object]="expandedEntity()"
+                  [parserName]="selectedParser()?.name || ''"
+                  (close)="onCloseDetail()"
+                />
+              }
+              @case ('switches') {
+                <app-switches-expanded-view
+                  [isOpen]="expandedMode()"
+                  [switch]="expandedEntity()"
                   [parserName]="selectedParser()?.name || ''"
                   (close)="onCloseDetail()"
                 />

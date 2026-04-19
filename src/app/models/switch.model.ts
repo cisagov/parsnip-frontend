@@ -65,3 +65,48 @@ export interface SwitchActionCreatePayload {
 }
 
 export type SwitchActionUpdatePayload = SwitchActionCreatePayload;
+
+
+// --- Form shapes used by switch-form-modal + switches-bulk-import-modal ---
+// These describe the user-authored tree that SwitchService.saveSwitchTree
+// materializes into backend rows (switch + options + actions + deps + inputs).
+
+import type { DependencyCreatePayload } from './object.model';
+
+export interface SwitchFormActionInput {
+  source: string;
+  is_additional: boolean;
+  minus?: number | null;
+}
+
+export interface SwitchFormOption {
+  switch_option_value: string;
+  action_name: string;
+  action_type: string;
+  reference_type?: string | null;
+  action_size?: number | null;
+  reference_scope?: string | null;
+  element_type?: string | null;
+  inputs: SwitchFormActionInput[];
+}
+
+export interface SwitchFormDefaultAction {
+  action_name: string;
+  action_type: string;
+  reference_type?: string | null;
+  action_size?: number | null;
+  element_type?: string | null;
+  until_condition_type?: string | null;
+  until_indicator?: string | null;
+  until_minus?: number | null;
+}
+
+export interface SwitchFormResult {
+  switch_name: string;
+  selected_enum_id: number | null;
+  selected_enum_name: string | null;
+  selected_dependency_name: string | null;
+  additional_dependencies: DependencyCreatePayload[];
+  options: SwitchFormOption[];
+  default_action: SwitchFormDefaultAction | null;
+}

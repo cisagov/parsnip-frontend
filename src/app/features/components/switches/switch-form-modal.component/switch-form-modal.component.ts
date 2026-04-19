@@ -5,7 +5,14 @@ import { forkJoin, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { SwitchService } from '../../../../services/switch.service';
-import { SwitchActionDto, SwitchDto } from '../../../../models/switch.model';
+import {
+  SwitchActionDto,
+  SwitchDto,
+  SwitchFormActionInput,
+  SwitchFormDefaultAction,
+  SwitchFormOption,
+  SwitchFormResult,
+} from '../../../../models/switch.model';
 import { EnumService } from '../../../../services/enum.service';
 import { ObjectService } from '../../../../services/object.service';
 import { BitfieldService } from '../../../../services/bitfield.service';
@@ -13,43 +20,12 @@ import { EnumDto } from '../../../../models/enum.model';
 import { DependencyCreatePayload, DependencyDto, InputDto, ObjectDto } from '../../../../models/object.model';
 import { BitfieldDto } from '../../../../models/bitfield.model';
 
-export interface SwitchFormActionInput {
-  source: string;
-  is_additional: boolean;
-  minus?: number | null;
-}
-
-export interface SwitchFormOption {
-  switch_option_value: string;
-  action_name: string;
-  action_type: string;
-  reference_type?: string | null;
-  action_size?: number | null;
-  reference_scope?: string | null;
-  element_type?: string | null;
-  inputs: SwitchFormActionInput[];
-}
-
-export interface SwitchFormDefaultAction {
-  action_name: string;
-  action_type: string;
-  reference_type?: string | null;
-  action_size?: number | null;
-  element_type?: string | null;
-  until_condition_type?: string | null;
-  until_indicator?: string | null;
-  until_minus?: number | null;
-}
-
-export interface SwitchFormResult {
-  switch_name: string;
-  selected_enum_id: number | null;
-  selected_enum_name: string | null;
-  selected_dependency_name: string | null;
-  additional_dependencies: DependencyCreatePayload[];
-  options: SwitchFormOption[];
-  default_action: SwitchFormDefaultAction | null;
-}
+export type {
+  SwitchFormActionInput,
+  SwitchFormDefaultAction,
+  SwitchFormOption,
+  SwitchFormResult,
+};
 
 @Component({
   selector: 'app-switch-form-modal',

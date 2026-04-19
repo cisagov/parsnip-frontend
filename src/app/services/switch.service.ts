@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { forkJoin, map, Observable, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import { ApiService } from './api.service';
 import {
   SwitchActionCreatePayload,
@@ -8,6 +9,7 @@ import {
   SwitchActionsResponseDto,
   SwitchCreatePayload,
   SwitchDto,
+  SwitchFormResult,
   SwitchOptionCreatePayload,
   SwitchOptionDto,
   SwitchOptionUpdatePayload,
@@ -15,10 +17,12 @@ import {
   SwitchesResponseDto,
 } from '../models/switch.model';
 import { DependencyDto, InputCreatePayload, InputDto } from '../models/object.model';
+import { ObjectService } from './object.service';
 
 @Injectable({ providedIn: 'root' })
 export class SwitchService {
   private readonly api = inject(ApiService);
+  private readonly objectService = inject(ObjectService);
 
   getSwitchesForParser(parserId: number): Observable<SwitchDto[]> {
     return this.api
@@ -174,6 +178,148 @@ export class SwitchService {
     return this.api.post<{ input_id: number }>(
       `/switch_actions/${actionId}/inputs`,
       payload,
+    );
+  }
+
+  /**
+   * Materialize a SwitchFormResult (user-authored switch tree) against the
+   * backend. Creates a new switch when `existingSwitchId` is null; otherwise
+   * clears the existing children first. Returns the switch_id.
+   */
+  saveSwitchTree(
+    parserId: number,
+    data: SwitchFormResult,
+    existingSwitchId: number | null = null,
+  ): Observable<number> {
+    const switchId$: Observable<number> = existingSwitchId != null
+      ? this.clearSwitchChildren(existingSwitchId, data.switch_name).pipe(map(() => existingSwitchId))
+      : this.createSwitchForParser(parserId, {
+          switch_name: data.switch_name,
+          switch_option_ids: [],
+        }).pipe(map(({ switch_id }) => switch_id));
+
+    return switchId$.pipe(
+      switchMap((switch_id) => this.buildSwitchChildren(switch_id, data)),
+    );
+  }
+
+  private buildSwitchChildren(switch_id: number, data: SwitchFormResult): Observable<number> {
+    const ops: Observable<unknown>[] = [];
+
+    if (data.selected_enum_name) {
+      ops.push(
+        this.objectService.createDependency({
+          name: data.selected_dependency_name || data.selected_enum_name,
+          type: 'enum',
+          reference_type: data.selected_enum_name,
+          scope: 'general',
+        }).pipe(
+          switchMap(({ dependency_id }) => this.linkDependencyToSwitch(switch_id, dependency_id)),
+        ),
+      );
+    }
+
+    for (const dep of data.additional_dependencies) {
+      ops.push(
+        this.objectService.createDependency(dep).pipe(
+          switchMap(({ dependency_id }) => this.linkDependencyToSwitch(switch_id, dependency_id)),
+        ),
+      );
+    }
+
+    const optionChains = data.options.map((opt) =>
+      this.createSwitchAction({
+        switch_action_name: opt.action_name,
+        switch_action_type: opt.action_type,
+        ...(opt.reference_type ? { switch_action_reference_type: opt.reference_type } : {}),
+        ...(opt.reference_type && opt.reference_scope
+          ? { switch_action_scope: opt.reference_scope }
+          : opt.reference_type
+            ? { switch_action_scope: 'general' }
+            : {}),
+        ...(opt.action_size != null ? { switch_action_size: opt.action_size } : {}),
+        ...(opt.element_type ? { switch_action_element_type: opt.element_type } : {}),
+      }).pipe(
+        switchMap(({ switch_action_id }) => {
+          const inputOps = (opt.inputs || [])
+            .filter((i) => i.source?.trim())
+            .map((i) =>
+              this.createInputForAction(switch_action_id, {
+                source: i.source,
+                is_additional: i.is_additional,
+                ...(i.minus != null ? { minus: Number(i.minus) } : {}),
+              }),
+            );
+          const createOption$ = this.createSwitchOptionForSwitch(switch_id, {
+            switch_option_value: opt.switch_option_value,
+            action_id: switch_action_id,
+          });
+          // Serialize inputs so DB-assigned IDs match authoring order (forkJoin is concurrent).
+          const serialInputs$ = inputOps.reduce(
+            (acc, op) => acc.pipe(switchMap(() => op)),
+            of(null as unknown),
+          );
+          return forkJoin([createOption$, serialInputs$]);
+        }),
+      ),
+    );
+    if (optionChains.length > 0) ops.push(forkJoin(optionChains));
+
+    if (data.default_action) {
+      const da = data.default_action;
+      ops.push(
+        this.createSwitchAction({
+          switch_action_name: da.action_name,
+          switch_action_type: da.action_type,
+          ...(da.reference_type
+            ? { switch_action_reference_type: da.reference_type, switch_action_scope: 'general' }
+            : {}),
+          ...(da.action_size != null ? { switch_action_size: da.action_size } : {}),
+          ...(da.element_type ? { switch_action_element_type: da.element_type } : {}),
+          ...(da.until_condition_type ? { switch_action_until_condition_type: da.until_condition_type } : {}),
+          ...(da.until_indicator ? { switch_action_until_indicator: da.until_indicator } : {}),
+          ...(da.until_minus != null ? { switch_action_until_minus: da.until_minus } : {}),
+        }).pipe(
+          switchMap(({ switch_action_id }) =>
+            this.updateSwitch(switch_id, {
+              switch_name: data.switch_name,
+              default_action_id: switch_action_id,
+            }),
+          ),
+        ),
+      );
+    }
+
+    return ops.length > 0 ? forkJoin(ops).pipe(map(() => switch_id)) : of(switch_id);
+  }
+
+  private clearSwitchChildren(switchId: number, newName: string): Observable<unknown> {
+    return forkJoin({
+      options: this.getSwitchOptions(switchId),
+      deps: this.getDependenciesForSwitch(switchId),
+      sw: this.getSwitch(switchId),
+    }).pipe(
+      switchMap(({ options, deps, sw }) =>
+        this.updateSwitch(switchId, { switch_name: newName, default_action_id: null }).pipe(
+          switchMap(() => {
+            const optionDeletes = options.map((opt) =>
+              this.deleteSwitchOption(opt.switch_option_id).pipe(
+                switchMap(() =>
+                  opt.action_id != null ? this.deleteSwitchAction(opt.action_id) : of(null),
+                ),
+              ),
+            );
+            const defaultActionDelete$ = sw.default_action_id
+              ? this.deleteSwitchAction(sw.default_action_id)
+              : of(null);
+            const depUnlinks = deps.map((d) =>
+              this.unlinkDependencyFromSwitch(switchId, d.dependency_id),
+            );
+            const all = [...optionDeletes, defaultActionDelete$, ...depUnlinks];
+            return all.length > 0 ? forkJoin(all) : of(null);
+          }),
+        ),
+      ),
     );
   }
 }
