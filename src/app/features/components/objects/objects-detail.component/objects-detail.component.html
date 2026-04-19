@@ -46,11 +46,11 @@
           <div class="section-header">
             <h3>Object Fields ({{ fields().length }})</h3>
             <div class="header-actions">
-              <button class="icon-btn" (click)="onBulkImportFields()" title="Bulk Import">
+              <button class="icon-btn" data-testid="bulk-import-object-fields-btn" (click)="onBulkImportFields()" title="Bulk Import">
                 <app-icon name="upload"></app-icon>
               </button>
 
-              <button class="btn-add" (click)="onAddField()" title="Add Field">
+              <button class="btn-add" data-testid="add-object-field-btn" (click)="onAddField()" title="Add Field">
                 <app-icon name="plus-circle" [size]="20"></app-icon>
               </button>
             </div>
@@ -142,46 +142,54 @@
         <div class="dependencies-section">
           <div class="section-header">
             <h3>Dependencies ({{ objectDependencies().length }})</h3>
-            <button class="btn-add" (click)="onAddDependency()" title="Add Dependency">
+            <button class="btn-add" data-testid="add-dependency-btn" (click)="onAddDependency()" title="Add Dependency">
               <app-icon name="plus-circle" [size]="20"></app-icon>
             </button>
           </div>
           @if (objectDependencies().length === 0) {
             <p class="empty-state">No dependencies defined.</p>
           } @else {
-            <table class="data-table compact-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>Size</th>
-                  <th>Reference</th>
-                  <th>Scope</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (dep of objectDependencies(); track dep.dependency_id) {
+            <div class="table-container">
+              <table class="deps-table">
+                <thead>
                   <tr>
-                    <td>{{ dep.name }}</td>
-                    <td>{{ dep.type }}</td>
-                    <td>{{ dep.size ?? '-' }}</td>
-                    <td>{{ dep.reference_type ?? '-' }}</td>
-                    <td>{{ dep.scope ?? '-' }}</td>
-                    <td>
-                      <button class="btn-icon-small" (click)="onRemoveDependency(dep.dependency_id)" title="Remove">
-                        <app-icon name="trash-2" [size]="14"></app-icon>
-                      </button>
-                    </td>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Reference</th>
+                    <th>Scope</th>
+                    <th class="actions-col"></th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (dep of objectDependencies(); track dep.dependency_id) {
+                    <tr>
+                      <td class="name-cell">{{ dep.name }}</td>
+                      <td><code class="type-pill">{{ dep.type }}</code></td>
+                      <td class="muted">{{ dep.size ?? '—' }}</td>
+                      <td>{{ dep.reference_type ?? '—' }}</td>
+                      <td class="muted">{{ dep.scope ?? '—' }}</td>
+                      <td class="actions-col">
+                        <div class="action-buttons">
+                          <button class="icon-btn" (click)="onEditDependency(dep)" title="Edit dependency">
+                            <app-icon name="pencil"></app-icon>
+                          </button>
+                          <button class="icon-btn danger" (click)="onRemoveDependency(dep.dependency_id)" title="Remove dependency">
+                            <app-icon name="trash"></app-icon>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
         </div>
 
         <app-dependency-form-modal
           [isOpen]="showDependencyModal()"
+          [dependencyToEdit]="editingDependency()"
           (save)="onSaveDependency($event)"
           (cancel)="onCancelDependencyForm()"
         />
@@ -190,7 +198,10 @@
         <div class="switches-section">
           <div class="section-header">
             <h3>Switches ({{ switches().length }})</h3>
-            <button class="btn-add" (click)="onAddSwitch()" title="Add Switch">
+            <button class="icon-btn" data-testid="bulk-import-switches-btn" (click)="onBulkImportSwitches()" title="Bulk Import">
+              <app-icon name="upload" [size]="20"></app-icon>
+            </button>
+            <button class="btn-add" data-testid="add-switch-btn" (click)="onAddSwitch()" title="Add Switch">
               <app-icon name="plus-circle" [size]="20"></app-icon>
             </button>
           </div>
@@ -201,6 +212,12 @@
             [parserId]="parserContext.getParserId() || 0"
             (save)="onSaveSwitch($event)"
             (cancel)="onCancelSwitchForm()"
+          />
+
+          <app-switches-bulk-import-modal
+            [isOpen]="showSwitchBulkImportModal()"
+            (save)="onBulkImportSwitchesSave($event)"
+            (cancel)="onCancelSwitchBulkImport()"
           />
 
           <app-switch-delete-modal

@@ -2,7 +2,7 @@ import { Component, input, output, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../modal/modal.component';
-import { DependencyCreatePayload } from '../../models/object.model';
+import { DependencyCreatePayload, DependencyDto } from '../../models/object.model';
 import { EnumService } from '../../services/enum.service';
 import { BitfieldService } from '../../services/bitfield.service';
 import { ObjectService } from '../../services/object.service';
@@ -18,6 +18,7 @@ import { ParserContextService } from '../../services/parser-context.service';
 })
 export class DependencyFormModalComponent {
   readonly isOpen = input.required<boolean>();
+  readonly dependencyToEdit = input<DependencyDto | null>(null);
   readonly save = output<DependencyCreatePayload>();
   readonly cancel = output<void>();
 
@@ -36,10 +37,24 @@ export class DependencyFormModalComponent {
 
   private readonly resetOnOpen = effect(() => {
     if (this.isOpen()) {
-      this.formData = { name: '', type: '', size: null, reference_type: '', scope: '', description: '' };
+      const dep = this.dependencyToEdit();
+      this.formData = dep
+        ? {
+            name: dep.name ?? '',
+            type: dep.type ?? '',
+            size: dep.size ?? null,
+            reference_type: dep.reference_type ?? '',
+            scope: dep.scope ?? '',
+            description: dep.description ?? '',
+          }
+        : { name: '', type: '', size: null, reference_type: '', scope: '', description: '' };
       this.loadReferences();
     }
   });
+
+  isEditing(): boolean {
+    return this.dependencyToEdit() != null;
+  }
 
   private loadReferences() {
     const parserId = this.parserContext.getParserId();
@@ -110,8 +125,6 @@ export class DependencyFormModalComponent {
     if (this.needsSize() && this.formData.size) payload.size = Number(this.formData.size);
     if (this.needsReference()) {
       payload.reference_type = this.formData.reference_type;
-      // Scope is required for complex deps now (validationError enforces);
-      // trust the user-entered value rather than silently defaulting.
       payload.scope = this.formData.scope.trim();
     }
     if (this.formData.description?.trim()) payload.description = this.formData.description.trim();

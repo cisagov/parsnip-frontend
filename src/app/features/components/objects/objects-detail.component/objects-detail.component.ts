@@ -1,8 +1,8 @@
 import { Component, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, Observable, of } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { concat, forkJoin, Observable, of } from 'rxjs';
+import { catchError, map, switchMap, toArray } from 'rxjs/operators';
 
 import {
   DependencyCreatePayload,
@@ -27,6 +27,7 @@ import {
   SwitchFormResult,
 } from '../../switches/switch-form-modal.component/switch-form-modal.component';
 import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
+import { SwitchesBulkImportModalComponent } from '../../switches/switches-bulk-import-modal.component/switches-bulk-import-modal.component';
 import { DependencyFormModalComponent } from '../../../../shared/dependency-form-modal/dependency-form-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { ToastService } from '../../../../services/toast.services';
@@ -41,6 +42,7 @@ import { ToastService } from '../../../../services/toast.services';
     ObjectsFieldDeleteModalComponent,
     ObjectsFieldsBulkImportModalComponent,
     SwitchFormModalComponent,
+    SwitchesBulkImportModalComponent,
     SwitchDeleteModalComponent,
     DependencyFormModalComponent,
   ],
@@ -70,12 +72,14 @@ export class ObjectsDetailComponent implements OnInit {
   readonly switches = signal<SwitchDto[]>([]);
   readonly loadingSwitches = signal(false);
   readonly showSwitchModal = signal(false);
+  readonly showSwitchBulkImportModal = signal(false);
   readonly showSwitchDeleteModal = signal(false);
   readonly editingSwitch = signal<SwitchDto | null>(null);
   readonly deletingSwitch = signal<SwitchDto | null>(null);
 
   readonly objectDependencies = signal<DependencyDto[]>([]);
   readonly showDependencyModal = signal(false);
+  readonly editingDependency = signal<DependencyDto | null>(null);
 
   ngOnInit() {
     const parserIdParam = this.route.snapshot.paramMap.get('parserId');
@@ -93,7 +97,6 @@ export class ObjectsDetailComponent implements OnInit {
       }
     }
 
-    // Route now uses :objectId (numeric)
     const objectIdParam =
       this.route.snapshot.paramMap.get('objectId') ??
       this.route.snapshot.paramMap.get('name');
@@ -131,7 +134,6 @@ export class ObjectsDetailComponent implements OnInit {
     this.router.navigate(['/components']);
   }
 
-  // -------------------- FIELDS --------------------
 
   loadFields() {
     const obj = this.object();
@@ -241,9 +243,7 @@ export class ObjectsDetailComponent implements OnInit {
   private createAdvancedOptions(fieldId: number, result: ObjectFieldFormResult): Observable<unknown> {
     const ops: Observable<unknown>[] = [];
 
-    // Serialize input POSTs so DB-assigned IDs (and emit order, sorted by id
-    // at the backend) match the order the user authored them. forkJoin runs
-    // observables concurrently and leaves input ordering non-deterministic.
+    // Serialize so DB-assigned IDs match authoring order (forkJoin is concurrent).
     if (result.inputs.length > 0) {
       const inputChain$ = result.inputs.reduce(
         (acc, inp) => acc.pipe(switchMap(() => this.objectService.createInputForField(fieldId, inp))),
@@ -261,8 +261,6 @@ export class ObjectsDetailComponent implements OnInit {
           conditional_tuple_ids: [],
         }).pipe(
           switchMap(({ conditional_field_id }) => {
-            // Conditional-tuple order is also semantic (compare_il.py does not
-            // sort tuples), so serialize them too.
             if (cond.tuples.length === 0) return of(null);
             return cond.tuples.reduce(
               (acc, t) => acc.pipe(
@@ -287,7 +285,6 @@ export class ObjectsDetailComponent implements OnInit {
     this.editingField.set(null);
   }
 
-  // -------------------- BULK IMPORT --------------------
 
   onBulkImportFields() {
     this.showBulkImportModal.set(true);
@@ -308,22 +305,26 @@ export class ObjectsDetailComponent implements OnInit {
 
     this.loadingFields.set(true);
 
+    // Sequential — each field fans out to inputs/conditionals/untils; parallel fan-out exhausts the browser's per-origin connection budget.
+    // Per-op catchError: one aborted POST must not abandon the rest of the queue.
     const requests = fields.map(result =>
       this.objectService.createObjectFieldForObject(obj.object_id, result.field).pipe(
         switchMap(({ object_field_id }) => this.createAdvancedOptions(object_field_id, result)),
+        catchError(() => of(null)),
       ),
     );
 
-    forkJoin(requests).subscribe({
+    concat(...requests).pipe(toArray()).subscribe({
       next: results => {
+        const succeeded = results.filter(r => r !== null).length;
+        const failed = results.length - succeeded;
         this.showBulkImportModal.set(false);
-        this.toast.success(`Imported ${results.length} fields`);
+        if (failed === 0) {
+          this.toast.success(`Imported ${succeeded} fields`);
+        } else {
+          this.toast.error(`Imported ${succeeded}/${results.length} fields (${failed} failed — retry to fill gaps)`);
+        }
         this.reloadObject();
-      },
-      error: error => {
-        this.loadingFields.set(false);
-        const msg = error?.error?.error || error?.message || 'Failed to import fields';
-        this.toast.error(`Import failed: ${msg}`);
       },
     });
   }
@@ -344,7 +345,6 @@ export class ObjectsDetailComponent implements OnInit {
     });
   }
 
-  // -------------------- SWITCHES --------------------
 
   loadSwitches() {
     const parserId = this.parserContext.getParserId();
@@ -366,6 +366,49 @@ export class ObjectsDetailComponent implements OnInit {
   onAddSwitch() {
     this.editingSwitch.set(null);
     this.showSwitchModal.set(true);
+  }
+
+  onBulkImportSwitches() {
+    this.showSwitchBulkImportModal.set(true);
+  }
+
+  onCancelSwitchBulkImport() {
+    this.showSwitchBulkImportModal.set(false);
+  }
+
+  onBulkImportSwitchesSave(switches: SwitchFormResult[]) {
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) {
+      this.toast.error('No parser selected.');
+      return;
+    }
+    if (switches.length === 0) {
+      this.showSwitchBulkImportModal.set(false);
+      return;
+    }
+
+    const createOne = (data: SwitchFormResult): Observable<unknown> =>
+      this.switchService
+        .createSwitchForParser(parserId, { switch_name: data.switch_name, switch_option_ids: [] })
+        .pipe(switchMap(({ switch_id }) => this.buildSwitchChildren(switch_id, data)));
+
+    const chain = switches.reduce<Observable<unknown>>(
+      (acc, data) => acc.pipe(switchMap(() => createOne(data))),
+      of(null),
+    );
+
+    chain.subscribe({
+      next: () => {
+        this.loadSwitches();
+        this.showSwitchBulkImportModal.set(false);
+        this.toast.success(`Imported ${switches.length} switch(es).`);
+      },
+      error: (err: unknown) => {
+        console.error('Bulk switch import failed:', err);
+        this.loadSwitches();
+        this.toast.error('Bulk switch import failed; some switches may not have persisted.');
+      },
+    });
   }
 
   onEditSwitch(sw: SwitchDto) {
@@ -496,9 +539,6 @@ export class ObjectsDetailComponent implements OnInit {
         .createSwitchAction({
           switch_action_name: opt.action_name,
           switch_action_type: opt.action_type,
-          // reference_type + scope apply only to complex actions (enum/object/
-          // bitfield/switch). Void and primitive actions legitimately have
-          // neither; list actions carry their target in element_type.
           ...(opt.reference_type ? { switch_action_reference_type: opt.reference_type } : {}),
           ...(opt.reference_type && opt.reference_scope
             ? { switch_action_scope: opt.reference_scope }
@@ -523,9 +563,7 @@ export class ObjectsDetailComponent implements OnInit {
               switch_option_value: opt.switch_option_value,
               action_id: switch_action_id,
             });
-            // Serialize inputs so DB-assigned IDs (and therefore emit order)
-            // match the order the user added them. forkJoin runs concurrently
-            // and leaves input ordering non-deterministic.
+            // Serialize so DB-assigned IDs match authoring order (forkJoin is concurrent).
             const serialInputs$ = inputOps.reduce(
               (acc, op) => acc.pipe(switchMap(() => op)),
               of(null as unknown),
@@ -569,7 +607,6 @@ export class ObjectsDetailComponent implements OnInit {
     this.editingSwitch.set(null);
   }
 
-  // -------------------- DEPENDENCIES --------------------
 
   loadDependencies() {
     const obj = this.object();
@@ -581,6 +618,12 @@ export class ObjectsDetailComponent implements OnInit {
   }
 
   onAddDependency() {
+    this.editingDependency.set(null);
+    this.showDependencyModal.set(true);
+  }
+
+  onEditDependency(dep: DependencyDto) {
+    this.editingDependency.set(dep);
     this.showDependencyModal.set(true);
   }
 
@@ -588,18 +631,24 @@ export class ObjectsDetailComponent implements OnInit {
     const obj = this.object();
     if (!obj) return;
 
-    this.objectService.createDependency(payload).pipe(
-      switchMap(({ dependency_id }) =>
-        this.objectService.linkDependencyToObject(obj.object_id, dependency_id),
-      ),
-    ).subscribe({
+    const editing = this.editingDependency();
+    const save$ = editing
+      ? this.objectService.updateDependency(editing.dependency_id, payload)
+      : this.objectService.createDependency(payload).pipe(
+          switchMap(({ dependency_id }) =>
+            this.objectService.linkDependencyToObject(obj.object_id, dependency_id),
+          ),
+        );
+
+    save$.subscribe({
       next: () => {
         this.showDependencyModal.set(false);
+        this.editingDependency.set(null);
         this.loadDependencies();
       },
       error: (err) => {
-        console.error('Failed to add dependency:', err);
-        this.toast.error('Failed to add dependency.');
+        console.error(editing ? 'Failed to update dependency:' : 'Failed to add dependency:', err);
+        this.toast.error(editing ? 'Failed to update dependency.' : 'Failed to add dependency.');
       },
     });
   }
@@ -615,5 +664,6 @@ export class ObjectsDetailComponent implements OnInit {
 
   onCancelDependencyForm() {
     this.showDependencyModal.set(false);
+    this.editingDependency.set(null);
   }
 }

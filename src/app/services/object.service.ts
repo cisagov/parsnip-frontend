@@ -199,6 +199,10 @@ export class ObjectService {
     return this.api.get<DependencyDto>(`/dependencies/${dependencyId}`);
   }
 
+  updateDependency(dependencyId: number, payload: DependencyCreatePayload): Observable<void> {
+    return this.api.put<void>(`/dependencies/${dependencyId}`, payload);
+  }
+
   deleteDependency(dependencyId: number): Observable<void> {
     return this.api.delete<void>(`/dependencies/${dependencyId}`);
   }

@@ -1,4 +1,4 @@
-<app-modal [isOpen]="isOpen()" title="Add Dependency" (close)="onCancel()">
+<app-modal [isOpen]="isOpen()" [heading]="isEditing() ? 'Edit Dependency' : 'Add Dependency'" (close)="onCancel()">
   <div class="modal-body">
     <div class="form-group">
       <label for="dep_name">Name</label>
@@ -64,6 +64,6 @@
 
   <div class="modal-footer">
     <button class="btn btn-secondary" (click)="onCancel()">Cancel</button>
-    <button class="btn btn-primary" [disabled]="!isValid()" (click)="onSubmit()">Create</button>
+    <button class="btn btn-primary" [disabled]="!isValid()" (click)="onSubmit()">{{ isEditing() ? 'Save' : 'Create' }}</button>
   </div>
 </app-modal>
