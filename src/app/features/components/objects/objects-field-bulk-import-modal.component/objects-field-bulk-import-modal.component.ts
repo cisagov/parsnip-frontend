@@ -85,7 +85,6 @@ export class ObjectsFieldsBulkImportModalComponent {
   validCount = signal(0);
   invalidCount = signal(0);
 
-  // Entities this parser has — used to validate references and custom types.
   private availableEnums = signal<Set<string>>(new Set());
   private availableBitfields = signal<Set<string>>(new Set());
   private availableObjects = signal<Set<string>>(new Set());
@@ -183,7 +182,6 @@ export class ObjectsFieldsBulkImportModalComponent {
       throw new Error('No data lines found');
     }
 
-    // Check if first line is a header
     const firstLine = lines[0].toLowerCase();
     const hasHeader =
       firstLine.includes('offset') ||

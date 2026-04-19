@@ -296,11 +296,8 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     return this.availableUserTypes().includes(t);
   }
 
-  /**
-   * Mirror backend export preflight checks at submit time so users catch
-   * invalid state before POST rather than on export. Returns null when valid,
-   * an error string when invalid.
-   */
+  // Permissive authoring: require the reference string but do not require the
+  // target to exist yet. Forward references are resolved at export preflight.
   validationError(): string | null {
     const type = (this.formData.type || '').trim();
     if (!type) return null;
@@ -310,10 +307,6 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
       if (!ref) {
         return `Reference ${this.getReferenceLabel(type)} is required for ${type} fields.`;
       }
-      const available = this.getAvailableReferences();
-      if (!available.includes(ref)) {
-        return `${this.getReferenceLabel(type)} "${ref}" does not exist in this parser.`;
-      }
     }
 
     if (type === 'list') {
@@ -322,10 +315,6 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
         const ref = (this.formData.reference_type || '').trim();
         if (!ref) {
           return `Element reference is required when list elementType is ${element}.`;
-        }
-        const available = this.getListReferenceOptions();
-        if (!available.includes(ref)) {
-          return `${this.getReferenceLabel(element)} "${ref}" does not exist in this parser.`;
         }
       }
     }

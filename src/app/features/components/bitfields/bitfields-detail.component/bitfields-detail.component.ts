@@ -54,12 +54,16 @@ export class BitfieldsDetailComponent implements OnInit {
   ngOnInit() {
     const parserIdParam = this.route.snapshot.paramMap.get('parserId');
     if (parserIdParam && !Number.isNaN(Number(parserIdParam))) {
-      // ensure context is populated even if user navigated directly via URL
       const existing = this.parserContext.getParser();
       if (!existing || existing.id !== Number(parserIdParam)) {
-        // minimal placeholder; pages that need parser name will refetch
         this.parserContext.setParser({ id: Number(parserIdParam), name: '', configurationId: null });
       }
+    }
+
+    const ctxName = this.parserContext.getParserName();
+    this.currentParser = ctxName;
+    if (ctxName) {
+      this.parserName.set(ctxName);
     }
 
     const idParam = this.route.snapshot.paramMap.get('bitfieldId');

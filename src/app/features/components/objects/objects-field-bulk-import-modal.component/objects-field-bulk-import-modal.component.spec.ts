@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ObjectsFieldBulkImportModalComponent } from './objects-field-bulk-import-modal.component';
+import { ObjectsFieldsBulkImportModalComponent } from './objects-field-bulk-import-modal.component';
 
-describe('ObjectsFieldBulkImportModalComponent', () => {
-  let component: ObjectsFieldBulkImportModalComponent;
-  let fixture: ComponentFixture<ObjectsFieldBulkImportModalComponent>;
+describe('ObjectsFieldsBulkImportModalComponent', () => {
+  let component: ObjectsFieldsBulkImportModalComponent;
+  let fixture: ComponentFixture<ObjectsFieldsBulkImportModalComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ObjectsFieldBulkImportModalComponent]
+      imports: [ObjectsFieldsBulkImportModalComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ObjectsFieldBulkImportModalComponent);
+    fixture = TestBed.createComponent(ObjectsFieldsBulkImportModalComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

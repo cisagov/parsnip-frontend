@@ -134,7 +134,6 @@ export class ObjectsDetailComponent implements OnInit {
     this.router.navigate(['/components']);
   }
 
-
   loadFields() {
     const obj = this.object();
     if (!obj) return;
@@ -285,7 +284,6 @@ export class ObjectsDetailComponent implements OnInit {
     this.editingField.set(null);
   }
 
-
   onBulkImportFields() {
     this.showBulkImportModal.set(true);
   }
@@ -344,7 +342,6 @@ export class ObjectsDetailComponent implements OnInit {
       error: err => console.error('Error reloading object:', err),
     });
   }
-
 
   loadSwitches() {
     const parserId = this.parserContext.getParserId();
@@ -606,7 +603,6 @@ export class ObjectsDetailComponent implements OnInit {
     this.showSwitchModal.set(false);
     this.editingSwitch.set(null);
   }
-
 
   loadDependencies() {
     const obj = this.object();

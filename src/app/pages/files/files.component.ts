@@ -89,7 +89,6 @@ export class FilesComponent implements OnInit {
       return;
     }
 
-    // Create flow — chain parser → configuration → scopes/port_tuples.
     this.parserApi
       .createParser({ parser_name, configuration_id: null })
       .pipe(

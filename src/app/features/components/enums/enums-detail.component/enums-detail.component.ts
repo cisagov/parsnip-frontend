@@ -96,7 +96,6 @@ export class EnumsDetailComponent implements OnInit {
       return;
     }
 
-    // fallback
     this.router.navigate(['/components']);
   }
 

@@ -105,8 +105,6 @@ export class ObjectsExpandedViewComponent implements OnInit {
     this.close.emit();
   }
 
-  // -------------------- FIELD MANAGEMENT --------------------
-
   onAddField() {
     this.editingField.set(null);
     this.showFieldModal.set(true);
@@ -240,8 +238,6 @@ export class ObjectsExpandedViewComponent implements OnInit {
     this.editingField.set(null);
   }
 
-  // -------------------- BULK IMPORT --------------------
-
   onBulkImportFields() {
     this.showBulkImportModal.set(true);
   }
@@ -292,8 +288,6 @@ export class ObjectsExpandedViewComponent implements OnInit {
   private reloadFields() {
     this.loadFields();
   }
-
-  // -------------------- SWITCH MANAGEMENT --------------------
 
   loadSwitches() {
     const parserId = this.parserContext.getParserId();

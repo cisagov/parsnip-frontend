@@ -1,10 +1,8 @@
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { BitfieldFieldCreatePayload } from '../../../../models/bitfield.model';
-import { EnumService } from '../../../../services/enum.service';
-import { ParserContextService } from '../../../../services/parser-context.service';
 
 interface ParsedField extends BitfieldFieldCreatePayload {
   valid: boolean;
@@ -26,30 +24,11 @@ export class BitfieldsFieldsBulkImportModalComponent {
   readonly save = output<BitfieldFieldCreatePayload[]>();
   readonly cancel = output<void>();
 
-  private readonly enumService = inject(EnumService);
-  private readonly parserContext = inject(ParserContextService);
-
   inputText = '';
   parsedFields = signal<ParsedField[]>([]);
   parseError = signal<string | null>(null);
   validCount = signal(0);
   invalidCount = signal(0);
-
-  private availableEnums = signal<Set<string>>(new Set());
-
-  private readonly loadOnOpen = effect(() => {
-    if (this.isOpen()) {
-      this.loadAvailableEntities();
-    }
-  });
-
-  private loadAvailableEntities() {
-    const parserId = this.parserContext.getParserId();
-    if (parserId == null) return;
-    this.enumService.getEnumsForParser(parserId).subscribe({
-      next: (enums) => this.availableEnums.set(new Set(enums.map((e) => e.enum_name))),
-    });
-  }
 
   onInputChange() {
     if (!this.inputText.trim()) {
@@ -79,7 +58,6 @@ export class BitfieldsFieldsBulkImportModalComponent {
     }
   }
 
-  /** Parse canonical bit spec "7", "5..7", or object {starting_bit, ending_bit}. */
   private parseBits(raw: any): { starting_bit: number | null; ending_bit: number | null; display: string } {
     if (raw == null) return { starting_bit: null, ending_bit: null, display: '' };
     if (typeof raw === 'number') return { starting_bit: raw, ending_bit: raw, display: String(raw) };

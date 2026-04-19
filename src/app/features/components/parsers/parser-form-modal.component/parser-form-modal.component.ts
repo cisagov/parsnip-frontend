@@ -123,7 +123,6 @@ export class ParserFormModalComponent implements OnInit {
       configuration_id: this.parserToEdit()?.configurationId ?? null,
     };
 
-    // Edit mode changes only the name; config lives in parser-detail.
     if (!this.parserToEdit()) {
       data.configuration = {
         entry_point: this.formData.entry_point?.trim() ?? '',

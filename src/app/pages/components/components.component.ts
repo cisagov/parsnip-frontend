@@ -60,7 +60,6 @@ export class ComponentsComponent implements OnInit {
       this.activeTab.set(state.activeTab);
     }
 
-    // Restore parser from navigation state
     if (state?.selectedParser) {
       const parserName = state.selectedParser;
 
@@ -72,7 +71,6 @@ export class ComponentsComponent implements OnInit {
       });
     }
 
-    // Keep dropdown synced
     effect(() => {
       const parser = this.selectedParser();
       this.selectedParserName = parser?.name ?? '';

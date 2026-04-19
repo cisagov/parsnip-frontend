@@ -132,7 +132,6 @@ export class ParserDetailComponent implements OnInit {
         signature_file: current.signature_file || null,
       };
       this.editMode.set(true);
-      // Load objects so the composite dropdown can render.
       this.objectService.getObjectsForParser(current.id).subscribe({
         next: (objs) => this.parserObjects.set(objs),
         error: () => this.parserObjects.set([]),
@@ -140,7 +139,6 @@ export class ParserDetailComponent implements OnInit {
     }
   }
 
-  /** Objects matching the currently-selected scope in the composite picker. */
   objectsInSelectedScope(): ObjectDto[] {
     const scopeName = this.editData?.entry_point_scope;
     if (!scopeName) return [];
@@ -150,11 +148,9 @@ export class ParserDetailComponent implements OnInit {
   }
 
   onEntryPointScopeChange() {
-    // Clear dependent selection when scope changes.
     this.editData.entry_point_object = '';
   }
 
-  /** Composed entry_point as scope.object, or empty string if incomplete. */
   composedEntryPoint(): string {
     const s = (this.editData?.entry_point_scope || '').trim();
     const o = (this.editData?.entry_point_object || '').trim();
@@ -341,8 +337,8 @@ export class ParserDetailComponent implements OnInit {
       uses_layer_2: !!this.editData.uses_layer_2,
       ethernet_protocol_number: this.editData.ethernet_protocol_number ?? null,
       version: '1.0',
-      short_description: this.editData.short_description || null,
-      long_description: this.editData.long_description || null,
+      short_description: this.editData.short_description ?? '',
+      long_description: this.editData.long_description ?? '',
       conversion_file: this.editData.conversion_file || null,
       signature_file: this.editData.signature_file || null,
     };
@@ -449,7 +445,6 @@ export class ParserDetailComponent implements OnInit {
   }
 
   addScope() {
-    // Route through the unified scope modal so every add hits the backend.
     this.openScopeModal();
   }
 

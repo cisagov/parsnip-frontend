@@ -10,9 +10,6 @@ import {
 } from '../switch-form-modal.component/switch-form-modal.component';
 import { DependencyCreatePayload } from '../../../../models/object.model';
 import { EnumService } from '../../../../services/enum.service';
-import { BitfieldService } from '../../../../services/bitfield.service';
-import { ObjectService } from '../../../../services/object.service';
-import { SwitchService } from '../../../../services/switch.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
 
 interface ParsedSwitch extends SwitchFormResult {
@@ -35,9 +32,6 @@ export class SwitchesBulkImportModalComponent {
   readonly cancel = output<void>();
 
   private readonly enumService = inject(EnumService);
-  private readonly bitfieldService = inject(BitfieldService);
-  private readonly objectService = inject(ObjectService);
-  private readonly switchService = inject(SwitchService);
   private readonly parserContext = inject(ParserContextService);
 
   inputText = '';
@@ -47,9 +41,6 @@ export class SwitchesBulkImportModalComponent {
   invalidCount = signal(0);
 
   private availableEnums = signal<Map<string, number>>(new Map());
-  private availableBitfields = signal<Set<string>>(new Set());
-  private availableObjects = signal<Set<string>>(new Set());
-  private availableSwitches = signal<Set<string>>(new Set());
 
   private readonly loadOnOpen = effect(() => {
     if (this.isOpen()) {
@@ -67,15 +58,6 @@ export class SwitchesBulkImportModalComponent {
         for (const e of enums) map.set(e.enum_name, e.enum_id);
         this.availableEnums.set(map);
       },
-    });
-    this.bitfieldService.getBitfieldsForParser(parserId).subscribe({
-      next: (bfs) => this.availableBitfields.set(new Set(bfs.map((b) => b.bitfield_name))),
-    });
-    this.objectService.getObjectsForParser(parserId).subscribe({
-      next: (objs) => this.availableObjects.set(new Set(objs.map((o) => o.object_name))),
-    });
-    this.switchService.getSwitchesForParser(parserId).subscribe({
-      next: (sws) => this.availableSwitches.set(new Set(sws.map((s) => s.switch_name))),
     });
   }
 
@@ -129,12 +111,7 @@ export class SwitchesBulkImportModalComponent {
         selected_enum_name = primaryRefType || null;
         selected_dependency_name = primary.name ?? primaryRefType ?? null;
         if (selected_enum_name) {
-          const eid = this.availableEnums().get(selected_enum_name);
-          if (eid == null) {
-            errors.push(`dependsOn references unknown enum '${selected_enum_name}'`);
-          } else {
-            selected_enum_id = eid;
-          }
+          selected_enum_id = this.availableEnums().get(selected_enum_name) ?? null;
         }
       }
     }

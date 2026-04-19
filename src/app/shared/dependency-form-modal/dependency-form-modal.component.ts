@@ -95,16 +95,12 @@ export class DependencyFormModalComponent {
     this.formData.scope = '';
   }
 
-  /** Mirror backend preflight. null means valid. */
   validationError(): string | null {
     if (!this.formData.name?.trim()) return 'Name is required.';
     if (!this.formData.type) return 'Type is required.';
     if (this.needsReference()) {
       const ref = (this.formData.reference_type || '').trim();
       if (!ref) return `Reference is required for ${this.formData.type} dependencies.`;
-      if (!this.getReferenceOptions().includes(ref)) {
-        return `${this.formData.type} "${ref}" does not exist in this parser.`;
-      }
       if (!(this.formData.scope || '').trim()) {
         return `Scope is required for ${this.formData.type} dependencies (e.g. "general").`;
       }
