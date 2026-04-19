@@ -31,4 +31,9 @@ export class ApiService {
       responseType: 'blob'
     });
   }
+
+  postMultipart<T>(endpoint: string, formData: FormData): Observable<T> {
+    // Do NOT set Content-Type — the browser must build the multipart boundary.
+    return this.http.post<T>(`${this.apiUrl}${endpoint}`, formData);
+  }
 }

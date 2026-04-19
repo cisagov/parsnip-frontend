@@ -37,4 +37,37 @@ export class ParserApiService {
   generateIL(parserId: number): Observable<Blob> {
     return this.api.downloadFile(`/parsers/${parserId}/generate_il`);
   }
+
+  importParser(
+    file: File,
+    options: { onConflict?: 'error' | 'rename' | 'replace'; parserName?: string } = {}
+  ): Observable<ParserImportResult> {
+    const form = new FormData();
+    form.append('file', file);
+    if (options.onConflict) {
+      form.append('on_conflict', options.onConflict);
+    }
+    if (options.parserName) {
+      form.append('parser_name', options.parserName);
+    }
+    return this.api.postMultipart<ParserImportResult>('/parsers/import', form);
+  }
+}
+
+export interface ParserImportResult {
+  parser_id: number;
+  parser_name: string;
+  configuration_id: number;
+  counts: {
+    enums: number;
+    enum_values: number;
+    bitfields: number;
+    bitfield_fields: number;
+    objects: number;
+    object_fields: number;
+    dependencies: number;
+    switches: number;
+    user_types: number;
+    scopes: number;
+  };
 }

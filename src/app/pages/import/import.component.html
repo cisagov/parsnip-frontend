@@ -1,0 +1,104 @@
+<div class="container">
+  <h1>Import</h1>
+  <p class="subtitle">Upload a <code>.pil</code> bundle to materialize it as a new parser.</p>
+
+  @if (!selectedFile() && !result()) {
+    <div
+      class="drop-zone"
+      [class.dragging]="dragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <div class="drop-icon">📥</div>
+      <p class="drop-primary">Drop a <code>.pil</code> file here</p>
+      <p class="drop-secondary">or</p>
+      <label class="btn btn-primary">
+        Choose file
+        <input type="file" accept=".pil,.zip" (change)="onFilePicked($event)" hidden />
+      </label>
+      <p class="hint">Files produced by the Export page are accepted as-is.</p>
+    </div>
+  }
+
+  @if (selectedFile() && !result()) {
+    <div class="card file-card">
+      <div class="file-row">
+        <div>
+          <div class="file-name">{{ selectedFile()!.name }}</div>
+          <div class="file-size">{{ (selectedFile()!.size / 1024).toFixed(1) }} KB</div>
+        </div>
+        <button class="btn btn-secondary" (click)="clearSelection()" [disabled]="uploading()">
+          Change file
+        </button>
+      </div>
+
+      <div class="options">
+        <label class="option-label">
+          Rename parser (optional)
+          <input
+            type="text"
+            [(ngModel)]="parserNameOverride"
+            placeholder="Leave blank to use name from the bundle"
+            [disabled]="uploading()"
+          />
+        </label>
+
+        <fieldset class="conflict-options">
+          <legend>On duplicate name</legend>
+          <label>
+            <input type="radio" name="conflict" value="error" [(ngModel)]="conflictMode" [disabled]="uploading()" />
+            Stop and warn
+          </label>
+          <label>
+            <input type="radio" name="conflict" value="rename" [(ngModel)]="conflictMode" [disabled]="uploading()" />
+            Import with a numbered suffix
+          </label>
+          <label>
+            <input type="radio" name="conflict" value="replace" [(ngModel)]="conflictMode" [disabled]="uploading()" />
+            <span class="danger">Replace existing parser</span>
+          </label>
+        </fieldset>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="error-panel">
+          <div class="error-title">{{ errorMessage() }}</div>
+          @if (errorDetails()) {
+            <pre class="error-details">{{ errorDetails() | json }}</pre>
+          }
+        </div>
+      }
+
+      <div class="actions">
+        <button
+          class="btn btn-primary btn-large"
+          (click)="startUpload()"
+          [disabled]="uploading()"
+        >
+          {{ uploading() ? 'Importing…' : 'Import' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (result(); as r) {
+    <div class="card result-card">
+      <div class="result-icon">✅</div>
+      <h3>Imported <code>{{ r.parser_name }}</code></h3>
+      <dl class="counts">
+        <div><dt>Enums</dt><dd>{{ r.counts.enums }} ({{ r.counts.enum_values }} values)</dd></div>
+        <div><dt>Bitfields</dt><dd>{{ r.counts.bitfields }} ({{ r.counts.bitfield_fields }} fields)</dd></div>
+        <div><dt>Objects</dt><dd>{{ r.counts.objects }} ({{ r.counts.object_fields }} fields)</dd></div>
+        <div><dt>Switches</dt><dd>{{ r.counts.switches }}</dd></div>
+        <div><dt>Dependencies</dt><dd>{{ r.counts.dependencies }}</dd></div>
+        <div><dt>User types</dt><dd>{{ r.counts.user_types }}</dd></div>
+        <div><dt>Scopes</dt><dd>{{ r.counts.scopes }}</dd></div>
+      </dl>
+      <div class="actions">
+        <button class="btn btn-primary" (click)="goToParser()">Open parser</button>
+        <button class="btn btn-secondary" (click)="clearSelection()">Import another</button>
+      </div>
+    </div>
+  }
+</div>

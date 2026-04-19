@@ -60,6 +60,11 @@ export const routes: Routes = [
       .then(m => m.ExportComponent)
   },
   {
+    path: 'import',
+    loadComponent: () => import('./pages/import/import.component')
+      .then(m => m.ImportComponent)
+  },
+  {
     path: '**',
     redirectTo: '/instructions'
   }
