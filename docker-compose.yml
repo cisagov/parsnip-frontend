@@ -6,8 +6,6 @@ services:
       dockerfile: Dockerfile
     ports:
       - "4200:80"
-    environment:
-      - API_URL=http://localhost:5000
     networks:
       - parsnip-network
 
