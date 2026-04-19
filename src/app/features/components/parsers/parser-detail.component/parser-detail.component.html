@@ -248,8 +248,8 @@
                 @for (scope of parser()!.scope; track scope) {
                 <div class="scope-item">
                     <span class="scope-badge">{{ scope }}</span>
-                    <button class="btn-icon-small" (click)="removeScope(scope)">
-                    <app-icon name="trash"></app-icon>
+                    <button class="icon-btn danger" (click)="removeScope(scope)" title="Remove scope">
+                      <app-icon name="trash"></app-icon>
                     </button>
                 </div>
                 }
@@ -276,35 +276,37 @@
         </div>
 
         @if (parser()!.user_types && parser()!.user_types!.length > 0) {
+            <div class="table-container">
             <table class="data-table">
             <thead>
                 <tr>
                 <th>Type Name</th>
-                <th>Interpretation Function Name</th>
-                <th>Function Return Type</th>
-                <th>Actions</th>
+                <th>Function Name</th>
+                <th>Return Type</th>
+                <th class="actions-col">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @for (userType of parser()!.user_types; track userType.id) {
                 <tr>
-                    <td>{{ userType.type_name }}</td>
-                    <td>{{ userType.func_name || 'N/A' }}</td>
-                    <td>{{ userType.return_type || 'N/A' }}</td>
-                    <td>
-                    <div class="row-actions">
-                        <button class="btn-icon-small" (click)="onEditUserType(userType)" title="Edit">
-                            <app-icon name="pencil" [size]="18"></app-icon>
+                    <td class="name-cell">{{ userType.type_name }}</td>
+                    <td>{{ userType.func_name || '—' }}</td>
+                    <td class="muted">{{ userType.return_type || '—' }}</td>
+                    <td class="actions-col">
+                      <div class="action-buttons">
+                        <button class="icon-btn" (click)="onEditUserType(userType)" title="Edit user type">
+                          <app-icon name="pencil"></app-icon>
                         </button>
-                        <button class="btn-icon-small danger" (click)="deleteUserType(userType.id!)" title="Delete">
-                            <app-icon name="trash" [size]="18"></app-icon>
+                        <button class="icon-btn danger" (click)="deleteUserType(userType.id!)" title="Delete user type">
+                          <app-icon name="trash"></app-icon>
                         </button>
-                    </div>
+                      </div>
                     </td>
                 </tr>
                 }
             </tbody>
             </table>
+            </div>
         } @else {
             <div class="empty-state">No user types defined</div>
         }

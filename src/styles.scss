@@ -172,6 +172,122 @@ button {
 }
 
 
+/* Shared data table — single visual language across every component list.
+   Apply via <div class="table-container"><table class="data-table">...</table></div>. */
+.table-container {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: white;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.data-table thead {
+  background: #f9f9f9;
+}
+
+.data-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-light);
+  border-bottom: 2px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-dark);
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background: #f9f9f9;
+}
+
+.data-table .name-cell {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 500;
+}
+
+.data-table .muted {
+  color: var(--text-light);
+}
+
+.data-table .type-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #eef2ff;
+  color: #4338ca;
+  border-radius: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.data-table .actions-col {
+  text-align: right;
+  white-space: nowrap;
+  /* No width: 1% — let this column absorb extra horizontal space so that
+     compact tables (e.g. Switches) don't push columns to the far right.
+     Buttons stay right-aligned within the cell. */
+}
+
+/* Mark a column as shrink-to-content. Pair with .actions-col when there's
+   no other naturally-fluid column so intermediate cells stay near the name. */
+.data-table .shrink-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.action-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Shared icon-only action button. .danger paints it red for delete. */
+.icon-btn {
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  padding: 6px;
+  color: var(--text-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.icon-btn:hover {
+  background: #f0f0f0;
+  color: var(--text-dark);
+}
+
+.icon-btn.danger {
+  color: #ef4444;
+}
+
+.icon-btn.danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+
 /* Global scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;

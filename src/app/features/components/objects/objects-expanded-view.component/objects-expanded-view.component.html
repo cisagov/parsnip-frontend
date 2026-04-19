@@ -38,7 +38,7 @@
             <h3>Object Fields ({{ fields().length }})</h3>
             <div class="header-actions">
               <button class="icon-btn" data-testid="bulk-import-object-fields-btn" (click)="onBulkImportFields()" title="Bulk Import">
-                <app-icon name="upload"></app-icon>
+                <app-icon name="upload" [size]="20"></app-icon>
               </button>
 
               <button class="btn-add" data-testid="add-object-field-btn" (click)="onAddField()" title="Add Field">
@@ -76,40 +76,40 @@
             </p>
           } @else {
             <div class="table-container">
-              <table class="fields-table">
+              <table class="data-table">
                 <thead>
                   <tr>
                     <th>Offset</th>
                     <th>Name</th>
-                    <th>Description</th>
                     <th>Type</th>
                     <th>Size</th>
-                    <th>Ref Type Scope</th>
                     <th>Element Type</th>
                     <th>Reference Type</th>
+                    <th>Ref Type Scope</th>
+                    <th>Description</th>
                     <th>Notes</th>
-                    <th>Actions</th>
+                    <th class="actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (field of fields(); track field.object_field_id) {
                     <tr>
-                      <td>{{ field.object_field_offset }}</td>
-                      <td>{{ field.object_field_name }}</td>
-                      <td>{{ field.object_field_description || '-' }}</td>
-                      <td>{{ field.object_field_type }}</td>
-                      <td>{{ field.object_field_size || '-' }}</td>
-                      <td>{{ field.object_field_reference_scope || '-' }}</td>
-                      <td>{{ field.object_field_element_type || '-' }}</td>
-                      <td>{{ field.object_field_reference_type || '-' }}</td>
-                      <td>{{ field.object_field_notes || '-' }}</td>
-                      <td>
+                      <td class="muted">{{ field.object_field_offset }}</td>
+                      <td class="name-cell">{{ field.object_field_name }}</td>
+                      <td><code class="type-pill">{{ field.object_field_type }}</code></td>
+                      <td class="muted">{{ field.object_field_size ?? '—' }}</td>
+                      <td class="muted">{{ field.object_field_element_type || '—' }}</td>
+                      <td>{{ field.object_field_reference_type || '—' }}</td>
+                      <td class="muted">{{ field.object_field_reference_scope || '—' }}</td>
+                      <td class="muted">{{ field.object_field_description || '—' }}</td>
+                      <td class="muted">{{ field.object_field_notes || '—' }}</td>
+                      <td class="actions-col">
                         <div class="action-buttons">
-                          <button class="icon-btn" (click)="onEditField(field)" title="Edit">
-                              <app-icon name="pencil"></app-icon>
+                          <button class="icon-btn" (click)="onEditField(field)" title="Edit field">
+                            <app-icon name="pencil"></app-icon>
                           </button>
-                          <button class="icon-btn danger" (click)="onDeleteField(field)" title="Delete">
-                              <app-icon name="trash"></app-icon>
+                          <button class="icon-btn danger" (click)="onDeleteField(field)" title="Delete field">
+                            <app-icon name="trash"></app-icon>
                           </button>
                         </div>
                       </td>
@@ -125,12 +125,14 @@
         <div class="switches-section">
           <div class="section-header">
             <h3>Switches ({{ switches().length }})</h3>
-            <button class="icon-btn" data-testid="bulk-import-switches-btn" (click)="onBulkImportSwitches()" title="Bulk Import">
-              <app-icon name="upload" [size]="20"></app-icon>
-            </button>
-            <button class="btn-add" data-testid="add-switch-btn" (click)="onAddSwitch()" title="Add Switch">
-              <app-icon name="plus-circle" [size]="20"></app-icon>
-            </button>
+            <div class="header-actions">
+              <button class="icon-btn" data-testid="bulk-import-switches-btn" (click)="onBulkImportSwitches()" title="Bulk Import">
+                <app-icon name="upload" [size]="20"></app-icon>
+              </button>
+              <button class="btn-add" data-testid="add-switch-btn" (click)="onAddSwitch()" title="Add Switch">
+                <app-icon name="plus-circle" [size]="20"></app-icon>
+              </button>
+            </div>
           </div>
 
           <app-switch-form-modal
@@ -161,33 +163,34 @@
               No switches defined yet. Switches enable conditional parsing based on enum values.
             </p>
           } @else {
-            <div class="switches-list">
-              @for (sw of switches(); track sw.switch_id) {
-                <div class="switch-card">
-                  <div class="switch-header">
-                    <div class="switch-title">
-                      <strong>{{ sw.switch_name }}</strong>
-                    </div>
-                    <div class="switch-actions">
-                      <button class="icon-btn" (click)="onEditSwitch(sw)" title="Edit">
-                          <app-icon name="pencil"></app-icon>
-                      </button>
-                      <button class="icon-btn danger" (click)="onDeleteSwitch(sw)" title="Delete">
-                          <app-icon name="trash"></app-icon>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="switch-body">
-                    <div class="switch-info">
-                      <span class="label">Options:</span>
-                      <span class="value">
-                        {{ sw.switch_option_ids.length }} option(s)
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              }
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="shrink-col">Name</th>
+                    <th class="shrink-col">Options</th>
+                    <th class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (sw of switches(); track sw.switch_id) {
+                    <tr>
+                      <td class="name-cell shrink-col">{{ sw.switch_name }}</td>
+                      <td class="muted shrink-col">{{ sw.switch_option_ids.length }}</td>
+                      <td class="actions-col">
+                        <div class="action-buttons">
+                          <button class="icon-btn" (click)="onEditSwitch(sw)" title="Edit switch">
+                            <app-icon name="pencil"></app-icon>
+                          </button>
+                          <button class="icon-btn danger" (click)="onDeleteSwitch(sw)" title="Delete switch">
+                            <app-icon name="trash"></app-icon>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
           }
         </div>

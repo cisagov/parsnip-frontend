@@ -97,15 +97,15 @@
         </div>
     }
 
-    <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" (click)="onCancel()">Cancel</button>
-        <button
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+      <button
         type="button"
         class="btn btn-primary"
         [disabled]="!canImport()"
         (click)="onImport()">
-        Import {{ validCount() }} Switch(es)
-        </button>
+        Import {{ validCount() }} Switches
+      </button>
     </div>
     </div>
 </app-modal>

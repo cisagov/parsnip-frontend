@@ -490,63 +490,6 @@
     font-weight: 500;
 }
 
-/* SMALL ICON BUTTON (trash) */
-.btn-icon-small {
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: #e88a2e;
-    transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.btn-icon-small:hover {
-    background: rgba(232, 138, 46, 0.1);
-    transform: scale(1.05);
-}
-
-.btn-icon-small.danger { color: #c03a2b; }
-.btn-icon-small.danger:hover { background: rgba(192, 58, 43, 0.1); }
-
-.row-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-}
-
-/* TABLE STYLES */
-.data-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.data-table th {
-    text-align: left;
-    padding: 12px;
-    background: #f5f5f5;
-    font-size: 12px;
-    color: var(--text-light);
-    text-transform: uppercase;
-    font-weight: 600;
-}
-
-.data-table td {
-    padding: 12px;
-    border-bottom: 1px solid var(--border-color);
-    font-size: 14px;
-    color: var(--text-dark);
-}
-
-.data-table tbody tr:hover {
-    background: #fafafa;
-}
-
 .empty-state {
     // padding: 40px;
     text-align: center;

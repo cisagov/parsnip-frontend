@@ -142,30 +142,3 @@
   transform: scale(1.1);
 }
 
-.icon-btn {
-  width: 35px;
-  height: 35px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  border-radius: 25px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s;
-  color: var(--text-light);
-  font-size: 18px;
-}
-
-.icon-btn:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-  color: var(--text-dark);
-}
-
-.icon-btn.danger {
-  color: #ef5350;
-}
-
-.icon-btn.danger:hover {
-  background-color: #ffeeee;
-}

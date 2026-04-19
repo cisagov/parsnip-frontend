@@ -43,7 +43,7 @@
             <h3>Enum Values ({{ values().length }})</h3>
             <div class="header-actions">
               <button class="icon-btn" data-testid="bulk-import-enum-values-btn" (click)="onBulkImport()" title="Bulk Import">
-                <app-icon name="upload"></app-icon>
+                <app-icon name="upload" [size]="20"></app-icon>
               </button>
 
               <button class="btn-add" data-testid="add-enum-value-btn" (click)="onAddValue()" title="Add Value">
@@ -64,37 +64,29 @@
 
           @if (values().length > 0) {
             <div class="table-container">
-              <table class="enums-table">
+              <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Field Value</th>
-                    <th>Field Name</th>
+                    <th>Value</th>
+                    <th>Name</th>
                     <th>Log Value</th>
-                    <th>Field Note</th>
-                    <th>Actions</th>
+                    <th>Note</th>
+                    <th class="actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (value of values(); track value.enum_value_id) {
                     <tr>
-                      <td>{{ value.enum_value }}</td>
-                      <td>{{ value.enum_value_name }}</td>
+                      <td class="muted">{{ value.enum_value }}</td>
+                      <td class="name-cell">{{ value.enum_value_name }}</td>
                       <td>{{ value.enum_log_value }}</td>
-                      <td>{{ value.enum_value_note || '-' }}</td>
-                      <td class="actions-cell">
+                      <td class="muted">{{ value.enum_value_note || '—' }}</td>
+                      <td class="actions-col">
                         <div class="action-buttons">
-                          <button
-                            class="icon-btn"
-                            (click)="onEditValue(value)"
-                            title="Edit"
-                          >
+                          <button class="icon-btn" (click)="onEditValue(value)" title="Edit value">
                             <app-icon name="pencil"></app-icon>
                           </button>
-                          <button
-                            class="icon-btn danger"
-                            (click)="onDeleteValue(value)"
-                            title="Delete"
-                          >
+                          <button class="icon-btn danger" (click)="onDeleteValue(value)" title="Delete value">
                             <app-icon name="trash"></app-icon>
                           </button>
                         </div>
