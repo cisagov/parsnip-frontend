@@ -4,88 +4,106 @@ Angular application for authoring Parsnip IL. Talks to the Parsnip backend via a
 
 This repo is self-contained — it has its own `docker-compose.yml` for standalone work, and it also slots in as a submodule of the `parsnip` superproject when you want to run it alongside the backend and compiler.
 
+## App shape
+
+- `src/app/pages/` — routed pages. `home`, `instructions`, `parsers` (list), `components` (tabbed Enums / Bitfields / Objects / Switches, parser-scoped), `review`, `export`, `import`.
+- `src/app/features/components/` — entity feature folders. Each folder has a list, expanded-view, detail, form-modal, bulk-import-modal, and delete-modal where applicable: `enums/`, `bitfields/`, `objects/`, `switches/`, `parsers/` (with `user-type-form-modal` for configuration CustomFieldTypes).
+- `src/app/shared/` — `dependency-form-modal`, `scope-modal`, `parser-selector`, `modal`, `icon`, `toast`.
+- `src/app/services/` — id-based API clients (`object.service`, `switch.service`, `enum.service`, `bitfield.service`, `configuration.service`, `parser-api.service`), plus `parser-context.service` (id-only) and `toast.services`.
+- `src/app/models/` — DTOs aligned with backend Scalar spec.
+- `src/app/layout/` — header/nav chrome.
+- `src/styles.scss` — shared `.data-table` + `.icon-btn` styles used across every list view.
+
+## Routes
+
+Handled by `src/app/app.routes.ts`:
+
+- `/parsers`, `/parsers/:parserId`
+- `/components`, `/components/:parserId`
+- `/components/:parserId/{enums|bitfields|objects|switches}/:id`
+- `/review`, `/export`, `/import`, `/instructions`, `/`
+
+Entity detail routes use integer ids, not names.
+
+## Authoring UX
+
+Two authoring surfaces. Single-entity forms are the default path; bulk-import is a power-user shortcut.
+
+- **Single-entity forms** — one modal per entity. Object-field modal carries size selects for `uint` / `int` / `bytes` / `float` (f32/f64) / `addr` (IPv4/IPv6) / user-defined custom types, plus `use_custom_scope` + reference-scope controls on both the scalar-reference and list-element-reference branches. Switch form modal carries per-option inputs with minus, element type for list actions, full default-action editing, and edit-mode hydration of options/actions/enums/deps. Parser-detail exposes protocol description, conversion/signature file upload, user-type CRUD, port tuples, and scopes.
+- **Bulk-import modals** — objects (`objects-field-bulk-import-modal`), switches, bitfield-fields, enums. JSON paste of the full IL shape (inputs, conditional, until, references, elementType). Forward references are allowed; export preflight is the strict gate.
+- **Edit-reopen hydration** — modals `forkJoin` their hydration GETs and gate submit behind a `hydrating` signal so a pre-hydration save can't clobber typed values with stale data.
+- **Atomic saves** — object-field advanced children save through `POST /object_fields/<id>/upsert-advanced`; switch edits save through `POST /switches/<id>/upsert-tree`. No client-side clear-then-rebuild.
+- **Import / Export** — `/import` uploads a `.pil` bundle as a new parser. `/export` downloads a single `.pil` package via `POST /parsers/{id}/generate_il` with inline preflight diagnostics.
+
 ## API routing
 
 All HTTP calls use the relative base path `/api`. Two surfaces translate that to the backend:
 
-- **Docker / production:** `nginx.conf` proxies `/api/* → http://backend:5000/*` inside the compose network. No CORS dance, same-origin.
+- **Docker / production:** `nginx.conf` proxies `/api/* → http://backend:5000/*` inside the compose network. The prefix is rewritten before proxy so `/api/parsers` reaches the backend as `/parsers`. No CORS dance, same-origin.
 - **Local dev (`bunx ng serve`):** `proxy.conf.json` (wired through `angular.json` → `serve.options.proxyConfig`) proxies `/api/* → http://localhost:5000/*`. Start the backend on port 5000 first.
 
 The upshot: frontend code never constructs absolute backend URLs. Change the backend host by adjusting nginx/proxy config, not application code.
 
 ## Docker
 
-### Docker Compose (Standalone)
+The production path is `Dockerfile` → multi-stage build with `oven/bun:1-alpine` (bun install + `bun run build`) → `nginx:alpine` serving `dist/parsnip/browser` on port 80. There is no live dev server in the container path.
 
-From `parsnip-frontend/`:
-
-```bash
-docker compose up --build
-```
-
-Then open http://localhost:4200. Note: this standalone compose only starts the frontend container; for a working UI you need a backend reachable at the Docker network alias `backend` on port 5000. For a full local stack, use the superproject's root-level compose instead.
-
-### Docker Compose (Root-level, from the `parsnip` superproject)
-
-From the superproject root, bring up the full stack (frontend + backend + database):
+### Standalone (from `parsnip-frontend/`)
 
 ```bash
 docker compose up --build
 ```
 
-## Local Development Server
+Open http://localhost:4200. The standalone compose only starts the frontend container; for a working UI you need a backend reachable at the Docker network alias `backend` on port 5000. For a full local stack, use the superproject's root-level compose instead.
 
-To start a local development server (requires backend running separately on port 5000), run:
+### Root-level (from the `parsnip` superproject)
+
+```bash
+docker compose up --build
+```
+
+Brings up frontend, backend, and database.
+
+### Rebuild hygiene
+
+Source is baked at build time. `docker compose restart` and `up` without `--build` will serve the previous bundle even if source has changed. After editing source:
+
+```bash
+docker compose build --no-cache frontend && docker compose up -d --no-deps frontend
+```
+
+Verify the new bundle is actually being served by grepping the served JS for a marker from the new code:
+
+```bash
+docker exec parsnip-frontend sh -c 'grep -lo "<marker-string>" /usr/share/nginx/html/*.js'
+```
+
+## Local dev server
+
+Requires the backend running on port 5000 (the proxy config assumes localhost).
 
 ```bash
 bun install
 bunx ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The proxy config handles the `/api/*` routing automatically; the application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
+Open http://localhost:4200/. The proxy handles `/api/*` routing; source edits hot-reload.
 
 ## Building
-
-To build the project run:
 
 ```bash
 ng build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Artifacts land in `dist/`.
 
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+## Tests
 
 ```bash
-ng test
+ng test        # Karma unit tests
+ng e2e         # no default e2e framework; choose one when adding tests
 ```
 
-## Running end-to-end tests
+## Additional resources
 
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+[Angular CLI Overview and Command Reference](https://angular.dev/tools/cli).
