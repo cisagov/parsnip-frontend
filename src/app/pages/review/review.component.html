@@ -131,31 +131,28 @@
       </div>
     }
 
-    <!-- Search / filter bar: single query narrows every section below. -->
-    <div class="card review-search">
-      <input
-        type="search"
-        class="review-search-input"
-        placeholder="Filter by name — matches across enums, bitfields, objects, switches, dependencies"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-      />
-      @if (searchQuery()) {
-        <button type="button" class="review-search-clear" (click)="clearSearch()">Clear</button>
-      }
-    </div>
-
     <!-- Enumerations -->
     <div class="card details-section" [class.collapsed]="collapsed().enums">
-      <button type="button" class="section-toggle" (click)="toggleSection('enums')" [attr.aria-expanded]="!collapsed().enums">
-        <span class="section-caret" [class.rotated]="collapsed().enums">▾</span>
-        <h2>Enumerations ({{ filteredEnums().length }}@if (filteredEnums().length !== enums().length) {<span class="section-total"> of {{ enums().length }}</span>})</h2>
-      </button>
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('enums')" [attr.aria-expanded]="!collapsed().enums">
+          <span class="section-caret" [class.rotated]="collapsed().enums">▾</span>
+          <h2>Enumerations ({{ filteredEnums().length }}@if (filteredEnums().length !== enums().length) {<span class="section-total"> of {{ enums().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().enums && enums().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter enums…"
+            [ngModel]="enumQuery()"
+            (ngModelChange)="enumQuery.set($event)"
+          />
+        }
+      </div>
       @if (!collapsed().enums) {
         @if (enums().length === 0) {
           <p class="empty-text">No enums defined for this parser</p>
         } @else if (filteredEnums().length === 0) {
-          <p class="empty-text">No enums match "{{ searchQuery() }}"</p>
+          <p class="empty-text">No enums match "{{ enumQuery() }}"</p>
         } @else {
           <div class="items-grid">
             @for (enumItem of filteredEnums(); track enumItem.enum_id) {
@@ -187,15 +184,26 @@
 
     <!-- BitFields -->
     <div class="card details-section" [class.collapsed]="collapsed().bitfields">
-      <button type="button" class="section-toggle" (click)="toggleSection('bitfields')" [attr.aria-expanded]="!collapsed().bitfields">
-        <span class="section-caret" [class.rotated]="collapsed().bitfields">▾</span>
-        <h2>BitFields ({{ filteredBitfields().length }}@if (filteredBitfields().length !== bitfields().length) {<span class="section-total"> of {{ bitfields().length }}</span>})</h2>
-      </button>
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('bitfields')" [attr.aria-expanded]="!collapsed().bitfields">
+          <span class="section-caret" [class.rotated]="collapsed().bitfields">▾</span>
+          <h2>BitFields ({{ filteredBitfields().length }}@if (filteredBitfields().length !== bitfields().length) {<span class="section-total"> of {{ bitfields().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().bitfields && bitfields().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter bitfields…"
+            [ngModel]="bitfieldQuery()"
+            (ngModelChange)="bitfieldQuery.set($event)"
+          />
+        }
+      </div>
       @if (!collapsed().bitfields) {
         @if (bitfields().length === 0) {
           <p class="empty-text">No bitfields defined for this parser</p>
         } @else if (filteredBitfields().length === 0) {
-          <p class="empty-text">No bitfields match "{{ searchQuery() }}"</p>
+          <p class="empty-text">No bitfields match "{{ bitfieldQuery() }}"</p>
         } @else {
           <div class="items-grid">
             @for (bitfield of filteredBitfields(); track bitfield.bitfield_id) {
@@ -226,15 +234,26 @@
 
     <!-- Objects -->
     <div class="card details-section" [class.collapsed]="collapsed().objects">
-      <button type="button" class="section-toggle" (click)="toggleSection('objects')" [attr.aria-expanded]="!collapsed().objects">
-        <span class="section-caret" [class.rotated]="collapsed().objects">▾</span>
-        <h2>Objects ({{ filteredObjects().length }}@if (filteredObjects().length !== objects().length) {<span class="section-total"> of {{ objects().length }}</span>})</h2>
-      </button>
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('objects')" [attr.aria-expanded]="!collapsed().objects">
+          <span class="section-caret" [class.rotated]="collapsed().objects">▾</span>
+          <h2>Objects ({{ filteredObjects().length }}@if (filteredObjects().length !== objects().length) {<span class="section-total"> of {{ objects().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().objects && objects().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter objects…"
+            [ngModel]="objectQuery()"
+            (ngModelChange)="objectQuery.set($event)"
+          />
+        }
+      </div>
       @if (!collapsed().objects) {
         @if (objects().length === 0) {
           <p class="empty-text">No objects defined for this parser</p>
         } @else if (filteredObjects().length === 0) {
-          <p class="empty-text">No objects match "{{ searchQuery() }}"</p>
+          <p class="empty-text">No objects match "{{ objectQuery() }}"</p>
         } @else {
           <div class="items-grid">
             @for (obj of filteredObjects(); track obj.object_id) {
@@ -264,15 +283,26 @@
 
     <!-- Switches -->
     <div class="card details-section" [class.collapsed]="collapsed().switches">
-      <button type="button" class="section-toggle" (click)="toggleSection('switches')" [attr.aria-expanded]="!collapsed().switches">
-        <span class="section-caret" [class.rotated]="collapsed().switches">▾</span>
-        <h2>Switches ({{ filteredSwitches().length }}@if (filteredSwitches().length !== switches().length) {<span class="section-total"> of {{ switches().length }}</span>})</h2>
-      </button>
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('switches')" [attr.aria-expanded]="!collapsed().switches">
+          <span class="section-caret" [class.rotated]="collapsed().switches">▾</span>
+          <h2>Switches ({{ filteredSwitches().length }}@if (filteredSwitches().length !== switches().length) {<span class="section-total"> of {{ switches().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().switches && switches().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter switches…"
+            [ngModel]="switchQuery()"
+            (ngModelChange)="switchQuery.set($event)"
+          />
+        }
+      </div>
       @if (!collapsed().switches) {
         @if (switches().length === 0) {
           <p class="empty-text">No switches defined for this parser</p>
         } @else if (filteredSwitches().length === 0) {
-          <p class="empty-text">No switches match "{{ searchQuery() }}"</p>
+          <p class="empty-text">No switches match "{{ switchQuery() }}"</p>
         } @else {
           <div class="items-grid">
             @for (sw of filteredSwitches(); track sw.switch_id) {
@@ -308,15 +338,26 @@
 
     <!-- Dependencies -->
     <div class="card details-section" [class.collapsed]="collapsed().dependencies">
-      <button type="button" class="section-toggle" (click)="toggleSection('dependencies')" [attr.aria-expanded]="!collapsed().dependencies">
-        <span class="section-caret" [class.rotated]="collapsed().dependencies">▾</span>
-        <h2>Dependencies ({{ filteredDependencies().length }}@if (filteredDependencies().length !== dependencies().length) {<span class="section-total"> of {{ dependencies().length }}</span>})</h2>
-      </button>
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('dependencies')" [attr.aria-expanded]="!collapsed().dependencies">
+          <span class="section-caret" [class.rotated]="collapsed().dependencies">▾</span>
+          <h2>Dependencies ({{ filteredDependencies().length }}@if (filteredDependencies().length !== dependencies().length) {<span class="section-total"> of {{ dependencies().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().dependencies && dependencies().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter dependencies…"
+            [ngModel]="dependencyQuery()"
+            (ngModelChange)="dependencyQuery.set($event)"
+          />
+        }
+      </div>
       @if (!collapsed().dependencies) {
         @if (dependencies().length === 0) {
           <p class="empty-text">No dependencies defined</p>
         } @else if (filteredDependencies().length === 0) {
-          <p class="empty-text">No dependencies match "{{ searchQuery() }}"</p>
+          <p class="empty-text">No dependencies match "{{ dependencyQuery() }}"</p>
         } @else {
           <div class="items-grid">
             @for (dep of filteredDependencies(); track dep.dependency_id) {

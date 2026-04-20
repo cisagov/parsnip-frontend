@@ -124,48 +124,6 @@ h1 {
 }
 
 /* =========================
-   REVIEW SEARCH
-   ========================= */
-.review-search {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-}
-
-.review-search-input {
-  flex: 1;
-  padding: 10px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  font-size: 14px;
-  background: #fafafa;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.review-search-input:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  background: white;
-}
-
-.review-search-clear {
-  padding: 8px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: white;
-  color: var(--text-dark);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.review-search-clear:hover {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-}
-
-/* =========================
    DETAILS SECTIONS
    ========================= */
 .details-section {
@@ -185,31 +143,62 @@ h1 {
     margin-bottom: 0;
   }
 
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  &.collapsed .section-header {
+    margin-bottom: 0;
+  }
+
   .section-toggle {
     display: flex;
     align-items: center;
     gap: 10px;
-    width: 100%;
     background: transparent;
     border: none;
     padding: 0;
     cursor: pointer;
     text-align: left;
+    flex: 0 0 auto;
   }
 
   .section-toggle h2 {
-    margin: 0 0 16px;
-    flex: 1;
-  }
-
-  &.collapsed .section-toggle h2 {
     margin: 0;
   }
 
+  .section-search {
+    flex: 1;
+    max-width: 360px;
+    margin-left: auto;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    background: #fafafa;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .section-search:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    background: white;
+  }
+
   .section-caret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
     color: var(--primary-color);
-    font-size: 14px;
+    font-size: 22px;
+    font-weight: 700;
     line-height: 1;
+    transform-origin: center;
     transition: transform 0.15s ease;
   }
 

@@ -57,23 +57,25 @@ export class ReviewComponent implements OnInit {
   readonly loading = signal(false);
   readonly validationMessages = signal<string[]>([]);
 
-  // Search + collapse state for the five scrollable sections. Collapsed state
-  // is local to this page — we don't persist it because the review flow is
-  // quick-pass, not long-form authoring.
-  readonly searchQuery = signal('');
+  readonly enumQuery = signal('');
+  readonly bitfieldQuery = signal('');
+  readonly objectQuery = signal('');
+  readonly switchQuery = signal('');
+  readonly dependencyQuery = signal('');
+
   readonly collapsed = signal<Record<SectionKey, boolean>>({
-    enums: false,
-    bitfields: false,
-    objects: false,
-    switches: false,
-    dependencies: false,
+    enums: true,
+    bitfields: true,
+    objects: true,
+    switches: true,
+    dependencies: true,
   });
 
-  readonly filteredEnums = computed(() => this.matches(this.enums(), e => e.enum_name));
-  readonly filteredBitfields = computed(() => this.matches(this.bitfields(), b => b.bitfield_name));
-  readonly filteredObjects = computed(() => this.matches(this.objects(), o => o.object_name));
-  readonly filteredSwitches = computed(() => this.matches(this.switches(), s => s.switch_name));
-  readonly filteredDependencies = computed(() => this.matches(this.dependencies(), d => d.name));
+  readonly filteredEnums = computed(() => this.matches(this.enums(), e => e.enum_name, this.enumQuery()));
+  readonly filteredBitfields = computed(() => this.matches(this.bitfields(), b => b.bitfield_name, this.bitfieldQuery()));
+  readonly filteredObjects = computed(() => this.matches(this.objects(), o => o.object_name, this.objectQuery()));
+  readonly filteredSwitches = computed(() => this.matches(this.switches(), s => s.switch_name, this.switchQuery()));
+  readonly filteredDependencies = computed(() => this.matches(this.dependencies(), d => d.name, this.dependencyQuery()));
 
   selectedParserName = '';
 
@@ -294,14 +296,10 @@ export class ReviewComponent implements OnInit {
     this.collapsed.update(state => ({ ...state, [key]: !state[key] }));
   }
 
-  clearSearch(): void {
-    this.searchQuery.set('');
-  }
-
-  private matches<T>(items: T[], getName: (item: T) => string): T[] {
-    const query = this.searchQuery().trim().toLowerCase();
-    if (!query) return items;
-    return items.filter(item => getName(item).toLowerCase().includes(query));
+  private matches<T>(items: T[], getName: (item: T) => string, query: string): T[] {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(item => getName(item).toLowerCase().includes(q));
   }
 
   goToComponentsTab(tab: 'enums' | 'bitfields' | 'objects'): void {
