@@ -116,15 +116,12 @@ export class ObjectsDetailComponent implements OnInit {
       return;
     }
 
-    const editDepParam = this.route.snapshot.queryParamMap.get('editDep');
-    const editDepId = editDepParam != null ? Number(editDepParam) : null;
-
     this.objectService.getObject(objectId).subscribe({
       next: (obj) => {
         this.object.set(obj);
         this.loadFields();
         this.loadSwitches();
-        this.loadDependencies(editDepId);
+        this.loadDependencies();
       },
       error: (err) => {
         console.error('Error loading object:', err);
@@ -419,17 +416,11 @@ export class ObjectsDetailComponent implements OnInit {
     this.editingSwitch.set(null);
   }
 
-  loadDependencies(openEditForDepId: number | null = null) {
+  loadDependencies() {
     const obj = this.object();
     if (!obj) return;
     this.objectService.getDependenciesForObject(obj.object_id).subscribe({
-      next: (deps) => {
-        this.objectDependencies.set(deps);
-        if (openEditForDepId != null) {
-          const target = deps.find((d) => d.dependency_id === openEditForDepId);
-          if (target) this.onEditDependency(target);
-        }
-      },
+      next: (deps) => this.objectDependencies.set(deps),
       error: () => this.objectDependencies.set([]),
     });
   }

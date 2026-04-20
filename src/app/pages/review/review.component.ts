@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, effect } from "@angular/core";
+import { Component, computed, inject, OnInit, signal, effect } from "@angular/core";
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -19,6 +19,8 @@ import { BitfieldDto } from '../../models/bitfield.model';
 import { DependencyDto, ObjectDto } from '../../models/object.model';
 import { SwitchDto } from '../../models/switch.model';
 import { ConfigurationDto, PortTupleDto, ScopeDto, UserTypeDto } from '../../models/configuration.model';
+
+type SectionKey = 'enums' | 'bitfields' | 'objects' | 'switches' | 'dependencies';
 
 @Component({
   selector: 'app-review',
@@ -54,6 +56,24 @@ export class ReviewComponent implements OnInit {
   readonly portTuples = signal<PortTupleDto[]>([]);
   readonly loading = signal(false);
   readonly validationMessages = signal<string[]>([]);
+
+  // Search + collapse state for the five scrollable sections. Collapsed state
+  // is local to this page — we don't persist it because the review flow is
+  // quick-pass, not long-form authoring.
+  readonly searchQuery = signal('');
+  readonly collapsed = signal<Record<SectionKey, boolean>>({
+    enums: false,
+    bitfields: false,
+    objects: false,
+    switches: false,
+    dependencies: false,
+  });
+
+  readonly filteredEnums = computed(() => this.matches(this.enums(), e => e.enum_name));
+  readonly filteredBitfields = computed(() => this.matches(this.bitfields(), b => b.bitfield_name));
+  readonly filteredObjects = computed(() => this.matches(this.objects(), o => o.object_name));
+  readonly filteredSwitches = computed(() => this.matches(this.switches(), s => s.switch_name));
+  readonly filteredDependencies = computed(() => this.matches(this.dependencies(), d => d.name));
 
   selectedParserName = '';
 
@@ -263,13 +283,25 @@ export class ReviewComponent implements OnInit {
     const owner = this.dependencyOwners().get(depId);
     if (!owner) return;
     const segment = owner.type === 'object' ? 'objects' : 'switches';
-    this.router.navigate(['/components', parserId, segment, owner.id], {
-      queryParams: { editDep: depId },
-    });
+    this.router.navigate(['/components', parserId, segment, owner.id]);
   }
 
   dependencyIsClickable(depId: number): boolean {
     return this.dependencyOwners().has(depId);
+  }
+
+  toggleSection(key: SectionKey): void {
+    this.collapsed.update(state => ({ ...state, [key]: !state[key] }));
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+  }
+
+  private matches<T>(items: T[], getName: (item: T) => string): T[] {
+    const query = this.searchQuery().trim().toLowerCase();
+    if (!query) return items;
+    return items.filter(item => getName(item).toLowerCase().includes(query));
   }
 
   goToComponentsTab(tab: 'enums' | 'bitfields' | 'objects'): void {
