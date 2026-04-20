@@ -53,7 +53,7 @@ export class SwitchFormModalComponent implements OnInit {
   private readonly objectService = inject(ObjectService);
   private readonly bitfieldService = inject(BitfieldService);
 
-  readonly currentStep = signal(1);
+  readonly activeTab = signal<'dependencies' | 'options'>('dependencies');
   readonly availableEnums = signal<EnumDto[]>([]);
   readonly availableObjects = signal<ObjectDto[]>([]);
   readonly availableBitfields = signal<BitfieldDto[]>([]);
@@ -70,6 +70,9 @@ export class SwitchFormModalComponent implements OnInit {
   };
 
   options: Map<string, any> = new Map();
+  collapsedOptions = new Map<string, boolean>();
+  collapsedPrimaryDep = true;
+  collapsedDeps = new Map<DependencyCreatePayload, boolean>();
   defaultAction: any = {
     type: '',
     name: '',
@@ -106,11 +109,14 @@ export class SwitchFormModalComponent implements OnInit {
   }
 
   resetForm() {
-    this.currentStep.set(1);
+    this.activeTab.set('dependencies');
     this.selectedDependencyEnum = '';
     this.dependencyName = '';
     this.additionalDependencies = [];
     this.options.clear();
+    this.collapsedOptions.clear();
+    this.collapsedPrimaryDep = true;
+    this.collapsedDeps.clear();
     this.enumValues.set([]);
     this.defaultAction = {
       type: '',
@@ -360,6 +366,43 @@ export class SwitchFormModalComponent implements OnInit {
     opt.inputs = opt.inputs.filter((_: any, i: number) => i !== index);
   }
 
+  isOptionCollapsed(enumValue: string): boolean {
+    return this.collapsedOptions.get(enumValue) !== false;
+  }
+
+  toggleOptionCollapsed(enumValue: string) {
+    this.collapsedOptions.set(enumValue, !this.isOptionCollapsed(enumValue));
+  }
+
+  setAllOptionsCollapsed(collapsed: boolean) {
+    for (const value of this.enumValues()) {
+      this.collapsedOptions.set(value, collapsed);
+    }
+  }
+
+  isPrimaryDepCollapsed(): boolean {
+    return this.collapsedPrimaryDep;
+  }
+
+  togglePrimaryDepCollapsed() {
+    this.collapsedPrimaryDep = !this.collapsedPrimaryDep;
+  }
+
+  isDepCollapsed(dep: DependencyCreatePayload): boolean {
+    return this.collapsedDeps.get(dep) !== false;
+  }
+
+  toggleDepCollapsed(dep: DependencyCreatePayload) {
+    this.collapsedDeps.set(dep, !this.isDepCollapsed(dep));
+  }
+
+  setAllDepsCollapsed(collapsed: boolean) {
+    this.collapsedPrimaryDep = collapsed;
+    for (const dep of this.additionalDependencies) {
+      this.collapsedDeps.set(dep, collapsed);
+    }
+  }
+
   onActionTypeChange(enumValue: string) {
     const option = this.getOption(enumValue);
     option.reference_type = '';
@@ -400,29 +443,6 @@ export class SwitchFormModalComponent implements OnInit {
       return this.availableBitfields().map((b: any) => b.bitfield_name);
     if (type === 'list') return ['object', 'enum', 'bitfield', 'uint', 'int', 'bytes'];
     return [];
-  }
-
-  nextStep() {
-    if (this.canProceed()) {
-      this.currentStep.update((s) => s + 1);
-    }
-  }
-
-  previousStep() {
-    this.currentStep.update((s) => Math.max(1, s - 1));
-  }
-
-  canProceed(): boolean {
-    if (this.currentStep() === 1) {
-      return this.formData.switch_name.trim().length > 0;
-    }
-    if (this.currentStep() === 2) {
-      return (
-        this.selectedDependencyEnum.length > 0 &&
-        this.enumValues().length > 0
-      );
-    }
-    return true;
   }
 
   isValid(): boolean {

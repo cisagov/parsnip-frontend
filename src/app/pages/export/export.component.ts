@@ -6,6 +6,7 @@ import { Router, RouterLink } from "@angular/router";
 import { ParserApiService } from "../../services/parser-api.service";
 import { ParserContextService } from "../../services/parser-context.service";
 import { ToastService } from "../../services/toast.services";
+import { ValidationService } from "../../services/validation.service";
 import { ParserSelectorComponent } from "../../shared/parser-selector/parser-selector.component";
 import { ParserRef } from "../../models/parser.model";
 
@@ -21,10 +22,13 @@ export class ExportComponent implements OnInit {
   private readonly parserApi = inject(ParserApiService);
   private readonly parserContext = inject(ParserContextService);
   private readonly toast = inject(ToastService);
+  private readonly validation = inject(ValidationService);
 
   readonly allParsers = signal<ParserRef[]>([]);
   readonly selectedParser = this.parserContext.selectedParser;
   readonly exporting = signal(false);
+  readonly validationMessages = signal<string[]>([]);
+  readonly showConfirmModal = signal(false);
 
   selectedParserName = "";
 
@@ -32,6 +36,11 @@ export class ExportComponent implements OnInit {
     effect(() => {
       const parser = this.selectedParser();
       this.selectedParserName = parser?.name ?? "";
+      if (parser?.id != null && parser.id >= 0) {
+        this.refreshValidation(parser.id);
+      } else {
+        this.validationMessages.set([]);
+      }
     });
   }
 
@@ -63,7 +72,34 @@ export class ExportComponent implements OnInit {
     this.router.navigate(["/parsers"]);
   }
 
-  downloadPackage(): void {
+  private refreshValidation(parserId: number): void {
+    this.validation.getValidationMessages(parserId).subscribe({
+      next: (messages) => this.validationMessages.set(messages),
+      error: (err) => {
+        console.error("Validation check failed:", err);
+        this.validationMessages.set([]);
+      },
+    });
+  }
+
+  onDownloadClick(): void {
+    if (this.validationMessages().length > 0) {
+      this.showConfirmModal.set(true);
+      return;
+    }
+    this.performDownload();
+  }
+
+  onConfirmDownload(): void {
+    this.showConfirmModal.set(false);
+    this.performDownload();
+  }
+
+  onCancelDownload(): void {
+    this.showConfirmModal.set(false);
+  }
+
+  private performDownload(): void {
     const parser = this.selectedParser();
     if (!parser) return;
 

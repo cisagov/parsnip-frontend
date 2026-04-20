@@ -20,26 +20,9 @@
     border-bottom: 1px solid var(--border-color);
 }
 
-.btn-back {
-    /* width: 40px; */
-    /* height: 40px; */
-    /* border-radius: 50%; */
-    border: none;
-    background: transparent;
-    /* background: var(--primary-color); */
-    color: white;
-    font-size: 20px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-}
-
-.btn-back:hover {
-    /* background: #e88a2e; */
-    transform: scale(1.1);
-}
+/* .btn-back intentionally not overridden — inherit the shared orange pill
+   from styles.scss. The previous local override forced transparent background,
+   which made the button invisible on the white parser-detail header. */
 
 .header .name {
     flex: 1;
@@ -59,9 +42,16 @@
 
 /* BUTTONS (TOP ACTIONS) */
 .actions {
-    display: flex;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.actions-secondary {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 
 .btn-icon {
@@ -206,6 +196,42 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+.file-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.file-status-ok {
+    color: #2e7d32;
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.file-status-missing {
+    color: var(--text-light);
+    font-style: italic;
+    font-size: 13px;
+}
+
+.file-replace {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 12px;
+    background: #f9f9f9;
+    border-radius: 4px;
+    border: 1px dashed var(--border-color);
+}
+
+.file-replace-label {
+    font-size: 12px;
+    color: var(--text-light);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
 }
 
 .form-group label {

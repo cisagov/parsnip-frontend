@@ -53,9 +53,15 @@
     }
 
     .actions {
-        display: flex;
-        align-items: center;
-        gap: 12px;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+    }
+
+    .actions-secondary {
+        display: inline-flex;
+        gap: 4px;
     }
 
     .btn-icon {

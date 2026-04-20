@@ -1,6 +1,7 @@
-<app-modal 
-    [isOpen]="isOpen()" 
+<app-modal
+    [isOpen]="isOpen()"
     [heading]="fieldToEdit() ? 'Edit Field' : 'Add Field'"
+    [tall]="true"
     (close)="onCancel()">
     <form (ngSubmit)="onSubmit()" #fieldForm="ngForm">
     <!-- Basic Fields -->
@@ -10,26 +11,34 @@
         <div class="form-row">
         <div class="form-group">
             <label for="name">Field Name *</label>
-            <input 
-            type="text" 
-            id="name" 
-            name="name" 
-            [(ngModel)]="formData.name" 
-            required 
+            <input
+            type="text"
+            id="name"
+            name="name"
+            [(ngModel)]="formData.name"
+            required
             class="form-control"
             placeholder="e.g., status, packet_length, header">
+            <small class="help-text">
+                Identifier used for this field in generated code and when other
+                fields reference it. Required.
+            </small>
         </div>
 
         <div class="form-group">
             <label for="offset">Offset *</label>
-            <input 
-            type="number" 
-            id="offset" 
-            name="offset" 
-            [(ngModel)]="formData.offset" 
-            required 
+            <input
+            type="number"
+            id="offset"
+            name="offset"
+            [(ngModel)]="formData.offset"
+            required
             class="form-control"
             placeholder="Byte offset (e.g., 0, 4, 8)">
+            <small class="help-text">
+                Position within the parent object. Controls the order fields are
+                parsed; must be unique within the object.
+            </small>
         </div>
         </div>
 

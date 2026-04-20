@@ -6,6 +6,7 @@ import { catchError, map, switchMap, tap, toArray } from 'rxjs/operators';
 
 import { ParserApiService } from '../../services/parser-api.service';
 import { ConfigurationService } from '../../services/configuration.service';
+import { ParserContextService } from '../../services/parser-context.service';
 import { ParserRef } from '../../models/parser.model';
 import {
   ParserFormModalComponent,
@@ -27,6 +28,7 @@ export class ParsersComponent implements OnInit {
   private readonly configService = inject(ConfigurationService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly parserContext = inject(ParserContextService);
 
   readonly parsers = signal<ParserRef[]>([]);
   readonly loading = signal(false);
@@ -261,25 +263,7 @@ export class ParsersComponent implements OnInit {
   }
 
   onDownload(parser: ParserRef): void {
-    this.parserApi.generateIL(parser.id).subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${parser.name}.pil`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      },
-      error: (err) => {
-        console.error('Failed to generate PIL package:', err);
-        const msg =
-          err?.status === 404
-            ? 'generate_il endpoint not available on the backend yet.'
-            : 'Failed to generate PIL package.';
-        this.toast.error(msg);
-      },
-    });
+    this.parserContext.setParser(parser);
+    this.router.navigate(['/review']);
   }
 }

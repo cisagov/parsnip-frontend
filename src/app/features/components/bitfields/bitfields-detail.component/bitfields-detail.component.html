@@ -13,9 +13,18 @@
             </h1>
         </div>
         <div class="actions">
-            <button class="btn-icon" (click)="goBack()" title="Back to components">
+            <button class="btn-back" (click)="goBack()">
                 <app-icon name="arrow-left"></app-icon>
+                Back
             </button>
+            <div class="actions-secondary">
+                <button class="icon-btn" (click)="onEditBitfield()" title="Edit bitfield">
+                    <app-icon name="pencil"></app-icon>
+                </button>
+                <button class="icon-btn danger" (click)="onDeleteBitfield()" title="Delete bitfield">
+                    <app-icon name="trash"></app-icon>
+                </button>
+            </div>
         </div> 
       </div>
 
@@ -75,8 +84,8 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Start</th>
-                    <th>End</th>
+                    <th class="num-cell">Start</th>
+                    <th class="num-cell">End</th>
                     <th>Name</th>
                     <th>Type</th>
                     <th>Reference Type</th>
@@ -87,12 +96,12 @@
                 <tbody>
                   @for (field of fields(); track field.bitfield_field_id) {
                     <tr>
-                      <td class="muted">{{ field.bitfield_field_starting_bit }}</td>
-                      <td class="muted">{{ field.bitfield_field_ending_bit }}</td>
+                      <td class="muted num-cell">{{ field.bitfield_field_starting_bit }}</td>
+                      <td class="muted num-cell">{{ field.bitfield_field_ending_bit }}</td>
                       <td class="name-cell">{{ field.bitfield_field_name }}</td>
                       <td><code class="type-pill">{{ field.bitfield_field_type }}</code></td>
                       <td>{{ field.bitfield_field_reference_type || '—' }}</td>
-                      <td class="muted">{{ field.bitfield_field_description || '—' }}</td>
+                      <td class="muted wrap-cell">{{ field.bitfield_field_description || '—' }}</td>
                       <td class="actions-col">
                         <div class="action-buttons">
                           <button class="icon-btn" (click)="onEditField(field)" title="Edit field">
@@ -132,4 +141,18 @@
   } @else {
     <div class="error">BitField not found</div>
   }
+
+  <app-bitfields-form-modal
+    [isOpen]="showBitfieldFormModal()"
+    [bitfieldToEdit]="bitfield()"
+    (save)="onSaveBitfield($event)"
+    (cancel)="onCancelBitfieldForm()"
+  />
+
+  <app-bitfields-delete-modal
+    [isOpen]="showBitfieldDeleteModal()"
+    [bitfieldToDelete]="bitfield()"
+    (confirm)="onConfirmDeleteBitfield($event)"
+    (cancel)="onCancelDeleteBitfield()"
+  />
 </div>

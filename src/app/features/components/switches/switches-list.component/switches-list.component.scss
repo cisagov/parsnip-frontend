@@ -78,6 +78,19 @@
   letter-spacing: 0.02em;
 }
 
+.default-badge.inline {
+  display: inline-block;
+  vertical-align: baseline;
+  margin: 0 2px;
+}
+
+.list-note {
+  font-size: 12px;
+  color: var(--text-light);
+  margin: -8px 0 16px;
+  padding: 0 4px;
+}
+
 .switch-actions {
   display: flex;
   gap: 4px;

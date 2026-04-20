@@ -45,6 +45,9 @@ export class ReviewComponent implements OnInit {
   readonly objects = signal<ObjectDto[]>([]);
   readonly switches = signal<SwitchDto[]>([]);
   readonly dependencies = signal<DependencyDto[]>([]);
+  // Tracks which object/switch first surfaced each dependency so the Review
+  // page can route dep cards back to their owning entity for in-place edit.
+  readonly dependencyOwners = signal<Map<number, { type: 'object' | 'switch'; id: number }>>(new Map());
   readonly scopes = signal<ScopeDto[]>([]);
   readonly userTypes = signal<UserTypeDto[]>([]);
   readonly parserDetails = signal<ConfigurationDto | null>(null);
@@ -118,27 +121,50 @@ export class ReviewComponent implements OnInit {
                   data.objects.map((o) =>
                     this.objectService
                       .getDependenciesForObject(o.object_id)
-                      .pipe(catchError(() => of([]))),
+                      .pipe(
+                        catchError(() => of<DependencyDto[]>([])),
+                        map((deps) => ({ objectId: o.object_id, deps })),
+                      ),
                   ),
                 )
-              : of<DependencyDto[][]>([]);
+              : of<{ objectId: number; deps: DependencyDto[] }[]>([]);
           const swDeps$ =
             data.switches.length > 0
               ? forkJoin(
                   data.switches.map((s) =>
                     this.switchService
                       .getDependenciesForSwitch(s.switch_id)
-                      .pipe(catchError(() => of([]))),
+                      .pipe(
+                        catchError(() => of<DependencyDto[]>([])),
+                        map((deps) => ({ switchId: s.switch_id, deps })),
+                      ),
                   ),
                 )
-              : of<DependencyDto[][]>([]);
+              : of<{ switchId: number; deps: DependencyDto[] }[]>([]);
           return forkJoin([objDeps$, swDeps$]).pipe(
-            map(([objDeps, swDeps]) => {
+            map(([objBuckets, swBuckets]) => {
               const byId = new Map<number, DependencyDto>();
-              for (const d of [...objDeps.flat(), ...swDeps.flat()]) {
-                byId.set(d.dependency_id, d);
+              const owners = new Map<number, { type: 'object' | 'switch'; id: number }>();
+              // Object-owned deps take precedence: if the same dep surfaces
+              // on both sides (rare, but possible), its primary edit surface
+              // is the object's dependency form.
+              for (const { objectId, deps } of objBuckets) {
+                for (const d of deps) {
+                  byId.set(d.dependency_id, d);
+                  if (!owners.has(d.dependency_id)) {
+                    owners.set(d.dependency_id, { type: 'object', id: objectId });
+                  }
+                }
               }
-              return { ...data, dependencies: [...byId.values()] };
+              for (const { switchId, deps } of swBuckets) {
+                for (const d of deps) {
+                  byId.set(d.dependency_id, d);
+                  if (!owners.has(d.dependency_id)) {
+                    owners.set(d.dependency_id, { type: 'switch', id: switchId });
+                  }
+                }
+              }
+              return { ...data, dependencies: [...byId.values()], dependencyOwners: owners };
             }),
           );
         }),
@@ -151,6 +177,7 @@ export class ReviewComponent implements OnInit {
         this.objects.set(data.objects);
         this.switches.set(data.switches);
         this.dependencies.set(data.dependencies);
+        this.dependencyOwners.set(data.dependencyOwners);
         if (data.parser?.configuration_id) {
           forkJoin({
             pts: this.configService.getPortTuplesForConfiguration(data.parser.configuration_id),
@@ -184,6 +211,7 @@ export class ReviewComponent implements OnInit {
     this.objects.set([]);
     this.switches.set([]);
     this.dependencies.set([]);
+    this.dependencyOwners.set(new Map());
     this.scopes.set([]);
     this.userTypes.set([]);
     this.parserDetails.set(null);
@@ -221,6 +249,27 @@ export class ReviewComponent implements OnInit {
     const parserId = this.selectedParser()?.id;
     if (parserId == null) return;
     this.router.navigate(['/components', parserId, 'objects', objectId]);
+  }
+
+  goToSwitch(switchId: number): void {
+    const parserId = this.selectedParser()?.id;
+    if (parserId == null) return;
+    this.router.navigate(['/components', parserId, 'switches', switchId]);
+  }
+
+  goToDependency(depId: number): void {
+    const parserId = this.selectedParser()?.id;
+    if (parserId == null) return;
+    const owner = this.dependencyOwners().get(depId);
+    if (!owner) return;
+    const segment = owner.type === 'object' ? 'objects' : 'switches';
+    this.router.navigate(['/components', parserId, segment, owner.id], {
+      queryParams: { editDep: depId },
+    });
+  }
+
+  dependencyIsClickable(depId: number): boolean {
+    return this.dependencyOwners().has(depId);
   }
 
   goToComponentsTab(tab: 'enums' | 'bitfields' | 'objects'): void {

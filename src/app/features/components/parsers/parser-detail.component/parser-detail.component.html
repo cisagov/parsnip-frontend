@@ -12,23 +12,18 @@
         </div>
         <div class="actions">
         @if (!editMode()) {
-            <button class="btn-icon" (click)="goBack()" title="Back to parser list">
+            <button class="btn-back" (click)="goBack()">
             <app-icon name="arrow-left"></app-icon>
+            Back
             </button>
-            <button
-              class="btn-export"
-              (click)="downloadPackage()"
-              [disabled]="exporting()"
-              title="Download .pil package"
-            >
-              {{ exporting() ? 'Generating...' : 'Export .pil' }}
-            </button>
-            <button class="btn-icon btn-edit" (click)="enterEditMode()" title="Edit Configuration">
-                 <app-icon name="pencil"></app-icon>
-            </button>
-            <!-- <button class="btn-icon btn-delete" (click)="deleteParser()" title="Delete">
+            <div class="actions-secondary">
+              <button class="icon-btn" (click)="enterEditMode()" title="Edit parser">
+                <app-icon name="pencil"></app-icon>
+              </button>
+              <button class="icon-btn danger" (click)="deleteParser()" title="Delete parser">
                 <app-icon name="trash"></app-icon>
-            </button> -->
+              </button>
+            </div>
         } @else {
             <button class="btn-save" (click)="saveChanges()" title="Save Changes">
             <span>✓</span> Save
@@ -356,8 +351,14 @@
             <div class="form-group">
               <label>Conversion File (C++ source)</label>
               @if (editData.conversion_file) {
-                <span class="file-status">Uploaded</span>
-                <button class="btn-secondary btn-sm" (click)="clearFile('conversion_file')">Clear</button>
+                <div class="file-row">
+                  <span class="file-status file-status-ok">✓ File uploaded</span>
+                  <button class="btn-secondary btn-sm" (click)="clearFile('conversion_file')">Clear</button>
+                </div>
+                <div class="file-replace">
+                  <label class="file-replace-label">Replace with a new file:</label>
+                  <input type="file" (change)="onFileUpload($event, 'conversion_file')" />
+                </div>
               } @else {
                 <input type="file" (change)="onFileUpload($event, 'conversion_file')" />
               }
@@ -365,15 +366,35 @@
             <div class="form-group">
               <label>Signature File (DPD signatures)</label>
               @if (editData.signature_file) {
-                <span class="file-status">Uploaded</span>
-                <button class="btn-secondary btn-sm" (click)="clearFile('signature_file')">Clear</button>
+                <div class="file-row">
+                  <span class="file-status file-status-ok">✓ File uploaded</span>
+                  <button class="btn-secondary btn-sm" (click)="clearFile('signature_file')">Clear</button>
+                </div>
+                <div class="file-replace">
+                  <label class="file-replace-label">Replace with a new file:</label>
+                  <input type="file" (change)="onFileUpload($event, 'signature_file')" />
+                </div>
               } @else {
                 <input type="file" (change)="onFileUpload($event, 'signature_file')" />
               }
             </div>
           } @else {
-            <p><strong>Conversion File:</strong> {{ parser()!.conversion_file ? 'Uploaded' : 'Not set' }}</p>
-            <p><strong>Signature File:</strong> {{ parser()!.signature_file ? 'Uploaded' : 'Not set' }}</p>
+            <p>
+              <strong>Conversion File:</strong>
+              @if (parser()!.conversion_file) {
+                <span class="file-status-ok">✓ Uploaded</span>
+              } @else {
+                <span class="file-status-missing">Not set</span>
+              }
+            </p>
+            <p>
+              <strong>Signature File:</strong>
+              @if (parser()!.signature_file) {
+                <span class="file-status-ok">✓ Uploaded</span>
+              } @else {
+                <span class="file-status-missing">Not set</span>
+              }
+            </p>
           }
         </div>
 
@@ -396,4 +417,11 @@
   [userTypeToEdit]="editingUserType"
   (save)="onSaveUserType($event)"
   (cancel)="onCancelUserType()"
+/>
+
+<app-parser-delete-modal
+  [isOpen]="showDeleteModal()"
+  [parserToDelete]="deletingParserRef"
+  (confirm)="onConfirmDelete($event)"
+  (cancel)="onCancelDelete()"
 />

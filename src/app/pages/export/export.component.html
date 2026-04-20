@@ -1,15 +1,17 @@
 <div class="container">
-  <h1>Export</h1>
-  <p class="subtitle">Generate the Parsnip Intermediate Language (PIL) package for a parser</p>
-
-  <!-- Parser Selection -->
-  <div class="parser-selector-container">
-    <app-parser-selector
-      [parsers]="allParsers()"
-      [selectedParserName]="selectedParserName"
-      (selectedParserNameChange)="onParserChangeName($event)"
-      (createParser)="goToFiles()"
-    />
+  <div class="page-header">
+    <div class="page-header-title">
+      <h1>Export</h1>
+      <p class="subtitle">Generate the Parsnip Intermediate Language (PIL) package for a parser</p>
+    </div>
+    <div class="page-header-actions">
+      <app-parser-selector
+        [parsers]="allParsers()"
+        [selectedParserName]="selectedParserName"
+        (selectedParserNameChange)="onParserChangeName($event)"
+        (createParser)="goToFiles()"
+      />
+    </div>
   </div>
 
   @if (!selectedParser()) {
@@ -24,6 +26,25 @@
       </p>
     </div>
   } @else {
+    @if (validationMessages().length > 0) {
+      <div class="card validation-section">
+        <h3 class="validation-title">
+          <span class="validation-icon" aria-hidden="true">⚠</span>
+          Validation warnings
+        </h3>
+        <ul class="validation-list">
+          @for (msg of validationMessages(); track $index) {
+            <li>{{ msg }}</li>
+          }
+        </ul>
+        <p class="validation-hint">
+          The package will still generate, but the resulting parser may not
+          behave correctly. Consider fixing these on the
+          <a routerLink="/review">Review</a> page first.
+        </p>
+      </div>
+    }
+
     <!-- Download -->
     <div class="card export-card complete-export">
       <div class="export-icon">📦</div>
@@ -34,7 +55,7 @@
       </p>
       <button
         class="btn btn-primary btn-large"
-        (click)="downloadPackage()"
+        (click)="onDownloadClick()"
         [disabled]="exporting()"
       >
         {{ exporting() ? 'Generating...' : 'Download .pil Package' }}
@@ -63,6 +84,40 @@
       <button class="btn btn-secondary" routerLink="/review">
         ← Back to Review
       </button>
+    </div>
+  }
+
+  @if (showConfirmModal()) {
+    <div class="modal-backdrop" (click)="onCancelDownload()">
+      <div class="confirm-modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="confirm-title">
+        <h2 id="confirm-title" class="confirm-title">
+          <span class="confirm-icon" aria-hidden="true">⚠</span>
+          Validation warnings present
+        </h2>
+        <p class="confirm-body">
+          This parser has unresolved validation warnings. Downloading the PIL
+          package now will likely produce an invalid parser — the compiler may
+          fail, or the generated Zeek/Spicy analyzer may not parse traffic
+          correctly.
+        </p>
+        <ul class="confirm-warnings">
+          @for (msg of validationMessages(); track $index) {
+            <li>{{ msg }}</li>
+          }
+        </ul>
+        <p class="confirm-body">
+          We recommend returning to the Review page and resolving these before
+          exporting.
+        </p>
+        <div class="confirm-actions">
+          <button class="btn btn-secondary" (click)="onCancelDownload()">
+            Cancel
+          </button>
+          <button class="btn btn-danger" (click)="onConfirmDownload()">
+            Download Anyway
+          </button>
+        </div>
+      </div>
     </div>
   }
 </div>

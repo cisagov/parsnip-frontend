@@ -2,6 +2,12 @@
     /* Modal body content */
 }
 
+:host ::ng-deep form {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
 .form-section {
     margin-bottom: 25px;
     padding-bottom: 20px;
@@ -158,7 +164,7 @@ option {
     gap: 10px;
     padding-top: 20px;
     border-top: 1px solid #eee;
-    margin-top: 20px;
+    margin-top: auto;
 }
 
 .btn {

@@ -1,12 +1,13 @@
-<app-modal 
-    [isOpen]="isOpen()" 
+<app-modal
+    [isOpen]="isOpen()"
     [heading]="parserToEdit() ? 'Edit Parser' : 'Add Parser'"
+    [tall]="true"
     (close)="onCancel()">
     <form (ngSubmit)="onSubmit()" #parserForm="ngForm">
     <div class="form-group">
         <label for="parser_name">Protocol Name *</label>
-        <input 
-        type="text" 
+        <input
+        type="text"
         id="parser_name"
         name="parser_name"
         [(ngModel)]="formData.parser_name"
@@ -15,7 +16,12 @@
         class="form-control"
         placeholder="Enter protocol name">
         @if (parserToEdit()) {
-        <small class="help-text">Parser name cannot be changed after creation</small>
+        <small class="help-text">Parser name cannot be changed after creation.</small>
+        } @else {
+        <small class="help-text">
+            Identifier for the generated Zeek/Spicy analyzer (e.g. HART_IP, MODBUS).
+            Required.
+        </small>
         }
     </div>
 
@@ -23,8 +29,8 @@
         <label>Uses TCP/IP? *</label>
         <div class="radio-group">
         <label class="radio-label">
-            <input 
-            type="radio" 
+            <input
+            type="radio"
             name="uses_tcp_ip"
             [value]="false"
             [(ngModel)]="formData.uses_tcp_ip"
@@ -33,8 +39,8 @@
             No
         </label>
         <label class="radio-label">
-            <input 
-            type="radio" 
+            <input
+            type="radio"
             name="uses_tcp_ip"
             [value]="true"
             [(ngModel)]="formData.uses_tcp_ip"
@@ -43,6 +49,10 @@
             Yes
         </label>
         </div>
+        <small class="help-text">
+            Select Yes if the protocol runs over TCP or UDP. You'll be asked for
+            the well-known ports. Mutually exclusive with Layer 2.
+        </small>
     </div>
 
     @if (formData.uses_tcp_ip) {
@@ -117,8 +127,8 @@
         <label>Uses Layer 2? *</label>
         <div class="radio-group">
         <label class="radio-label">
-            <input 
-            type="radio" 
+            <input
+            type="radio"
             name="uses_layer_2"
             [value]="false"
             [(ngModel)]="formData.uses_layer_2"
@@ -127,8 +137,8 @@
             No
         </label>
         <label class="radio-label">
-            <input 
-            type="radio" 
+            <input
+            type="radio"
             name="uses_layer_2"
             [value]="true"
             [(ngModel)]="formData.uses_layer_2"
@@ -138,7 +148,13 @@
         </label>
         </div>
         @if (formData.uses_tcp_ip && formData.uses_layer_2) {
-        <small class="help-text error">TCP/IP and Layer 2 cannot both be enabled</small>
+        <small class="help-text error">TCP/IP and Layer 2 cannot both be enabled.</small>
+        } @else {
+        <small class="help-text">
+            Select Yes if the protocol runs directly over Ethernet (e.g. PROFINET).
+            You'll provide the Ethernet protocol number. Mutually exclusive with
+            TCP/IP.
+        </small>
         }
     </div>
 

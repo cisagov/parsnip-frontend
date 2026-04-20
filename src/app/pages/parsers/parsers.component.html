@@ -6,8 +6,9 @@
       <span class="parser-count">
         Parser count: {{ parsers().length }}
       </span>
-      <button class="btn-add" data-testid="add-parser-btn" (click)="onAddConfiguration()" title="Add a New Parser">
-        <app-icon name="plus-circle" [size]="20"></app-icon>
+      <button class="btn-add-primary" data-testid="add-parser-btn" (click)="onAddConfiguration()">
+        <app-icon name="plus-circle" [size]="18"></app-icon>
+        Add Parser
       </button>
     </div>
   </div>
@@ -35,7 +36,7 @@
           <button class="icon-btn" (click)="onEdit(parser)" title="Edit">
             <app-icon name="pencil"></app-icon>
           </button>
-          <button class="icon-btn" (click)="onDownload(parser)" title="Download">
+          <button class="icon-btn" (click)="onDownload(parser)" title="Review & Export">
             <app-icon name="download"></app-icon>
           </button>
           <button class="icon-btn danger" (click)="onDelete(parser)" title="Delete">

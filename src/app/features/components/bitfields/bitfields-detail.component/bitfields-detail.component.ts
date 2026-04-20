@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import {
+  BitfieldCreatePayload,
   BitfieldDto,
   BitfieldFieldDto,
   BitfieldFieldCreatePayload,
@@ -12,6 +13,8 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
 import { BitfieldsFieldDeleteModalComponent } from '../bitfields-field-delete-modal.component/bitfields-field-delete-modal.component';
 import { BitfieldsFieldsBulkImportModalComponent } from '../bitfields-fields-bulk-import-modal.component/bitfields-fields-bulk-import-modal.component';
+import { BitfieldsFormModalComponent } from '../bitfields-form-modal.component/bitfields-form-modal.component';
+import { BitfieldsDeleteModalComponent } from '../bitfields-delete-modal.component/bitfields-delete-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { ToastService } from '../../../../services/toast.services';
 import { concat, of } from 'rxjs';
@@ -26,6 +29,8 @@ import { catchError, toArray } from 'rxjs/operators';
     BitfieldsFieldFormModalComponent,
     BitfieldsFieldDeleteModalComponent,
     BitfieldsFieldsBulkImportModalComponent,
+    BitfieldsFormModalComponent,
+    BitfieldsDeleteModalComponent,
   ],
   templateUrl: './bitfields-detail.component.html',
   styleUrls: ['./bitfields-detail.component.scss'],
@@ -46,6 +51,9 @@ export class BitfieldsDetailComponent implements OnInit {
   readonly showDeleteModal = signal(false);
   readonly editingField = signal<BitfieldFieldDto | null>(null);
   readonly deletingField = signal<BitfieldFieldDto | null>(null);
+
+  readonly showBitfieldFormModal = signal(false);
+  readonly showBitfieldDeleteModal = signal(false);
 
   private readonly toast = inject(ToastService);
 
@@ -217,5 +225,52 @@ export class BitfieldsDetailComponent implements OnInit {
   onCancelDelete() {
     this.showDeleteModal.set(false);
     this.deletingField.set(null);
+  }
+
+  onEditBitfield() {
+    this.showBitfieldFormModal.set(true);
+  }
+
+  onSaveBitfield(payload: BitfieldCreatePayload) {
+    const current = this.bitfield();
+    if (!current) return;
+    this.bitfieldService.updateBitfield(current.bitfield_id, payload).subscribe({
+      next: () => {
+        this.showBitfieldFormModal.set(false);
+        this.bitfieldService.getBitfield(current.bitfield_id).subscribe({
+          next: (bf) => this.bitfield.set(bf),
+          error: (err) => console.error('Error reloading bitfield:', err),
+        });
+      },
+      error: (err) => {
+        console.error('Failed to update bitfield:', err);
+        this.toast.error('Failed to update bitfield.');
+      },
+    });
+  }
+
+  onCancelBitfieldForm() {
+    this.showBitfieldFormModal.set(false);
+  }
+
+  onDeleteBitfield() {
+    this.showBitfieldDeleteModal.set(true);
+  }
+
+  onConfirmDeleteBitfield(bitfieldId: number) {
+    this.bitfieldService.deleteBitfield(bitfieldId).subscribe({
+      next: () => {
+        this.showBitfieldDeleteModal.set(false);
+        this.goBack();
+      },
+      error: (err) => {
+        console.error('Failed to delete bitfield:', err);
+        this.toast.error('Failed to delete bitfield.');
+      },
+    });
+  }
+
+  onCancelDeleteBitfield() {
+    this.showBitfieldDeleteModal.set(false);
   }
 }

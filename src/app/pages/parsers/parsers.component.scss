@@ -6,6 +6,8 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 32px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
 
   h1 {
     font-size: 28px;
@@ -16,33 +18,11 @@
   .header-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
 
     .parser-count {
       color: var(--text-light);
       font-size: 14px;
-    }
-
-    .btn-add {
-      color: var(--primary-color);
-      border: none;
-      background: transparent;
-      border-radius: 20px;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s;
-
-      &:hover {
-        transform: scale(1.1);
-      }
-
-      span {
-        font-size: 18px;
-      }
     }
   }
 }
@@ -52,15 +32,15 @@
    ========================= */
 .parser-card {
   background: white;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   padding: 20px;
-  margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-lg);
   }
 
   .parser-label {

@@ -23,6 +23,7 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 import { ToastService } from '../../../../services/toast.services';
 import { ScopeModalComponent } from '../../../../shared/scope-modal/scope-modal.component';
 import { UserTypeFormModalComponent } from '../user-type-form-modal.component/user-type-form-modal.component';
+import { ParserDeleteModalComponent } from '../parser-delete-modal.component/parser-delete-modal.component';
 
 interface ParserDetailViewModel {
   id: number;
@@ -70,7 +71,7 @@ interface ExportPreflightErrorPayload {
 @Component({
   selector: 'app-parser-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, ScopeModalComponent, UserTypeFormModalComponent],
+  imports: [CommonModule, FormsModule, IconComponent, ScopeModalComponent, UserTypeFormModalComponent, ParserDeleteModalComponent],
   templateUrl: './parser-detail.component.html',
   styleUrls: ['./parser-detail.component.scss'],
 })
@@ -87,6 +88,7 @@ export class ParserDetailComponent implements OnInit {
   readonly loading = signal(true);
   readonly editMode = signal(false);
   readonly exporting = signal(false);
+  readonly showDeleteModal = signal(false);
   readonly parserScopes = signal<ScopeDto[]>([]);
   readonly parserPortTuples = signal<PortTupleDto[]>([]);
   readonly parserObjects = signal<ObjectDto[]>([]);
@@ -493,18 +495,31 @@ export class ParserDetailComponent implements OnInit {
   }
 
   deleteParser() {
-    const current = this.parser();
-    if (!current) return;
-    if (
-      confirm(
-        `Are you sure you want to delete parser "${current.parser_name}"? This will delete all associated enums, bitfields, and objects.`,
-      )
-    ) {
-      this.parserApi.deleteParser(current.id).subscribe({
-        next: () => this.router.navigate(['/parsers']),
-        error: (err) => console.error('Delete failed:', err),
-      });
-    }
+    if (!this.parser()) return;
+    this.showDeleteModal.set(true);
+  }
+
+  onConfirmDelete(parserId: number) {
+    this.parserApi.deleteParser(parserId).subscribe({
+      next: () => {
+        this.showDeleteModal.set(false);
+        this.router.navigate(['/parsers']);
+      },
+      error: (err) => {
+        console.error('Delete failed:', err);
+        this.toast.error('Failed to delete parser.');
+      },
+    });
+  }
+
+  onCancelDelete() {
+    this.showDeleteModal.set(false);
+  }
+
+  get deletingParserRef(): ParserRef | null {
+    const p = this.parser();
+    if (!p) return null;
+    return { id: p.id, name: p.parser_name, configurationId: p.configuration_id };
   }
 
   addScope() {

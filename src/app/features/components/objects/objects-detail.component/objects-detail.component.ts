@@ -7,6 +7,7 @@ import { catchError, map, switchMap, toArray } from 'rxjs/operators';
 import {
   DependencyCreatePayload,
   DependencyDto,
+  ObjectCreatePayload,
   ObjectDto,
   ObjectFieldDto,
 } from '../../../../models/object.model';
@@ -22,6 +23,8 @@ import {
 } from '../objects-field-form-modal.component/objects-field-form-modal.component';
 import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.component/objects-field-delete-modal.component';
 import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-import-modal.component/objects-field-bulk-import-modal.component';
+import { ObjectsFormModalComponent } from '../objects-form-modal.component/objects-form-modal.component';
+import { ObjectsDeleteModalComponent } from '../objects-delete-modal.component/objects-delete-modal.component';
 import {
   SwitchFormModalComponent,
   SwitchFormResult,
@@ -41,6 +44,8 @@ import { ToastService } from '../../../../services/toast.services';
     ObjectsFieldFormModalComponent,
     ObjectsFieldDeleteModalComponent,
     ObjectsFieldsBulkImportModalComponent,
+    ObjectsFormModalComponent,
+    ObjectsDeleteModalComponent,
     SwitchFormModalComponent,
     SwitchesBulkImportModalComponent,
     SwitchDeleteModalComponent,
@@ -81,6 +86,9 @@ export class ObjectsDetailComponent implements OnInit {
   readonly showDependencyModal = signal(false);
   readonly editingDependency = signal<DependencyDto | null>(null);
 
+  readonly showObjectFormModal = signal(false);
+  readonly showObjectDeleteModal = signal(false);
+
   ngOnInit() {
     const parserIdParam = this.route.snapshot.paramMap.get('parserId');
     if (parserIdParam && !Number.isNaN(Number(parserIdParam))) {
@@ -108,12 +116,15 @@ export class ObjectsDetailComponent implements OnInit {
       return;
     }
 
+    const editDepParam = this.route.snapshot.queryParamMap.get('editDep');
+    const editDepId = editDepParam != null ? Number(editDepParam) : null;
+
     this.objectService.getObject(objectId).subscribe({
       next: (obj) => {
         this.object.set(obj);
         this.loadFields();
         this.loadSwitches();
-        this.loadDependencies();
+        this.loadDependencies(editDepId);
       },
       error: (err) => {
         console.error('Error loading object:', err);
@@ -408,11 +419,17 @@ export class ObjectsDetailComponent implements OnInit {
     this.editingSwitch.set(null);
   }
 
-  loadDependencies() {
+  loadDependencies(openEditForDepId: number | null = null) {
     const obj = this.object();
     if (!obj) return;
     this.objectService.getDependenciesForObject(obj.object_id).subscribe({
-      next: (deps) => this.objectDependencies.set(deps),
+      next: (deps) => {
+        this.objectDependencies.set(deps);
+        if (openEditForDepId != null) {
+          const target = deps.find((d) => d.dependency_id === openEditForDepId);
+          if (target) this.onEditDependency(target);
+        }
+      },
       error: () => this.objectDependencies.set([]),
     });
   }
@@ -465,5 +482,49 @@ export class ObjectsDetailComponent implements OnInit {
   onCancelDependencyForm() {
     this.showDependencyModal.set(false);
     this.editingDependency.set(null);
+  }
+
+  onEditObject() {
+    this.showObjectFormModal.set(true);
+  }
+
+  onSaveObject(payload: ObjectCreatePayload) {
+    const current = this.object();
+    if (!current) return;
+    this.objectService.updateObject(current.object_id, payload).subscribe({
+      next: () => {
+        this.showObjectFormModal.set(false);
+        this.reloadObject();
+      },
+      error: (err) => {
+        console.error('Failed to update object:', err);
+        this.toast.error('Failed to update object.');
+      },
+    });
+  }
+
+  onCancelObjectForm() {
+    this.showObjectFormModal.set(false);
+  }
+
+  onDeleteObject() {
+    this.showObjectDeleteModal.set(true);
+  }
+
+  onConfirmDeleteObject(objectId: number) {
+    this.objectService.deleteObject(objectId).subscribe({
+      next: () => {
+        this.showObjectDeleteModal.set(false);
+        this.goBack();
+      },
+      error: (err) => {
+        console.error('Failed to delete object:', err);
+        this.toast.error('Failed to delete object.');
+      },
+    });
+  }
+
+  onCancelDeleteObject() {
+    this.showObjectDeleteModal.set(false);
   }
 }

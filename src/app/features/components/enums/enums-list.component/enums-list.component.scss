@@ -76,11 +76,16 @@
   border-radius: 12px;
   font-size: 12px;
   font-weight: 500;
+  min-width: 56px;
+  text-align: center;
+  box-sizing: border-box;
 }
 
 .values-count {
   color: var(--text-light);
   font-size: 14px;
+  min-width: 72px;
+  text-align: right;
 }
 
 .enum-actions {

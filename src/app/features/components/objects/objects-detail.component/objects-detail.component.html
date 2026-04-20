@@ -10,9 +10,18 @@
             </h1>
         </div>
         <div class="actions">
-            <button class="icon-btn" (click)="goBack()" title="Back to Components">
+            <button class="btn-back" (click)="goBack()">
                 <app-icon name="arrow-left"></app-icon>
+                Back
             </button>
+            <div class="actions-secondary">
+                <button class="icon-btn" (click)="onEditObject()" title="Edit object">
+                    <app-icon name="pencil"></app-icon>
+                </button>
+                <button class="icon-btn danger" (click)="onDeleteObject()" title="Delete object">
+                    <app-icon name="trash"></app-icon>
+                </button>
+            </div>
         </div>
       </div>
 
@@ -91,7 +100,7 @@
                     <th>Offset</th>
                     <th>Name</th>
                     <th>Type</th>
-                    <th>Size</th>
+                    <th class="num-cell">Size</th>
                     <th>Element Type</th>
                     <th>Reference Type</th>
                     <th>Ref Type Scope</th>
@@ -106,12 +115,12 @@
                       <td class="muted">{{ field.object_field_offset }}</td>
                       <td class="name-cell">{{ field.object_field_name }}</td>
                       <td><code class="type-pill">{{ field.object_field_type }}</code></td>
-                      <td class="muted">{{ field.object_field_size ?? '—' }}</td>
+                      <td class="muted num-cell">{{ field.object_field_size ?? '—' }}</td>
                       <td class="muted">{{ field.object_field_element_type || '—' }}</td>
                       <td>{{ field.object_field_reference_type || '—' }}</td>
                       <td class="muted">{{ field.object_field_reference_scope || '—' }}</td>
-                      <td class="muted">{{ field.object_field_description || '—' }}</td>
-                      <td class="muted">{{ field.object_field_notes || '—' }}</td>
+                      <td class="muted wrap-cell">{{ field.object_field_description || '—' }}</td>
+                      <td class="muted wrap-cell">{{ field.object_field_notes || '—' }}</td>
                       <td class="actions-col">
                         <div class="action-buttons">
                           <button class="icon-btn" (click)="onEditField(field)" title="Edit field">
@@ -147,7 +156,7 @@
                   <tr>
                     <th>Name</th>
                     <th>Type</th>
-                    <th>Size</th>
+                    <th class="num-cell">Size</th>
                     <th>Reference</th>
                     <th>Scope</th>
                     <th class="actions-col">Actions</th>
@@ -158,7 +167,7 @@
                     <tr>
                       <td class="name-cell">{{ dep.name }}</td>
                       <td><code class="type-pill">{{ dep.type }}</code></td>
-                      <td class="muted">{{ dep.size ?? '—' }}</td>
+                      <td class="muted num-cell">{{ dep.size ?? '—' }}</td>
                       <td>{{ dep.reference_type ?? '—' }}</td>
                       <td class="muted">{{ dep.scope ?? '—' }}</td>
                       <td class="actions-col">
@@ -265,4 +274,18 @@
   } @else {
     <div class="error">Object not found</div>
   }
+
+  <app-objects-form-modal
+    [isOpen]="showObjectFormModal()"
+    [objectToEdit]="object()"
+    (save)="onSaveObject($event)"
+    (cancel)="onCancelObjectForm()"
+  />
+
+  <app-objects-delete-modal
+    [isOpen]="showObjectDeleteModal()"
+    [objectToDelete]="object()"
+    (confirm)="onConfirmDeleteObject($event)"
+    (cancel)="onCancelDeleteObject()"
+  />
 </div>

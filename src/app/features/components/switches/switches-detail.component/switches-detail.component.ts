@@ -72,15 +72,21 @@ export class SwitchesDetailComponent implements OnInit {
       return;
     }
 
-    this.loadSwitch(Number(idParam));
+    const editDepParam = this.route.snapshot.queryParamMap.get('editDep');
+    const hasEditDep = editDepParam != null && !Number.isNaN(Number(editDepParam));
+
+    this.loadSwitch(Number(idParam), hasEditDep);
   }
 
-  private loadSwitch(switchId: number) {
+  private loadSwitch(switchId: number, openEditAfterLoad = false) {
     this.loading.set(true);
     this.switchService.getSwitch(switchId).subscribe({
       next: (sw) => {
         this.switch.set(sw);
         this.loadDetails(sw);
+        if (openEditAfterLoad) {
+          this.showFormModal.set(true);
+        }
       },
       error: (err) => {
         console.error('Failed to load switch:', err);

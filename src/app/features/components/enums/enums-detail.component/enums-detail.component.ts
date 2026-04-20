@@ -5,6 +5,7 @@ import { concat, of } from 'rxjs';
 import { catchError, toArray } from 'rxjs/operators';
 
 import {
+  EnumCreatePayload,
   EnumDto,
   EnumValueCreatePayload,
   EnumValueDto,
@@ -15,6 +16,8 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 import { EnumsValueFormModalComponent } from '../enums-value-form-modal.component/enums-value-form-modal.component';
 import { EnumsBulkImportModalComponent } from '../enums-bulk-import-modal.component/enums-bulk-import-modal.component';
 import { EnumsValueDeleteModalComponent } from '../enums-value-delete-modal.component/enums-value-delete-modal.component';
+import { EnumsFormModalComponent } from '../enums-form-modal.component/enums-form-modal.component';
+import { EnumsDeleteModalComponent } from '../enums-delete-modal.component/enums-delete-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { ToastService } from '../../../../services/toast.services';
 
@@ -27,6 +30,8 @@ import { ToastService } from '../../../../services/toast.services';
     EnumsValueFormModalComponent,
     EnumsValueDeleteModalComponent,
     EnumsBulkImportModalComponent,
+    EnumsFormModalComponent,
+    EnumsDeleteModalComponent,
   ],
   templateUrl: './enums-detail.component.html',
   styleUrls: ['./enums-detail.component.scss'],
@@ -48,6 +53,8 @@ export class EnumsDetailComponent implements OnInit {
   readonly editingValue = signal<EnumValueDto | null>(null);
   readonly deletingValue = signal<EnumValueDto | null>(null);
   readonly showBulkImportModal = signal(false);
+  readonly showEnumFormModal = signal(false);
+  readonly showEnumDeleteModal = signal(false);
   currentParser: string | null = '';
 
   ngOnInit() {
@@ -230,5 +237,49 @@ export class EnumsDetailComponent implements OnInit {
         this.enum.set(updatedEnum);
       },
     });
+  }
+
+  onEditEnum() {
+    this.showEnumFormModal.set(true);
+  }
+
+  onSaveEnum(payload: EnumCreatePayload) {
+    const current = this.enum();
+    if (!current) return;
+    this.enumService.updateEnum(current.enum_id, payload).subscribe({
+      next: () => {
+        this.showEnumFormModal.set(false);
+        this.reloadParentEnum(current.enum_id);
+      },
+      error: (err) => {
+        console.error('Failed to update enum:', err);
+        this.toast.error('Failed to update enum.');
+      },
+    });
+  }
+
+  onCancelEnumForm() {
+    this.showEnumFormModal.set(false);
+  }
+
+  onDeleteEnum() {
+    this.showEnumDeleteModal.set(true);
+  }
+
+  onConfirmDeleteEnum(enumId: number) {
+    this.enumService.deleteEnum(enumId).subscribe({
+      next: () => {
+        this.showEnumDeleteModal.set(false);
+        this.goBack();
+      },
+      error: (err) => {
+        console.error('Failed to delete enum:', err);
+        this.toast.error('Failed to delete enum.');
+      },
+    });
+  }
+
+  onCancelDeleteEnum() {
+    this.showEnumDeleteModal.set(false);
   }
 }

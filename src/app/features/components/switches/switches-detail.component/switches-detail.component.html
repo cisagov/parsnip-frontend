@@ -12,15 +12,18 @@
           </h1>
         </div>
         <div class="actions">
-          <button class="icon-btn" (click)="onEdit()" title="Edit switch">
-            <app-icon name="pencil"></app-icon>
-          </button>
-          <button class="icon-btn danger" (click)="onDelete()" title="Delete switch">
-            <app-icon name="trash"></app-icon>
-          </button>
-          <button class="icon-btn" (click)="goBack()" title="Back to components">
+          <button class="btn-back" (click)="goBack()">
             <app-icon name="arrow-left"></app-icon>
+            Back
           </button>
+          <div class="actions-secondary">
+            <button class="icon-btn" (click)="onEdit()" title="Edit switch">
+              <app-icon name="pencil"></app-icon>
+            </button>
+            <button class="icon-btn danger" (click)="onDelete()" title="Delete switch">
+              <app-icon name="trash"></app-icon>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -43,7 +46,7 @@
                     <th>Element Type</th>
                     <th>Reference</th>
                     <th>Scope</th>
-                    <th>Size</th>
+                    <th class="num-cell">Size</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -61,7 +64,7 @@
                       <td class="muted">{{ row.action?.switch_action_element_type || '—' }}</td>
                       <td>{{ row.action?.switch_action_reference_type || '—' }}</td>
                       <td class="muted">{{ row.action?.switch_action_scope || '—' }}</td>
-                      <td class="muted">{{ row.action?.switch_action_size ?? '—' }}</td>
+                      <td class="muted num-cell">{{ row.action?.switch_action_size ?? '—' }}</td>
                     </tr>
                   }
                 </tbody>
@@ -85,7 +88,7 @@
                     <th>Element Type</th>
                     <th>Reference</th>
                     <th>Scope</th>
-                    <th>Size</th>
+                    <th class="num-cell">Size</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -95,7 +98,7 @@
                     <td class="muted">{{ da.switch_action_element_type || '—' }}</td>
                     <td>{{ da.switch_action_reference_type || '—' }}</td>
                     <td class="muted">{{ da.switch_action_scope || '—' }}</td>
-                    <td class="muted">{{ da.switch_action_size ?? '—' }}</td>
+                    <td class="muted num-cell">{{ da.switch_action_size ?? '—' }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -117,7 +120,7 @@
                   <tr>
                     <th>Name</th>
                     <th>Type</th>
-                    <th>Size</th>
+                    <th class="num-cell">Size</th>
                     <th>Reference</th>
                     <th>Scope</th>
                   </tr>
@@ -127,7 +130,7 @@
                     <tr>
                       <td class="name-cell">{{ dep.name }}</td>
                       <td><code class="type-pill">{{ dep.type }}</code></td>
-                      <td class="muted">{{ dep.size ?? '—' }}</td>
+                      <td class="muted num-cell">{{ dep.size ?? '—' }}</td>
                       <td>{{ dep.reference_type ?? '—' }}</td>
                       <td class="muted">{{ dep.scope ?? '—' }}</td>
                     </tr>

@@ -12,9 +12,18 @@
             </h1>
         </div>
         <div class="actions">
-            <button class="btn-icon" (click)="goBack()" title="Back to components">
+            <button class="btn-back" (click)="goBack()">
                 <app-icon name="arrow-left"></app-icon>
+                Back
             </button>
+            <div class="actions-secondary">
+                <button class="icon-btn" (click)="onEditEnum()" title="Edit enum">
+                    <app-icon name="pencil"></app-icon>
+                </button>
+                <button class="icon-btn danger" (click)="onDeleteEnum()" title="Delete enum">
+                    <app-icon name="trash"></app-icon>
+                </button>
+            </div>
         </div>
       </div>
 
@@ -67,7 +76,7 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Value</th>
+                    <th class="num-cell">Value</th>
                     <th>Name</th>
                     <th>Log Value</th>
                     <th>Note</th>
@@ -77,10 +86,10 @@
                 <tbody>
                   @for (value of values(); track value.enum_value_id) {
                     <tr>
-                      <td class="muted">{{ value.enum_value }}</td>
+                      <td class="muted num-cell">{{ value.enum_value }}</td>
                       <td class="name-cell">{{ value.enum_value_name }}</td>
                       <td>{{ value.enum_log_value }}</td>
-                      <td class="muted">{{ value.enum_value_note || '—' }}</td>
+                      <td class="muted wrap-cell">{{ value.enum_value_note || '—' }}</td>
                       <td class="actions-col">
                         <div class="action-buttons">
                           <button class="icon-btn" (click)="onEditValue(value)" title="Edit value">
@@ -124,4 +133,18 @@
   } @else {
     <div class="error">Enum not found</div>
   }
+
+  <app-enums-form-modal
+    [isOpen]="showEnumFormModal()"
+    [enumToEdit]="enum()"
+    (save)="onSaveEnum($event)"
+    (cancel)="onCancelEnumForm()"
+  />
+
+  <app-enums-delete-modal
+    [isOpen]="showEnumDeleteModal()"
+    [enumToDelete]="enum()"
+    (confirm)="onConfirmDeleteEnum($event)"
+    (cancel)="onCancelDeleteEnum()"
+  />
 </div>

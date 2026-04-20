@@ -12,11 +12,19 @@
       <button class="icon-btn" data-testid="bulk-import-switches-list-btn" (click)="onBulkImport()" title="Bulk Import">
         <app-icon name="upload" [size]="20"></app-icon>
       </button>
-      <button class="btn-add" data-testid="add-switch-list-btn" (click)="onAdd()" title="Add a New Switch">
-        <app-icon name="plus-circle" [size]="20"></app-icon>
+      <button class="btn-add-primary" data-testid="add-switch-list-btn" (click)="onAdd()">
+        <app-icon name="plus-circle" [size]="18"></app-icon>
+        Add Switch
       </button>
     </div>
   </div>
+
+  @if (!loading() && switches().length > 0) {
+    <p class="list-note">
+      The <span class="default-badge inline">default</span> tag marks switches
+      that have a fallback action for values not listed in their options.
+    </p>
+  }
 
   @if (loading()) {
     <div class="spinner"></div>
@@ -37,10 +45,10 @@
         </div>
 
         <div class="switch-meta">
-          <span class="options-count">{{ sw.switch_option_ids.length }} {{ sw.switch_option_ids.length === 1 ? 'option' : 'options' }}</span>
           @if (sw.default_action_id != null) {
-            <span class="default-badge">default</span>
+            <span class="default-badge" title="A default action is configured — runs when no option value matches">default</span>
           }
+          <span class="options-count">{{ sw.switch_option_ids.length }} {{ sw.switch_option_ids.length === 1 ? 'option' : 'options' }}</span>
         </div>
 
         <div class="switch-actions">

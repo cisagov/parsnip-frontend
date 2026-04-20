@@ -1,15 +1,22 @@
 <div class="container">
-  <h1>Review Configuration</h1>
-  <p class="subtitle">Review and validate your parser configuration before export</p>
-
-  <!-- Parser Selection -->
-  <div class="parser-selector-container">
-    <app-parser-selector
-      [parsers]="allParsers()"
-      [selectedParserName]="selectedParserName"
-      (selectedParserNameChange)="onParserChangeName($event)"
-      (createParser)="goToFiles()"
-    />
+  <div class="page-header">
+    <div class="page-header-title">
+      <h1>Review Configuration</h1>
+      <p class="subtitle">Review and validate your parser configuration before export</p>
+    </div>
+    <div class="page-header-actions">
+      <app-parser-selector
+        [parsers]="allParsers()"
+        [selectedParserName]="selectedParserName"
+        (selectedParserNameChange)="onParserChangeName($event)"
+        (createParser)="goToFiles()"
+      />
+      @if (selectedParser()) {
+        <button class="btn btn-primary btn-export-top" (click)="goToExport()">
+          Export →
+        </button>
+      }
+    </div>
   </div>
 
   @if (!selectedParser()) {
@@ -29,15 +36,32 @@
       <p class="loading-text">Loading parser details...</p>
     </div>
   } @else {
-    <!-- Validation Warnings (top of page) -->
+    <!-- Validation state (warnings or valid banner) -->
     @if (validationMessages().length > 0) {
       <div class="card validation-section">
-        <h2>Validation Warnings</h2>
+        <h3 class="validation-title">
+          <span class="validation-icon" aria-hidden="true">⚠</span>
+          Validation warnings
+        </h3>
         <ul class="validation-list">
           @for (msg of validationMessages(); track $index) {
-            <li class="warning-item">{{ msg }}</li>
+            <li>{{ msg }}</li>
           }
         </ul>
+        <p class="validation-hint">
+          Resolve these before exporting — the generated parser may not behave
+          correctly otherwise.
+        </p>
+      </div>
+    } @else {
+      <div class="card validation-section valid">
+        <div class="valid-banner">
+          <span class="valid-check" aria-hidden="true">✓</span>
+          <span class="valid-text">Valid</span>
+        </div>
+        <p class="valid-detail">
+          This configuration passes all validation checks and is ready to export.
+        </p>
       </div>
     }
 
@@ -125,7 +149,7 @@
               (keydown.space)="goToEnum(enumItem.enum_id); $event.preventDefault()"
             >
               <div class="item-header">
-                <strong>{{ enumItem.enum_name }}</strong>
+                <strong class="item-name" [title]="enumItem.enum_name">{{ enumItem.enum_name }}</strong>
                 <span class="badge">{{ enumItem.enum_size }} bit</span>
               </div>
               <div class="item-details">
@@ -157,7 +181,7 @@
               (keydown.space)="goToBitfield(bitfield.bitfield_id); $event.preventDefault()"
             >
               <div class="item-header">
-                <strong>{{ bitfield.bitfield_name }}</strong>
+                <strong class="item-name" [title]="bitfield.bitfield_name">{{ bitfield.bitfield_name }}</strong>
                 <span class="badge">{{ bitfield.bitfield_size }} bit</span>
               </div>
               <div class="item-details">
@@ -189,7 +213,7 @@
               (keydown.space)="goToObject(obj.object_id); $event.preventDefault()"
             >
               <div class="item-header">
-                <strong>{{ obj.object_name }}</strong>
+                <strong class="item-name" [title]="obj.object_name">{{ obj.object_name }}</strong>
               </div>
               <div class="item-details">
                 <div class="detail-row">
@@ -211,9 +235,16 @@
       } @else {
         <div class="items-grid">
           @for (sw of switches(); track sw.switch_id) {
-            <div class="item-card">
+            <div class="item-card"
+              role="link"
+              tabindex="0"
+              [routerLink]="['/components', selectedParser()?.id, 'switches', sw.switch_id]"
+              [attr.aria-label]="'Open switch ' + sw.switch_name"
+              (keydown.enter)="goToSwitch(sw.switch_id)"
+              (keydown.space)="goToSwitch(sw.switch_id); $event.preventDefault()"
+            >
               <div class="item-header">
-                <strong>{{ sw.switch_name }}</strong>
+                <strong class="item-name" [title]="sw.switch_name">{{ sw.switch_name }}</strong>
               </div>
               <div class="item-details">
                 <div class="detail-row">
@@ -241,26 +272,56 @@
       } @else {
         <div class="items-grid">
           @for (dep of dependencies(); track dep.dependency_id) {
-            <div class="item-card">
-              <div class="item-header">
-                <strong>{{ dep.name }}</strong>
-                <span class="badge">{{ dep.type }}</span>
+            @if (dependencyIsClickable(dep.dependency_id)) {
+              <div class="item-card"
+                role="link"
+                tabindex="0"
+                (click)="goToDependency(dep.dependency_id)"
+                [attr.aria-label]="'Edit dependency ' + dep.name"
+                (keydown.enter)="goToDependency(dep.dependency_id)"
+                (keydown.space)="goToDependency(dep.dependency_id); $event.preventDefault()"
+              >
+                <div class="item-header">
+                  <strong class="item-name" [title]="dep.name">{{ dep.name }}</strong>
+                  <span class="badge">{{ dep.type }}</span>
+                </div>
+                <div class="item-details">
+                  @if (dep.reference_type) {
+                    <div class="detail-row">
+                      <span class="label">Reference:</span>
+                      <span>{{ dep.reference_type }}</span>
+                    </div>
+                  }
+                  @if (dep.size) {
+                    <div class="detail-row">
+                      <span class="label">Size:</span>
+                      <span>{{ dep.size }}</span>
+                    </div>
+                  }
+                </div>
               </div>
-              <div class="item-details">
-                @if (dep.reference_type) {
-                  <div class="detail-row">
-                    <span class="label">Reference:</span>
-                    <span>{{ dep.reference_type }}</span>
-                  </div>
-                }
-                @if (dep.size) {
-                  <div class="detail-row">
-                    <span class="label">Size:</span>
-                    <span>{{ dep.size }}</span>
-                  </div>
-                }
+            } @else {
+              <div class="item-card">
+                <div class="item-header">
+                  <strong class="item-name" [title]="dep.name">{{ dep.name }}</strong>
+                  <span class="badge">{{ dep.type }}</span>
+                </div>
+                <div class="item-details">
+                  @if (dep.reference_type) {
+                    <div class="detail-row">
+                      <span class="label">Reference:</span>
+                      <span>{{ dep.reference_type }}</span>
+                    </div>
+                  }
+                  @if (dep.size) {
+                    <div class="detail-row">
+                      <span class="label">Size:</span>
+                      <span>{{ dep.size }}</span>
+                    </div>
+                  }
+                </div>
               </div>
-            </div>
+            }
           }
         </div>
       }
