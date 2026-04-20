@@ -36,7 +36,8 @@
         <h3>GUI (this app)</h3>
         <p>
           Angular frontend. Every entity has an explicit form — no free-form YAML, no hand-written Spicy.
-          State is persisted to the backend as you go.
+          State is persisted to the backend as you go. Bulk-import modals on every list accept JSON or YAML
+          (plus CSV / TSV for flat entities) so you can paste straight from a spec table.
         </p>
       </div>
       <div class="stack-card">
@@ -71,21 +72,26 @@
       </li>
       <li>
         <strong><a routerLink="/components">Components</a>.</strong> Build the parser's body: enums,
-        bitfields, objects, and switches. This is where most of the authoring time lives.
+        bitfields, objects, and switches. This is where most of the authoring time lives. Each tab has a solid
+        orange <em>Add</em> pill, inline edit/delete/expand icons, and a bulk-import button for pasting from a
+        spec table.
       </li>
       <li>
         <strong><a routerLink="/review">Review</a>.</strong> Preflight validation surfaces problems before
-        you ship — missing entry points, empty objects, undefined references. Every item on this page is
-        clickable and jumps straight to the entity's edit form.
+        you ship — missing entry point, empty objects, undefined references. Every item on this page is
+        clickable and jumps straight to the entity's edit form (dependencies auto-open the right modal on
+        their owning object or switch).
       </li>
       <li>
         <strong><a routerLink="/export">Export</a>.</strong> Generates the PIL package
-        (<span class="inline-code">.pil</span> zip). Drop it into the compiler to emit the Zeek/Spicy parser
-        source tree.
+        (<span class="inline-code">.pil</span> zip). The backend runs a preflight check at export time and
+        surfaces diagnostics (unknown field types, missing references, sub-byte enums that need a bitfield
+        container, and so on) rather than producing an invalid parser.
       </li>
       <li>
         <strong><a routerLink="/import">Import</a>.</strong> Load an existing PIL bundle back into the GUI
-        to extend or fork a parser someone else authored.
+        to extend or fork a parser someone else authored. Import is a true inverse of Export — the same
+        <span class="inline-code">.pil</span> zip round-trips cleanly.
       </li>
     </ol>
   </section>
@@ -96,84 +102,178 @@
 
     <div class="entity-row">
       <h3>Parser configuration</h3>
-      <p>
-        Top-level settings that describe <em>how</em> the parser attaches to traffic. A parser is one
-        protocol.
-      </p>
+      <p>Top-level settings that describe <em>how</em> the parser attaches to traffic. One parser = one protocol.</p>
       <ul>
-        <li><strong>Entry point</strong> — the name of the object Zeek hands each packet to first.</li>
+        <li><strong>Entry point</strong> — the <code>scope.object_name</code> Zeek hands each packet to first.</li>
         <li>
-          <strong>Transport</strong> — TCP, UDP, or Layer 2 (with an ethertype number). You can enable both
-          TCP and UDP on the same parser.
-        </li>
-        <li><strong>Ports</strong> — one or more <span class="inline-code">(port, proto)</span> tuples.</li>
-        <li>
-          <strong>Scopes &amp; user types</strong> — named namespaces and analyst-defined enum-like types
-          that entities in the parser can reference.
+          <strong>Transport</strong> — TCP, UDP, or Layer 2 (with a numeric <code>ethernet_protocol_number</code>). TCP and UDP can both be enabled on the same parser.
         </li>
         <li>
-          <strong>Conversion file</strong> — optional C++ source compiled alongside the parser, for custom
-          post-processing.
+          <strong>Port tuples</strong> — one or more <span class="inline-code">(protocol, port)</span> bindings. Zeek uses these to route traffic to the parser.
         </li>
         <li>
-          <strong>Signature file</strong> — optional Zeek DPD signatures used to tell Zeek when to hand
-          traffic to this parser.
+          <strong>Scopes</strong> — namespaces entities can live in. <span class="inline-code">general</span> is the default; custom scopes (e.g. <span class="inline-code">common_commands</span>) help separate reusable groups of objects/enums.
+        </li>
+        <li>
+          <strong>User types</strong> — analyst-declared custom types backed by a converter function (<span class="inline-code">type_name → function_name → return_type</span>). Example: <span class="inline-code">Date = dateConversion → string</span>. Referenced from object fields by name.
+        </li>
+        <li>
+          <strong>Conversion file</strong> — optional C++ source compiled alongside the parser. Home for converter bodies referenced by user types.
+        </li>
+        <li>
+          <strong>Signature file</strong> — optional Zeek DPD signatures. Zeek uses them to decide when to hand traffic to this parser (e.g., on a port you don't know in advance).
         </li>
       </ul>
     </div>
 
     <div class="entity-row">
       <h3>Enumerations</h3>
-      <p>
-        Named integer values with human-readable names. A size (in bits) and endianness govern on-the-wire
-        layout. Each value can carry a log label that Zeek surfaces in the generated log instead of the raw
-        integer.
-      </p>
+      <p>Named integer values that show up on the wire as a fixed-size integer.</p>
+      <ul>
+        <li><strong>Size</strong> — 1–64 bits. Sub-byte sizes (&lt; 8 bits) must be referenced from inside a bitfield, not an object field.</li>
+        <li><strong>Endianness</strong> — <span class="inline-code">big</span> or <span class="inline-code">little</span>. Default big.</li>
+        <li>
+          <strong>Values</strong> — each has a <span class="inline-code">value</span> (the integer Zeek sees), a <span class="inline-code">name</span> (the identifier the parser emits), a <span class="inline-code">log_value</span> (what shows up in Zeek logs), and an optional note.
+        </li>
+        <li><strong>Scope</strong> — lets two parsers share the same enum name without colliding.</li>
+      </ul>
     </div>
 
     <div class="entity-row">
       <h3>Bitfields</h3>
       <p>
-        Bit-level records. Declare a total size and define fields by their <span class="inline-code">start</span>
-        and <span class="inline-code">end</span> bit positions. Typical for protocol flags / status registers /
-        packed opcode-plus-flags bytes.
+        Bit-level records. Declare a total size (8 / 16 / 32 / 64 bits) and pack typed fields inside it by
+        bit position. Typical for protocol flag bytes, status registers, or packed opcode + flag combos.
       </p>
+      <ul>
+        <li>
+          <strong>Fields</strong> — each covers a bit range <span class="inline-code">start..end</span> or a single bit. Field types: <span class="inline-code">bool</span>, <span class="inline-code">uint</span>, <span class="inline-code">int</span>, <span class="inline-code">enum</span>, <span class="inline-code">void</span> (reserved/unused bits).
+        </li>
+        <li>
+          An <span class="inline-code">enum</span>-typed bitfield field must set <span class="inline-code">reference_type</span> to a declared enum whose size fits the bit range.
+        </li>
+      </ul>
     </div>
 
     <div class="entity-row">
       <h3>Objects</h3>
-      <p>The workhorse. An object is an ordered list of fields. Each field is one of:</p>
-      <ul>
-        <li>A primitive (<span class="inline-code">uint8</span>, <span class="inline-code">uint16</span>, ...).</li>
-        <li>A reference to another enum / bitfield / object.</li>
-        <li>A variable-length or terminated sequence (array of primitives / objects, bytestring-until).</li>
-      </ul>
       <p>
-        Fields support <strong>inputs</strong> (pass a value from the enclosing context), <strong>conditional
-        fields</strong> (only parse if a predicate holds), and <strong>until conditionals</strong> (repeat until
-        a predicate is met).
+        The workhorse. An object is an ordered list of fields. Fields can be primitives, references to other
+        entities, or repeated sequences. Objects also carry logging preferences
+        (<span class="inline-code">log_independently</span>, <span class="inline-code">log_with_parent</span>)
+        that control when Zeek emits a log event for the object.
       </p>
+      <p><strong>Field types:</strong></p>
+      <ul>
+        <li>
+          <strong>Primitives:</strong> <span class="inline-code">uint</span> / <span class="inline-code">int</span> (8/16/24/32/64 bit), <span class="inline-code">bool</span>, <span class="inline-code">bytes</span>, <span class="inline-code">addr</span> (32/64/128), <span class="inline-code">float</span>, <span class="inline-code">void</span>.
+        </li>
+        <li>
+          <strong>References:</strong> <span class="inline-code">enum</span> / <span class="inline-code">object</span> / <span class="inline-code">bitfield</span> / <span class="inline-code">switch</span> — with a <span class="inline-code">reference_type</span> (the target's name) and a <span class="inline-code">reference_scope</span> (which scope it lives in).
+        </li>
+        <li>
+          <strong>Sequences:</strong> <span class="inline-code">list</span> with an <span class="inline-code">element_type</span> that is itself a valid type. Pair with an <em>until conditional</em> to parse "repeat until <span class="inline-code">indicator == value</span>".
+        </li>
+        <li>
+          <strong>User types:</strong> any type name declared on the parser configuration. Resolved at export time with full parser context.
+        </li>
+      </ul>
+      <p><strong>Advanced field features:</strong></p>
+      <ul>
+        <li>
+          <strong>Inputs</strong> — values passed into the field at parse time. Sourced from a sibling field, an enclosing object's input, or an additional dependency. An optional <span class="inline-code">minus</span> offsets the value (e.g., a length field that counts itself).
+        </li>
+        <li>
+          <strong>Conditional fields</strong> — groups of <span class="inline-code">(indicator, operator, value)</span> tuples combined with AND/OR. The field only parses if the predicate holds.
+        </li>
+        <li>
+          <strong>Until conditionals</strong> — terminator for list-typed fields: "read elements until this condition matches".
+        </li>
+      </ul>
     </div>
 
     <div class="entity-row">
       <h3>Switches</h3>
       <p>
-        A switch dispatches to a different object/primitive based on the runtime value of a dependency. Think
+        A switch dispatches to a different action based on the runtime value of a dependency. Think
         <span class="inline-code">case</span> for packet dispatch: read a message-type byte, hand the rest of
-        the frame to the right body object. Each option maps a value (or set of values) to an action; an
-        optional default action fires when nothing else matches.
+        the frame to the right body object.
       </p>
+      <ul>
+        <li>
+          <strong>Primary dependency</strong> — an <span class="inline-code">enum</span>-typed input whose value the switch dispatches on. The enum's values become the available option keys.
+        </li>
+        <li>
+          <strong>Additional dependencies</strong> — extra values passed into each branch's action (e.g., a length field that the matched object needs).
+        </li>
+        <li>
+          <strong>Options</strong> — one per enum value. Each option has an <em>action</em>: a type (primitive, reference, or list), an optional size / element_type, and its own inputs. An action typically targets a named object.
+        </li>
+        <li>
+          <strong>Default action</strong> — fires when no option matches. Marked with the <em>default</em> badge on the switches list.
+        </li>
+      </ul>
     </div>
 
     <div class="entity-row">
       <h3>Dependencies</h3>
       <p>
         Values <em>passed into</em> an object or switch from its caller. Dependencies are how you thread
-        context (e.g. a length field, a previously-parsed opcode) through the parse tree without hard-coding
-        it everywhere. They're authored on the owning entity and referenced by name inside its fields / switch
-        options.
+        context — a length field, a previously-parsed opcode — through the parse tree without hard-coding it
+        at each site. Authored on the owning entity, referenced by name inside its fields / switch options.
       </p>
+      <ul>
+        <li>
+          <strong>Type</strong> — one of the built-in field types. (Unlike object fields, dependencies don't support user-declared custom types.)
+        </li>
+        <li>
+          <strong>Size</strong> — required for <span class="inline-code">uint</span>/<span class="inline-code">int</span> (8/16/24/32/64) and <span class="inline-code">addr</span> (32/64/128).
+        </li>
+        <li>
+          <strong>Reference target</strong> — for <span class="inline-code">enum</span> / <span class="inline-code">object</span> / <span class="inline-code">bitfield</span> / <span class="inline-code">switch</span> dependencies, the target entity name and scope.
+        </li>
+      </ul>
     </div>
+  </section>
+
+  <!-- Bulk import -->
+  <section class="doc-section">
+    <h2>Bulk authoring</h2>
+    <p>
+      Every list view on Components exposes a <strong>bulk import</strong> button (upload icon) next to
+      <em>Add</em>. Paste a structured blob and Parsnip auto-detects the format:
+    </p>
+    <ul>
+      <li><strong>Enums</strong> and <strong>object fields</strong> — JSON, YAML, CSV, or TSV. Flat shapes map cleanly to rows.</li>
+      <li><strong>Bitfield fields</strong> and <strong>switches</strong> — JSON or YAML. The nested option/action tree doesn't flatten into columns.</li>
+      <li>
+        The <em>JSON (Parsnip IL)</em> tab accepts the exact shape of a canonical IL bundle — you can paste an enum's
+        <span class="inline-code">fields</span> array, a bitfield's <span class="inline-code">fields</span> array,
+        an object's <span class="inline-code">fields</span>, or a <span class="inline-code">switches.json</span> entry verbatim.
+      </li>
+    </ul>
+    <p>Invalid rows show an inline ✗ with the reason; the <em>Import</em> button only enables when everything parses.</p>
+  </section>
+
+  <!-- Review & preflight -->
+  <section class="doc-section">
+    <h2>Review &amp; export preflight</h2>
+    <p>
+      Two validation layers guard against shipping a broken parser:
+    </p>
+    <ul>
+      <li>
+        <strong>Review page (client)</strong> surfaces high-level warnings as you author — missing entry
+        point, empty objects, empty enums. It won't stop you from clicking Export, but it flags the obvious
+        before you get there.
+      </li>
+      <li>
+        <strong>Export preflight (backend)</strong> runs a deeper check at package-generation time: unknown
+        field types, references to entities that don't exist, sub-byte enums used outside a bitfield,
+        unreachable entry points, and more. If preflight fails, Parsnip returns structured diagnostics
+        instead of a half-formed zip.
+      </li>
+    </ul>
   </section>
 
   <!-- Currently supported -->
@@ -185,15 +285,17 @@
     </p>
     <ul>
       <li>Integer primitives up to 64 bits, signed + unsigned, big + little endian.</li>
-      <li>Enumerations, bitfields, objects, switches, dependencies (above).</li>
-      <li>Conditional fields and until-terminated arrays.</li>
-      <li>TCP, UDP, and Layer-2 attachments with port tuples and ethertype numbers.</li>
-      <li>Conversion files (C++) and signature files (Zeek DPD).</li>
-      <li>PIL export + import for round-tripping.</li>
+      <li>Enumerations (1–64 bit), bitfields (8/16/32/64 bit), objects, switches, dependencies.</li>
+      <li>Conditional fields (AND/OR over <span class="inline-code">(indicator, operator, value)</span>) and until-terminated lists.</li>
+      <li>Scoped references across enums, bitfields, objects, switches.</li>
+      <li>User-declared types backed by C++ converters in a conversion file.</li>
+      <li>TCP, UDP, and Layer-2 attachments with port tuples and <span class="inline-code">ethernet_protocol_number</span>.</li>
+      <li>Zeek DPD signature files.</li>
+      <li>PIL export + import for round-tripping the full parser state.</li>
     </ul>
     <p class="hint">
-      When in doubt, build it in the GUI and run <strong>Review</strong>. If the Review page is clean and
-      Export produces a bundle without diagnostics, the compiler will emit it.
+      When in doubt, build it in the GUI and run <strong>Review</strong>. If Review is clean and Export
+      produces a bundle without diagnostics, the compiler will emit it.
     </p>
   </section>
 
