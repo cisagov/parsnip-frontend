@@ -2,7 +2,14 @@
 @import "primeicons/primeicons.css";
 
 :root {
+  /* Parsnip orange — same hue family everywhere. --primary-color is the
+     flat button/accent tone; --primary-hover darkens for hovers; --primary-soft
+     and --primary-deep are the two anchors the landing gradient reaches toward
+     so the hero visibly belongs to the same brand as the rest of the app. */
   --primary-color: #FF9933;
+  --primary-hover: #e88a2e;
+  --primary-soft: #FFB347;
+  --primary-deep: #FF6B35;
   --accent-color: #2C3034;
   --background-light: #F5F5F5;
   --background-white: #FFFFFF;
@@ -11,6 +18,17 @@
   --border-color: #E0E0E0;
   --error-color: #f44336;
   --success-color: #4caf50;
+
+  /* Shared elevation + radius tokens. Component styles lifted off ad-hoc
+     shadow/radius values should prefer these so cards, modals, and hover
+     states read as one family across pages. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.10);
+  --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.18);
 }
 
 * {
@@ -44,8 +62,8 @@ button {
 
 .card {
   background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   padding: 20px;
   margin-bottom: 20px;
 }
@@ -65,7 +83,7 @@ button {
 }
 
 .btn-primary:hover {
-  background-color: #e68a2e;
+  background-color: var(--primary-hover);
 }
 
 .btn-secondary {
@@ -167,8 +185,8 @@ button {
 
 :host ::ng-deep .modal-content {
   max-width: 480px;
-  border-radius: 6px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
 }
 
 
@@ -237,6 +255,25 @@ button {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   font-weight: 500;
+  min-width: 56px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* Numeric cell — tabular digits so numbers line up, left-aligned like every
+   other column for a consistent reading axis across the table. */
+.data-table .num-cell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Longform text cell with soft wrap + width cap so Description/Notes columns
+   don't push Actions off the right side. */
+.data-table .wrap-cell {
+  max-width: 240px;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.4;
 }
 
 .data-table .actions-col {
@@ -254,9 +291,124 @@ button {
   white-space: nowrap;
 }
 
+/* Shared validation warning panel — used on the Review and Export pages so the
+   same visual language appears wherever preflight checks surface warnings. */
+.validation-section {
+  border-left: 4px solid #ff9800;
+  background: #fff9f0;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+}
+
+.validation-section .validation-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #e65100;
+}
+
+.validation-section .validation-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.validation-section .validation-list {
+  margin: 0 0 12px;
+  padding-left: 28px;
+  list-style: disc;
+}
+
+.validation-section .validation-list li {
+  color: #e65100;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.validation-section .validation-hint {
+  font-size: 13px;
+  color: var(--text-dark);
+  margin: 0;
+  line-height: 1.55;
+}
+
+.validation-section .validation-hint a {
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.validation-section .validation-hint a:hover {
+  text-decoration: underline;
+}
+
 .action-buttons {
   display: inline-flex;
   gap: 4px;
+}
+
+/* Shared "back" pill — orange, labelled, used on every detail page so
+   navigating out is visually obvious instead of a tiny icon-only arrow. */
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  line-height: 1;
+}
+
+.btn-back:hover {
+  background: var(--primary-hover);
+}
+
+.btn-back:active {
+  transform: translateY(1px);
+}
+
+.btn-back app-icon {
+  display: inline-flex;
+}
+
+/* Pronounced add-entity pill for the top-level Components lists. The small
+   orange icon-only "+" was too easy to miss; this labels the action so users
+   land on the right next step faster. */
+.btn-add-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  line-height: 1;
+}
+
+.btn-add-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-add-primary:active {
+  transform: translateY(1px);
+}
+
+.btn-add-primary app-icon {
+  display: inline-flex;
 }
 
 /* Shared icon-only action button. .danger paints it red for delete. */

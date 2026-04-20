@@ -11,7 +11,7 @@ export class HomeComponent {
   constructor(private router: Router) {}
 
   getStarted() {
-    this.router.navigate(['/instructions']);
+    this.router.navigate(['/overview']);
   }
 
   viewFiles() {

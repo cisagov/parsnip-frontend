@@ -29,6 +29,10 @@
   width: 95vw;
 }
 
+.modal-content.tall {
+  height: 90vh;
+}
+
 @keyframes modalSlideIn {
   from {
     transform: translateY(-20px);

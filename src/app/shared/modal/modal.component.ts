@@ -12,6 +12,7 @@ export class ModalComponent {
   readonly isOpen = input.required<boolean>();
   readonly heading = input.required<string>();
   readonly wide = input<boolean>(false);
+  readonly tall = input<boolean>(false);
   readonly close = output<void>();
 
   onBackdropClick() {

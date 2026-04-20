@@ -7,9 +7,9 @@ export const routes: Routes = [
       .then(m => m.HomeComponent)
   },
   {
-    path: 'instructions',
-    loadComponent: () => import('./pages/instructions/instructions.component')
-      .then(m => m.InstructionsComponent)
+    path: 'overview',
+    loadComponent: () => import('./pages/overview/overview.component')
+      .then(m => m.OverviewComponent)
   },
   {
     path: 'parsers',
@@ -72,6 +72,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: '/instructions'
+    redirectTo: '/'
   }
 ];

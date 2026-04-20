@@ -1,0 +1,205 @@
+<div class="container overview-page">
+  <div class="page-header">
+    <div class="page-header-title">
+      <h1>Overview</h1>
+      <p class="subtitle">
+        A field guide to Parsnip — what it builds, how the pieces fit, and what you can express with it today.
+      </p>
+    </div>
+  </div>
+
+  <!-- What is Parsnip -->
+  <section class="doc-section">
+    <h2>What is Parsnip?</h2>
+    <p>
+      Parsnip is a visual parser authoring tool for
+      <a href="https://zeek.org" target="_blank" rel="noopener">Zeek</a>, the open-source network security
+      monitor. You describe a protocol's packet structure click-by-click in the GUI — enums, bitfields, objects,
+      conditional switches — and Parsnip emits a compiled parser package (Spicy grammar + Zeek events +
+      event-handler stubs) that plugs straight into a Zeek install.
+    </p>
+    <p>
+      It targets Industrial Control Systems (ICS) protocols but applies to any byte-oriented protocol. The goal
+      is that a protocol analyst who can read a spec PDF can turn that spec into a working Zeek parser without
+      writing Spicy or C++ by hand.
+    </p>
+  </section>
+
+  <!-- The stack -->
+  <section class="doc-section">
+    <h2>The stack</h2>
+    <p>Three moving parts sit between the analyst's spec and the running Zeek sensor:</p>
+
+    <div class="stack-grid">
+      <div class="stack-card">
+        <div class="stack-badge">1</div>
+        <h3>GUI (this app)</h3>
+        <p>
+          Angular frontend. Every entity has an explicit form — no free-form YAML, no hand-written Spicy.
+          State is persisted to the backend as you go.
+        </p>
+      </div>
+      <div class="stack-card">
+        <div class="stack-badge">2</div>
+        <h3>Intermediate Language (IL)</h3>
+        <p>
+          A set of JSON files with typed keywords. The GUI produces IL; the compiler consumes it. IL is the
+          canonical, portable representation of a parser — you can commit it to git and round-trip it through
+          <span class="inline-code">Import</span> and <span class="inline-code">Export</span>.
+        </p>
+      </div>
+      <div class="stack-card">
+        <div class="stack-badge">3</div>
+        <h3>Backend + compiler</h3>
+        <p>
+          Flask/SQLAlchemy/Postgres stores IL entities. On export, a Python compiler turns an IL bundle into a
+          zipped parser package (Spicy <span class="inline-code">.spicy</span>, Zeek
+          <span class="inline-code">.zeek</span>, and event files) ready to drop into a Zeek plugin.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authoring flow -->
+  <section class="doc-section">
+    <h2>Authoring flow</h2>
+    <ol class="flow-list">
+      <li>
+        <strong><a routerLink="/parsers">Parsers</a>.</strong> Create a parser. Pick a transport
+        (TCP / UDP / Layer-2), set the port tuples it binds to, register any analyst-defined scopes or user
+        types, and optionally attach a conversion file (C++ source) and/or a signature file (DPD signatures).
+      </li>
+      <li>
+        <strong><a routerLink="/components">Components</a>.</strong> Build the parser's body: enums,
+        bitfields, objects, and switches. This is where most of the authoring time lives.
+      </li>
+      <li>
+        <strong><a routerLink="/review">Review</a>.</strong> Preflight validation surfaces problems before
+        you ship — missing entry points, empty objects, undefined references. Every item on this page is
+        clickable and jumps straight to the entity's edit form.
+      </li>
+      <li>
+        <strong><a routerLink="/export">Export</a>.</strong> Generates the PIL package
+        (<span class="inline-code">.pil</span> zip). Drop it into the compiler to emit the Zeek/Spicy parser
+        source tree.
+      </li>
+      <li>
+        <strong><a routerLink="/import">Import</a>.</strong> Load an existing PIL bundle back into the GUI
+        to extend or fork a parser someone else authored.
+      </li>
+    </ol>
+  </section>
+
+  <!-- Entity types -->
+  <section class="doc-section">
+    <h2>Entity types</h2>
+
+    <div class="entity-row">
+      <h3>Parser configuration</h3>
+      <p>
+        Top-level settings that describe <em>how</em> the parser attaches to traffic. A parser is one
+        protocol.
+      </p>
+      <ul>
+        <li><strong>Entry point</strong> — the name of the object Zeek hands each packet to first.</li>
+        <li>
+          <strong>Transport</strong> — TCP, UDP, or Layer 2 (with an ethertype number). You can enable both
+          TCP and UDP on the same parser.
+        </li>
+        <li><strong>Ports</strong> — one or more <span class="inline-code">(port, proto)</span> tuples.</li>
+        <li>
+          <strong>Scopes &amp; user types</strong> — named namespaces and analyst-defined enum-like types
+          that entities in the parser can reference.
+        </li>
+        <li>
+          <strong>Conversion file</strong> — optional C++ source compiled alongside the parser, for custom
+          post-processing.
+        </li>
+        <li>
+          <strong>Signature file</strong> — optional Zeek DPD signatures used to tell Zeek when to hand
+          traffic to this parser.
+        </li>
+      </ul>
+    </div>
+
+    <div class="entity-row">
+      <h3>Enumerations</h3>
+      <p>
+        Named integer values with human-readable names. A size (in bits) and endianness govern on-the-wire
+        layout. Each value can carry a log label that Zeek surfaces in the generated log instead of the raw
+        integer.
+      </p>
+    </div>
+
+    <div class="entity-row">
+      <h3>Bitfields</h3>
+      <p>
+        Bit-level records. Declare a total size and define fields by their <span class="inline-code">start</span>
+        and <span class="inline-code">end</span> bit positions. Typical for protocol flags / status registers /
+        packed opcode-plus-flags bytes.
+      </p>
+    </div>
+
+    <div class="entity-row">
+      <h3>Objects</h3>
+      <p>The workhorse. An object is an ordered list of fields. Each field is one of:</p>
+      <ul>
+        <li>A primitive (<span class="inline-code">uint8</span>, <span class="inline-code">uint16</span>, ...).</li>
+        <li>A reference to another enum / bitfield / object.</li>
+        <li>A variable-length or terminated sequence (array of primitives / objects, bytestring-until).</li>
+      </ul>
+      <p>
+        Fields support <strong>inputs</strong> (pass a value from the enclosing context), <strong>conditional
+        fields</strong> (only parse if a predicate holds), and <strong>until conditionals</strong> (repeat until
+        a predicate is met).
+      </p>
+    </div>
+
+    <div class="entity-row">
+      <h3>Switches</h3>
+      <p>
+        A switch dispatches to a different object/primitive based on the runtime value of a dependency. Think
+        <span class="inline-code">case</span> for packet dispatch: read a message-type byte, hand the rest of
+        the frame to the right body object. Each option maps a value (or set of values) to an action; an
+        optional default action fires when nothing else matches.
+      </p>
+    </div>
+
+    <div class="entity-row">
+      <h3>Dependencies</h3>
+      <p>
+        Values <em>passed into</em> an object or switch from its caller. Dependencies are how you thread
+        context (e.g. a length field, a previously-parsed opcode) through the parse tree without hard-coding
+        it everywhere. They're authored on the owning entity and referenced by name inside its fields / switch
+        options.
+      </p>
+    </div>
+  </section>
+
+  <!-- Currently supported -->
+  <section class="doc-section">
+    <h2>Currently supported</h2>
+    <p>
+      Parsnip is in beta — the surface below is what's wired end-to-end (GUI → IL → compiler → Zeek). Anything
+      not listed may be partially represented in the IL but not emitted.
+    </p>
+    <ul>
+      <li>Integer primitives up to 64 bits, signed + unsigned, big + little endian.</li>
+      <li>Enumerations, bitfields, objects, switches, dependencies (above).</li>
+      <li>Conditional fields and until-terminated arrays.</li>
+      <li>TCP, UDP, and Layer-2 attachments with port tuples and ethertype numbers.</li>
+      <li>Conversion files (C++) and signature files (Zeek DPD).</li>
+      <li>PIL export + import for round-tripping.</li>
+    </ul>
+    <p class="hint">
+      When in doubt, build it in the GUI and run <strong>Review</strong>. If the Review page is clean and
+      Export produces a bundle without diagnostics, the compiler will emit it.
+    </p>
+  </section>
+
+  <div class="cta-row">
+    <button class="btn-add-primary" routerLink="/parsers">
+      Go to Parsers
+    </button>
+  </div>
+</div>
