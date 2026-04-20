@@ -3,7 +3,9 @@
     <div class="expanded-pane">
       <div class="expanded-header">
         <div class="name">
-            <span class="current-parser">Parser - {{ parserContext.selectedParser()?.name || '...' }}</span>
+            @if (parserContext.selectedParser()?.name; as name) {
+              <span class="current-parser">Parser - {{ name }}</span>
+            }
             <h1>
               {{ object()!.object_name }}
               <span>Object</span>

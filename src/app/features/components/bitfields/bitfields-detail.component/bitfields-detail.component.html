@@ -6,7 +6,9 @@
     <div class="expanded-pane">
       <div class="expanded-header">
         <div class="name">
-            <span class="current-parser">Parser - {{ currentParser }}</span>
+            @if (currentParser) {
+              <span class="current-parser">Parser - {{ currentParser }}</span>
+            }
             <h1>
               {{ bitfield()!.bitfield_name }}
               <span>Bitfield</span>
