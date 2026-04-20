@@ -1,6 +1,17 @@
 # Parsnip Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.4.
+Angular application for authoring Parsnip IL. Talks to the Parsnip backend via a relative `/api/*` path so the bundle is deployment-agnostic.
+
+This repo is self-contained — it has its own `docker-compose.yml` for standalone work, and it also slots in as a submodule of the `parsnip` superproject when you want to run it alongside the backend and compiler.
+
+## API routing
+
+All HTTP calls use the relative base path `/api`. Two surfaces translate that to the backend:
+
+- **Docker / production:** `nginx.conf` proxies `/api/* → http://backend:5000/*` inside the compose network. No CORS dance, same-origin.
+- **Local dev (`bunx ng serve`):** `proxy.conf.json` (wired through `angular.json` → `serve.options.proxyConfig`) proxies `/api/* → http://localhost:5000/*`. Start the backend on port 5000 first.
+
+The upshot: frontend code never constructs absolute backend URLs. Change the backend host by adjusting nginx/proxy config, not application code.
 
 ## Docker
 
@@ -12,26 +23,26 @@ From `parsnip-frontend/`:
 docker compose up --build
 ```
 
-Then open http://localhost:4200.
+Then open http://localhost:4200. Note: this standalone compose only starts the frontend container; for a working UI you need a backend reachable at the Docker network alias `backend` on port 5000. For a full local stack, use the superproject's root-level compose instead.
 
-### Docker Compose (Root-level)
+### Docker Compose (Root-level, from the `parsnip` superproject)
 
-From the repository root, run the full stack (frontend + backend + database):
+From the superproject root, bring up the full stack (frontend + backend + database):
 
 ```bash
 docker compose up --build
 ```
 
-## Alternative: Local Development Server
+## Local Development Server
 
-To start a local development server (requires backend running separately), run:
+To start a local development server (requires backend running separately on port 5000), run:
 
 ```bash
 bun install
 bunx ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Once the server is running, open your browser and navigate to `http://localhost:4200/`. The proxy config handles the `/api/*` routing automatically; the application will automatically reload whenever you modify any of the source files.
 
 ## Code scaffolding
 
