@@ -44,6 +44,9 @@
 
     <!-- Step 2 -->
     @if (currentStep() === 2) {
+      @if (hydrating()) {
+        <div class="hydrating-state">Loading existing switch data…</div>
+      } @else {
       <div class="form-section">
         <h3>Switch Dependency</h3>
         <p class="section-description">Select the enum that will determine which path to take</p>
@@ -158,10 +161,14 @@
           }
         </div>
       </div>
+      }
     }
 
     <!-- Step 3 -->
     @if (currentStep() === 3) {
+      @if (hydrating()) {
+        <div class="hydrating-state">Loading existing switch data…</div>
+      } @else {
       <div class="form-section">
         <h3>Switch Options</h3>
         <p class="section-description">Define what to parse for each enum value</p>
@@ -376,6 +383,7 @@
           </div>
         }
       </div>
+      }
     }
 
     <div class="form-actions">
