@@ -11,6 +11,7 @@ import {
 import { DependencyCreatePayload } from '../../../../models/object.model';
 import { EnumService } from '../../../../services/enum.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
+import { tryParseStructured } from '../../../../shared/bulk-parse.util';
 
 interface ParsedSwitch extends SwitchFormResult {
   valid: boolean;
@@ -39,6 +40,7 @@ export class SwitchesBulkImportModalComponent {
   parseError = signal<string | null>(null);
   validCount = signal(0);
   invalidCount = signal(0);
+  readonly activeFormatTab = signal<'json' | 'yaml'>('json');
 
   private availableEnums = signal<Map<string, number>>(new Map());
 
@@ -79,16 +81,18 @@ export class SwitchesBulkImportModalComponent {
       return;
     }
 
-    try {
-      const data = JSON.parse(text);
-      const array = Array.isArray(data) ? data : [data];
-      const parsed = array.map((item, index) => this.normalizeAndValidate(item, index));
-      this.parsedSwitches.set(parsed);
-      this.updateCounts();
-    } catch (e: any) {
-      this.parseError.set('Invalid JSON format: ' + (e?.message || e));
+    const result = tryParseStructured(text);
+    if (!result) {
+      this.parseError.set(
+        'Could not parse input as JSON or YAML. Switches must be a structured list; CSV/TSV is not supported here because switch options and actions are nested.',
+      );
       this.parsedSwitches.set([]);
+      return;
     }
+
+    const parsed = result.items.map((item, index) => this.normalizeAndValidate(item, index));
+    this.parsedSwitches.set(parsed);
+    this.updateCounts();
   }
 
   private normalizeAndValidate(item: any, index: number): ParsedSwitch {

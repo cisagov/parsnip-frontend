@@ -6,17 +6,37 @@
     <div class="bulk-import-container">
     <div class="instructions">
         <h3>📋 Import Format</h3>
-        <p>Paste the <code>fields</code> array from a canonical bitfield. Ranges like <code>"5..7"</code> and single bits like <code>"0"</code> are both accepted.</p>
+        <p>
+          Paste the bitfield's <code>fields</code> array as JSON or YAML.
+          Ranges like <code>"5..7"</code> and single bits like <code>"0"</code> are both accepted.
+        </p>
 
-        <div class="format-examples">
-        <div class="format-option">
-            <h4>Canonical IL Format</h4>
-            <pre class="example">[
+        <div class="format-tabs">
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'json'" (click)="activeFormatTab.set('json')">JSON (Parsnip IL)</button>
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'yaml'" (click)="activeFormatTab.set('yaml')">YAML</button>
+        </div>
+        <div class="format-tab-panel">
+          @switch (activeFormatTab()) {
+            @case ('json') {
+              <pre class="example">[
 {{"{"}} "name": "DEVICE_CONFIGURATION_LOCK", "type": "bool", "bits": "7", "description": "", "notes": "" {{"}"}},
 {{"{"}} "name": "UNDEFINED_BITS", "type": "uint", "bits": "5..7" {{"}"}},
 {{"{"}} "name": "SEVERITY", "type": "enum", "referenceType": "SeverityCodes", "bits": "0..3" {{"}"}}
 ]</pre>
-        </div>
+            }
+            @case ('yaml') {
+              <pre class="example">- name: DEVICE_CONFIGURATION_LOCK
+  type: bool
+  bits: "7"
+- name: UNDEFINED_BITS
+  type: uint
+  bits: "5..7"
+- name: SEVERITY
+  type: enum
+  referenceType: SeverityCodes
+  bits: "0..3"</pre>
+            }
+          }
         </div>
     </div>
 
@@ -27,7 +47,7 @@
         [(ngModel)]="inputText"
         (ngModelChange)="onInputChange()"
         class="bulk-textarea"
-        placeholder="Paste canonical bitfield.fields array here..."
+        placeholder="Paste JSON or YAML — we auto-detect."
         rows="10"></textarea>
 
         <div class="parse-controls">

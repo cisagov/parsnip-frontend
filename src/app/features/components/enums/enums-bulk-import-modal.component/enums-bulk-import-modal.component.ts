@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { EnumValueCreatePayload } from '../../../../models/enum.model';
+import { tryParseStructured } from '../../../../shared/bulk-parse.util';
 
 interface ParsedValue {
   enum_value: string;
@@ -28,6 +29,7 @@ export class EnumsBulkImportModalComponent {
   inputText = '';
   parsedValues = signal<ParsedValue[]>([]);
   parseError = signal<string | null>(null);
+  readonly activeFormatTab = signal<'csv' | 'tsv' | 'json' | 'yaml'>('csv');
 
   validCount = signal(0);
   invalidCount = signal(0);
@@ -51,8 +53,9 @@ export class EnumsBulkImportModalComponent {
     }
 
     try {
-      if (text.startsWith('[') || text.startsWith('{')) {
-        this.parseJSON(text);
+      const structured = tryParseStructured(text);
+      if (structured) {
+        this.parseStructuredItems(structured.items);
       } else {
         this.parseCSV(text);
       }
@@ -62,31 +65,24 @@ export class EnumsBulkImportModalComponent {
     }
   }
 
-  parseJSON(text: string) {
-    try {
-      const data = JSON.parse(text);
-      const array = Array.isArray(data) ? data : [data];
+  private parseStructuredItems(array: any[]) {
+    const parsed = array.map((item, index) => {
+      const rawValue = item.enum_value ?? item.field_value ?? item.value;
+      return this.validateValue(
+        {
+          enum_value: rawValue !== undefined && rawValue !== null ? String(rawValue) : '',
+          enum_value_name: item.enum_value_name || item.field_name || item.name || '',
+          enum_log_value:
+            item.enum_log_value || item.log_value || item.loggingValue || item.log || '',
+          enum_value_note:
+            item.enum_value_note || item.field_note || item.note || item.notes || '',
+        },
+        index,
+      );
+    });
 
-      const parsed = array.map((item, index) => {
-        const rawValue = item.enum_value ?? item.field_value ?? item.value;
-        return this.validateValue(
-          {
-            enum_value: rawValue !== undefined && rawValue !== null ? String(rawValue) : '',
-            enum_value_name: item.enum_value_name || item.field_name || item.name || '',
-            enum_log_value:
-              item.enum_log_value || item.log_value || item.loggingValue || item.log || '',
-            enum_value_note:
-              item.enum_value_note || item.field_note || item.note || item.notes || '',
-          },
-          index
-        );
-      });
-
-      this.parsedValues.set(parsed);
-      this.updateCounts();
-    } catch (e: any) {
-      throw new Error('Invalid JSON format: ' + e.message);
-    }
+    this.parsedValues.set(parsed);
+    this.updateCounts();
   }
 
   parseCSV(text: string) {

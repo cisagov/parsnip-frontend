@@ -6,30 +6,46 @@
   <div class="bulk-import-container">
     <div class="instructions">
       <h3>📋 Import Format</h3>
-      <p>Paste your data in one of the following formats:</p>
-      
-      <div class="format-examples">
-        <div class="format-option">
-          <h4>CSV Format (Recommended)</h4>
-          <pre class="example">offset, name, type, size, description, notes
+      <p>Paste your data in any of these formats — we auto-detect:</p>
+
+      <div class="format-tabs">
+        <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'csv'" (click)="activeFormatTab.set('csv')">CSV</button>
+        <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'tsv'" (click)="activeFormatTab.set('tsv')">TSV</button>
+        <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'json'" (click)="activeFormatTab.set('json')">JSON (Parsnip IL)</button>
+        <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'yaml'" (click)="activeFormatTab.set('yaml')">YAML</button>
+      </div>
+      <div class="format-tab-panel">
+        @switch (activeFormatTab()) {
+          @case ('csv') {
+            <pre class="example">offset, name, type, size, description, notes
 0, transaction_id, uint, 16, Transaction ID, MBAP Header field
 2, protocol_id, uint, 16, Protocol ID, Always 0 for Modbus
 4, length, uint, 16, Length field, Bytes following</pre>
-        </div>
-        
-        <div class="format-option">
-          <h4>Tab-Separated (TSV)</h4>
-          <pre class="example">0	transaction_id	uint	16	Transaction ID	MBAP field
+          }
+          @case ('tsv') {
+            <pre class="example">0	transaction_id	uint	16	Transaction ID	MBAP field
 2	protocol_id	uint	16	Protocol ID	Always 0</pre>
-        </div>
-
-        <div class="format-option">
-          <h4>JSON Format</h4>
-          <pre class="example">[
+          }
+          @case ('json') {
+            <p class="example-hint">JSON is also the Parsnip IL shape — an object's <code>fields</code> array from an IL <code>objects.json</code> works verbatim.</p>
+            <pre class="example">[
 {{"{"}} "offset": 0, "name": "transaction_id", "type": "uint", "size": 16, "description": "Transaction ID" {{"}"}},
 {{"{"}} "offset": 2, "name": "protocol_id", "type": "uint", "size": 16, "description": "Protocol ID" {{"}"}}
 ]</pre>
-        </div>
+          }
+          @case ('yaml') {
+            <pre class="example">- offset: 0
+  name: transaction_id
+  type: uint
+  size: 16
+  description: Transaction ID
+- offset: 2
+  name: protocol_id
+  type: uint
+  size: 16
+  description: Protocol ID</pre>
+          }
+        }
       </div>
 
       <div class="type-reference">
@@ -57,7 +73,7 @@
         [(ngModel)]="inputText"
         (ngModelChange)="onInputChange()"
         class="bulk-textarea"
-        placeholder="Paste CSV, TSV, or JSON data here..."
+        placeholder="Paste CSV, TSV, JSON, or YAML — we auto-detect."
         rows="12"></textarea>
       
       <div class="parse-controls">

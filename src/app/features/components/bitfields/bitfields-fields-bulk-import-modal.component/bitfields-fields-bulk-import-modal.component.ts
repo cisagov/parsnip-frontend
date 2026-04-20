@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { BitfieldFieldCreatePayload } from '../../../../models/bitfield.model';
+import { tryParseStructured } from '../../../../shared/bulk-parse.util';
 
 interface ParsedField extends BitfieldFieldCreatePayload {
   valid: boolean;
@@ -29,6 +30,7 @@ export class BitfieldsFieldsBulkImportModalComponent {
   parseError = signal<string | null>(null);
   validCount = signal(0);
   invalidCount = signal(0);
+  readonly activeFormatTab = signal<'json' | 'yaml'>('json');
 
   onInputChange() {
     if (!this.inputText.trim()) {
@@ -46,16 +48,16 @@ export class BitfieldsFieldsBulkImportModalComponent {
       this.parseError.set('No data provided');
       return;
     }
-    try {
-      const data = JSON.parse(text);
-      const array = Array.isArray(data) ? data : [data];
-      const parsed = array.map((item, idx) => this.normalizeAndValidate(item, idx));
-      this.parsedFields.set(parsed);
-      this.updateCounts();
-    } catch (e: any) {
-      this.parseError.set('Invalid JSON format: ' + (e?.message || e));
+    const result = tryParseStructured(text);
+    if (!result) {
+      this.parseError.set('Could not parse input as JSON or YAML.');
       this.parsedFields.set([]);
+      return;
     }
+
+    const parsed = result.items.map((item, idx) => this.normalizeAndValidate(item, idx));
+    this.parsedFields.set(parsed);
+    this.updateCounts();
   }
 
   private parseBits(raw: any): { starting_bit: number | null; ending_bit: number | null; display: string } {

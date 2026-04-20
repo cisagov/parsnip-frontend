@@ -15,6 +15,7 @@ import { ObjectService } from '../../../../services/object.service';
 import { SwitchService } from '../../../../services/switch.service';
 import { ConfigurationService } from '../../../../services/configuration.service';
 import { ParserContextService } from '../../../../services/parser-context.service';
+import { tryParseStructured } from '../../../../shared/bulk-parse.util';
 
 // Built-in field types accepted by the backend (mirrors VALID_FIELD_TYPES
 // in parsnip-backend/api/models/base.py).
@@ -80,6 +81,7 @@ export class ObjectsFieldsBulkImportModalComponent {
 
   inputText = '';
   parsedFields = signal<ParsedField[]>([]);
+  readonly activeFormatTab = signal<'csv' | 'tsv' | 'json' | 'yaml'>('csv');
   parseError = signal<string | null>(null);
 
   validCount = signal(0);
@@ -148,8 +150,9 @@ export class ObjectsFieldsBulkImportModalComponent {
     }
 
     try {
-      if (text.startsWith('[') || text.startsWith('{')) {
-        this.parseJSON(text);
+      const structured = tryParseStructured(text);
+      if (structured) {
+        this.parseStructuredItems(structured.items);
       } else {
         this.parseCSV(text);
       }
@@ -159,20 +162,12 @@ export class ObjectsFieldsBulkImportModalComponent {
     }
   }
 
-  parseJSON(text: string) {
-    try {
-      const data = JSON.parse(text);
-      const array = Array.isArray(data) ? data : [data];
-
-      const parsed = array.map((item, index) =>
-        this.validateField(this.normalizeJsonField(item, index), index)
-      );
-
-      this.parsedFields.set(parsed);
-      this.updateCounts();
-    } catch (e: any) {
-      throw new Error('Invalid JSON format: ' + e.message);
-    }
+  private parseStructuredItems(array: any[]) {
+    const parsed = array.map((item, index) =>
+      this.validateField(this.normalizeJsonField(item, index), index),
+    );
+    this.parsedFields.set(parsed);
+    this.updateCounts();
   }
 
   parseCSV(text: string) {

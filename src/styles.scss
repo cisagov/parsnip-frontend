@@ -411,6 +411,63 @@ button {
   display: inline-flex;
 }
 
+/* Shared bulk-import format-tab widget. One tab button row + a panel that
+   reveals the example for the active format. Used by every *-bulk-import
+   modal so the pattern reads the same across enums/bitfields/objects/switches. */
+.format-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.format-tab {
+  background: transparent;
+  border: none;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-light);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.format-tab:hover {
+  color: var(--text-dark);
+}
+
+.format-tab.active {
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
+}
+
+.format-tab-panel {
+  padding: 4px 2px;
+}
+
+.format-tab-panel pre.example {
+  margin: 0;
+  padding: 12px 14px;
+  background: #fafafa;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: pre;
+  overflow-x: auto;
+  color: var(--text-dark);
+}
+
+.format-tab-panel .example-hint {
+  font-size: 13px;
+  color: var(--text-light);
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+
 /* Shared icon-only action button. .danger paints it red for delete. */
 .icon-btn {
   border: none;

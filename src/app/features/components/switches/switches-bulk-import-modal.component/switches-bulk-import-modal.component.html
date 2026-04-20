@@ -6,17 +6,24 @@
     <div class="bulk-import-container">
     <div class="instructions">
         <h3>📋 Import Format</h3>
-        <p>Paste a JSON array of switch objects. Canonical IL <code>switches.json</code> works verbatim.</p>
+        <p>
+          Switches have nested options + actions, so we accept JSON or YAML —
+          CSV/TSV can't express the tree shape.
+        </p>
 
-        <div class="format-examples">
-        <div class="format-option">
-            <h4>Canonical IL Format</h4>
-            <p class="example-hint">
-              Each switch needs <code>name</code>, a primary enum-typed <code>dependsOn</code>, and at least one <code>option</code>.
-              Referenced enums (dependency <code>referenceType</code>) must already exist in this parser.
-              <code>additionalDependsOn</code>, <code>defaultAction</code>, and per-action <code>inputs</code> are all accepted.
-            </p>
-            <pre class="example">[
+        <div class="format-tabs">
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'json'" (click)="activeFormatTab.set('json')">JSON (Parsnip IL)</button>
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'yaml'" (click)="activeFormatTab.set('yaml')">YAML</button>
+        </div>
+        <div class="format-tab-panel">
+          <p class="example-hint">
+            Each switch needs <code>name</code>, a primary enum-typed <code>dependsOn</code>, and at least one <code>option</code>.
+            Referenced enums (dependency <code>referenceType</code>) must already exist in this parser.
+            <code>additionalDependsOn</code>, <code>defaultAction</code>, and per-action <code>inputs</code> are all accepted.
+          </p>
+          @switch (activeFormatTab()) {
+            @case ('json') {
+              <pre class="example">[
 {{"{"}}
   "name": "AddressSwitch",
   "dependsOn": {{"{"}} "name": "addressType", "type": "enum", "referenceType": "AddressType", "scope": "general" {{"}"}},
@@ -26,7 +33,27 @@
   ]
 {{"}"}}
 ]</pre>
-        </div>
+            }
+            @case ('yaml') {
+              <pre class="example">- name: AddressSwitch
+  dependsOn:
+    name: addressType
+    type: enum
+    referenceType: AddressType
+    scope: general
+  options:
+    - value: POLLING_ADDRESS
+      action:
+        name: addressV4
+        type: uint
+        size: 8
+    - value: UNIQUE_ADDRESS
+      action:
+        name: addressV6
+        type: bytes
+        size: 40</pre>
+            }
+          }
         </div>
     </div>
 
@@ -37,7 +64,7 @@
         [(ngModel)]="inputText"
         (ngModelChange)="onInputChange()"
         class="bulk-textarea"
-        placeholder="Paste canonical switches.json array here..."
+        placeholder="Paste JSON or YAML — we auto-detect."
         rows="12"></textarea>
 
         <div class="parse-controls">

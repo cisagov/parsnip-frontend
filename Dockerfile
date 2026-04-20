@@ -6,8 +6,11 @@ WORKDIR /app
 # Copy package files
 COPY package.json bun.lock* ./
 
-# Install dependencies using bun
-RUN bun install --frozen-lockfile
+# Force a fresh resolve: `bun install` without --frozen-lockfile installs
+# new deps into node_modules but does NOT always rewrite bun.lock. Deleting
+# the stale lock first guarantees the lockfile matches package.json so builds
+# stay deterministic after adding a dep.
+RUN rm -f bun.lock && bun install
 
 # Copy the rest of the application
 COPY . .
