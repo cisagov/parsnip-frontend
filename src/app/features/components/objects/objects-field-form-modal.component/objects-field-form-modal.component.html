@@ -113,13 +113,61 @@
         @if (formData.type === 'bytes') {
         <div class="form-group">
             <label for="size">Byte Size</label>
-            <input 
-            type="number" 
-            id="size" 
-            name="size" 
-            [(ngModel)]="formData.size" 
+            <input
+            type="number"
+            id="size"
+            name="size"
+            [(ngModel)]="formData.size"
             class="form-control"
             placeholder="Number of bytes (optional if variable-length)">
+        </div>
+        }
+
+        <!-- Conditional: Float width (IEEE 754: 32 = f32, 64 = f64) -->
+        @if (formData.type === 'float') {
+        <div class="form-group">
+            <label for="size">Float Size *</label>
+            <select id="size" name="size" [(ngModel)]="formData.size" required class="form-control">
+            <option value="">-- Select Size --</option>
+            <option value="32">32-bit (f32)</option>
+            <option value="64">64-bit (f64)</option>
+            </select>
+            <small class="help-text">
+                IEEE 754 width in bits.
+            </small>
+        </div>
+        }
+
+        <!-- Conditional: Address size (IPv4 = 32, IPv6 = 128) -->
+        @if (formData.type === 'addr') {
+        <div class="form-group">
+            <label for="size">Address Size *</label>
+            <select id="size" name="size" [(ngModel)]="formData.size" required class="form-control">
+            <option value="">-- Select Size --</option>
+            <option value="32">32-bit (IPv4)</option>
+            <option value="128">128-bit (IPv6)</option>
+            </select>
+            <small class="help-text">
+                Address width in bits. IPv4 is 32; IPv6 is 128.
+            </small>
+        </div>
+        }
+
+        <!-- Conditional: Custom user-defined type size (e.g. Date = 24) -->
+        @if (isUserDefinedType(formData.type)) {
+        <div class="form-group">
+            <label for="size">{{ formData.type }} Size (bits) *</label>
+            <input
+            type="number"
+            id="size"
+            name="size"
+            [(ngModel)]="formData.size"
+            required
+            class="form-control"
+            placeholder="Bit width for this custom type (e.g. 24)">
+            <small class="help-text">
+                Custom types carry an explicit bit-width in the canonical IL.
+            </small>
         </div>
         }
 
@@ -240,11 +288,12 @@
             <label for="list_reference_type">
                 List of {{ formData.element_type === 'enum' ? 'Enums' : formData.element_type === 'bitfield' ? 'Bitfields' : 'Objects' }} - Select Type *
             </label>
-            <select 
-                id="list_reference_type" 
-                name="list_reference_type" 
-                [(ngModel)]="formData.reference_type" 
-                required 
+            <select
+                id="list_reference_type"
+                name="list_reference_type"
+                [(ngModel)]="formData.reference_type"
+                (change)="onReferenceSelected()"
+                required
                 class="form-control">
                 <option value="">-- Select {{ formData.element_type }} --</option>
                 @for (ref of getListReferenceOptions(); track ref) {
@@ -255,6 +304,35 @@
                 List will contain multiple {{ formData.reference_type || formData.element_type }} items
             </small>
             </div>
+
+            @if (formData.reference_type) {
+                <div class="form-group scope-info nested">
+                <label>
+                    <input
+                    type="checkbox"
+                    [(ngModel)]="useCustomScope"
+                    name="use_custom_scope">
+                    Customize reference scope (by default, inherits from referenced {{ formData.element_type }})
+                </label>
+
+                @if (useCustomScope) {
+                    <input
+                    type="text"
+                    id="list_reference_scope"
+                    name="reference_scope"
+                    [(ngModel)]="formData.reference_scope"
+                    class="form-control"
+                    placeholder="e.g., general, protocol, application">
+                    <small class="help-text">Custom scope - normally this inherits from the referenced {{ formData.element_type }}</small>
+                } @else {
+                    <div class="inherited-scope">
+                    <small class="help-text">
+                        Scope will be inherited from <strong>{{ formData.reference_type }}</strong>
+                    </small>
+                    </div>
+                }
+                </div>
+            }
         }
         }
     </div>

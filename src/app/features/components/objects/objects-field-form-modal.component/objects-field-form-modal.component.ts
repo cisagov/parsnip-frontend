@@ -181,6 +181,9 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
         conditional_fields_str: '',
         until_condition_str: '',
       };
+      // Reopen must re-display and preserve a stored reference_scope; without
+      // this, onSubmit() drops it because useCustomScope gates emission.
+      this.useCustomScope = !!(field.object_field_reference_scope || '').trim();
 
       this.inputsList.set([]);
       this.additionalInputsList.set([]);
@@ -229,6 +232,7 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
         value: '',
         minus: '',
       };
+      this.useCustomScope = false;
       this.showAdvanced.set(false);
     }
   }
