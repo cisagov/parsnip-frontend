@@ -28,7 +28,7 @@
   <!-- The stack -->
   <section class="doc-section">
     <h2>The stack</h2>
-    <p>Three moving parts sit between the analyst's spec and the running Zeek sensor:</p>
+    <p>Four moving parts sit between the analyst's spec and the running Zeek sensor:</p>
 
     <div class="stack-grid">
       <div class="stack-card">
@@ -51,11 +51,21 @@
       </div>
       <div class="stack-card">
         <div class="stack-badge">3</div>
-        <h3>Backend + compiler</h3>
+        <h3>Backend + database</h3>
         <p>
-          Flask/SQLAlchemy/Postgres stores IL entities. On export, a Python compiler turns an IL bundle into a
-          zipped parser package (Spicy <span class="inline-code">.spicy</span>, Zeek
-          <span class="inline-code">.zeek</span>, and event files) ready to drop into a Zeek plugin.
+          Flask/SQLAlchemy on Postgres. Stores every entity you author, runs preflight validation, and on
+          <em>Export</em> bundles the parser's IL into a <span class="inline-code">.pil</span> zip. That zip
+          is an intermediate artifact — the Zeek parser itself hasn't been generated yet.
+        </p>
+      </div>
+      <div class="stack-card">
+        <div class="stack-badge">4</div>
+        <h3>Compiler (CLI)</h3>
+        <p>
+          Python CLI that consumes a <span class="inline-code">.pil</span> and emits the actual Zeek parser
+          source tree — Spicy <span class="inline-code">.spicy</span>, Zeek <span class="inline-code">.zeek</span>,
+          event-handler stubs. Today this runs outside the GUI: <span class="inline-code">docker compose run
+          --rm compiler /input /output</span>.
         </p>
       </div>
     </div>
@@ -87,6 +97,13 @@
         (<span class="inline-code">.pil</span> zip). The backend runs a preflight check at export time and
         surfaces diagnostics (unknown field types, missing references, sub-byte enums that need a bitfield
         container, and so on) rather than producing an invalid parser.
+      </li>
+      <li>
+        <strong>Compile (CLI only, today).</strong> The <span class="inline-code">.pil</span> is an
+        intermediate artifact — to get a working Zeek parser you unzip it into
+        <span class="inline-code">compiler-input/</span> and run the compiler:
+        <span class="inline-code">docker compose run --rm compiler /input /output</span>. The generated
+        Spicy/Zeek source tree lands in <span class="inline-code">compiler-output/</span>.
       </li>
       <li>
         <strong><a routerLink="/import">Import</a>.</strong> Load an existing PIL bundle back into the GUI
@@ -286,14 +303,39 @@
       partially represented in the IL but not emitted.
     </p>
     <ul>
-      <li>Integer primitives up to 64 bits, signed + unsigned, big + little endian.</li>
-      <li>Enumerations (1–64 bit), bitfields (8/16/32/64 bit), objects, switches, dependencies.</li>
-      <li>Conditional fields (AND/OR over <span class="inline-code">(indicator, operator, value)</span>) and until-terminated lists.</li>
-      <li>Scoped references across enums, bitfields, objects, switches.</li>
-      <li>User-declared types backed by C++ converters in a conversion file.</li>
-      <li>TCP, UDP, and Layer-2 attachments with port tuples and <span class="inline-code">ethernet_protocol_number</span>.</li>
-      <li>Zeek DPD signature files.</li>
-      <li>PIL export + import for round-tripping the full parser state.</li>
+      <li>
+        <strong>Primitive field types:</strong>
+        <span class="inline-code">uint</span> / <span class="inline-code">int</span> (8 / 16 / 24 / 32 / 64 bit, signed + unsigned),
+        <span class="inline-code">addr</span> (32 / 64 / 128 bit — IPv4 / IPv6 / extended),
+        <span class="inline-code">float</span>, <span class="inline-code">bool</span>, <span class="inline-code">bytes</span>, <span class="inline-code">void</span>.
+      </li>
+      <li>
+        <strong>Endianness:</strong> <span class="inline-code">big</span> and <span class="inline-code">little</span> on every sized primitive, every enum, and every bitfield.
+      </li>
+      <li>
+        <strong>Structured entities:</strong> enumerations (1–64 bit), bitfields (8 / 16 / 24 / 32 / 64 bit containers), objects, switches, and dependencies.
+      </li>
+      <li>
+        <strong>Lists:</strong> <span class="inline-code">list</span> fields with an <span class="inline-code">element_type</span> of any valid primitive or reference type. Terminated by an <em>until conditional</em> or a fixed count.
+      </li>
+      <li>
+        <strong>Conditional fields:</strong> grouped <span class="inline-code">(indicator, operator, value)</span> tuples combined with AND/OR. Fields only parse when the predicate holds.
+      </li>
+      <li>
+        <strong>References:</strong> scoped <span class="inline-code">enum</span> / <span class="inline-code">object</span> / <span class="inline-code">bitfield</span> / <span class="inline-code">switch</span> lookups from object fields, switch actions, and dependencies.
+      </li>
+      <li>
+        <strong>User-declared types:</strong> analyst-named types backed by C++ converter functions bundled into the parser's conversion file.
+      </li>
+      <li>
+        <strong>Transport attachment:</strong> TCP, UDP, or Layer-2 with port tuples and a numeric <span class="inline-code">ethernet_protocol_number</span>. TCP and UDP can coexist on the same parser.
+      </li>
+      <li>
+        <strong>Zeek signatures:</strong> optional DPD signature file for content-based protocol detection.
+      </li>
+      <li>
+        <strong>Round-trip portability:</strong> PIL export + import, so a parser authored in the GUI can be committed to git and re-loaded later without loss.
+      </li>
     </ul>
     <p class="hint">
       When in doubt, build it in the GUI and run <strong>Review</strong>. If Review is clean and Export
