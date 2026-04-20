@@ -157,6 +157,65 @@
     }
   }
 
+  /* Entity-types tabbed explorer. Centered heading + tab row, single content
+     panel that fades in whenever the selected tab changes. */
+  .entity-section .entity-heading {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .entity-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 auto 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .entity-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-light);
+    cursor: pointer;
+    border-radius: 999px;
+    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .entity-tab:hover {
+    color: var(--text-dark);
+    background: #fafafa;
+  }
+
+  .entity-tab.active {
+    color: white;
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+  }
+
+  .entity-panel {
+    animation: entity-fade-in 220ms ease;
+  }
+
+  /* Re-run the animation every time the active tab changes. The [data-tab]
+     attribute switches on each click, so Angular keys on it and re-applies
+     the keyframes — giving us the fade without any JS timing logic. */
+  @keyframes entity-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   .entity-row {
     padding: 14px 0;
     border-top: 1px solid #f0f0f0;
