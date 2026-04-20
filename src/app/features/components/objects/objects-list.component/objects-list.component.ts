@@ -95,10 +95,6 @@ export class ObjectsListComponent implements OnInit {
     this.showFormModal.set(true);
   }
 
-  onAddComponent(objectId: number) {
-    console.log('Add component to object:', objectId);
-  }
-
   onEdit(objectId: number) {
     this.objectService.getObject(objectId).subscribe({
       next: (object) => {
