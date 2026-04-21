@@ -6,7 +6,7 @@ This repo is self-contained — it has its own `docker-compose.yml` for standalo
 
 ## App shape
 
-- `src/app/pages/` — routed pages. `home`, `instructions`, `parsers` (list), `components` (tabbed Enums / Bitfields / Objects / Switches, parser-scoped), `review`, `export`, `import`.
+- `src/app/pages/` — routed pages. `home`, `overview`, `parsers` (list), `components` (tabbed Enums / Bitfields / Objects / Switches, parser-scoped), `review`, `export`, `import`, `compile`.
 - `src/app/features/components/` — entity feature folders. Each folder has a list, expanded-view, detail, form-modal, bulk-import-modal, and delete-modal where applicable: `enums/`, `bitfields/`, `objects/`, `switches/`, `parsers/` (with `user-type-form-modal` for configuration CustomFieldTypes).
 - `src/app/shared/` — `dependency-form-modal`, `scope-modal`, `parser-selector`, `modal`, `icon`, `toast`.
 - `src/app/services/` — id-based API clients (`object.service`, `switch.service`, `enum.service`, `bitfield.service`, `configuration.service`, `parser-api.service`), plus `parser-context.service` (id-only) and `toast.services`.
@@ -21,7 +21,7 @@ Handled by `src/app/app.routes.ts`:
 - `/parsers`, `/parsers/:parserId`
 - `/components`, `/components/:parserId`
 - `/components/:parserId/{enums|bitfields|objects|switches}/:id`
-- `/review`, `/export`, `/import`, `/instructions`, `/`
+- `/review`, `/export`, `/import`, `/compile`, `/overview`, `/`
 
 Entity detail routes use integer ids, not names.
 
@@ -34,6 +34,7 @@ Two authoring surfaces. Single-entity forms are the default path; bulk-import is
 - **Edit-reopen hydration** — modals `forkJoin` their hydration GETs and gate submit behind a `hydrating` signal so a pre-hydration save can't clobber typed values with stale data.
 - **Atomic saves** — object-field advanced children save through `POST /object_fields/<id>/upsert-advanced`; switch edits save through `POST /switches/<id>/upsert-tree`. No client-side clear-then-rebuild.
 - **Import / Export** — `/import` uploads a `.pil` bundle as a new parser. `/export` downloads a single `.pil` package via `POST /parsers/{id}/generate_il` with inline preflight diagnostics.
+- **Compile** — `/compile` uploads a `.pil` to `POST /parsers/compile`, which the backend proxies to the compiler microservice (parsnip compiler + `spicyz`). Returns the full artifact tree (source + `.hlto`) as a zipped bundle that auto-downloads on success, plus collapsible panels for the compiler and `spicyz` logs. Failure surfaces as an inline 422 with both logs open.
 
 ## API routing
 
