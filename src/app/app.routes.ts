@@ -71,6 +71,11 @@ export const routes: Routes = [
       .then(m => m.ImportComponent)
   },
   {
+    path: 'compile',
+    loadComponent: () => import('./pages/compile/compile.component')
+      .then(m => m.CompileComponent)
+  },
+  {
     path: '**',
     redirectTo: '/'
   }

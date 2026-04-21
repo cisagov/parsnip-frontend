@@ -1,0 +1,122 @@
+<div class="container">
+  <h1>Compile</h1>
+  <p class="subtitle">
+    Upload a <code>.pil</code> bundle to run the parsnip compiler and
+    <code>spicyz</code> against it. Returns <code>.hlto</code> artifacts plus the
+    full compile log.
+  </p>
+
+  @if (!selectedFile() && !result() && !errorResult()) {
+    <div
+      class="drop-zone"
+      [class.dragging]="dragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <div class="drop-icon">⚙️</div>
+      <p class="drop-primary">Drop a <code>.pil</code> file here</p>
+      <p class="drop-secondary">or</p>
+      <label class="btn btn-primary">
+        Choose file
+        <input type="file" accept=".pil,.zip" (change)="onFilePicked($event)" hidden />
+      </label>
+      <p class="hint">Use a file produced by the Export page, or any parsnip IL bundle.</p>
+    </div>
+  }
+
+  @if (selectedFile() && !result() && !errorResult()) {
+    <div class="card file-card">
+      <div class="file-row">
+        <div>
+          <div class="file-name">{{ selectedFile()!.name }}</div>
+          <div class="file-size">{{ (selectedFile()!.size / 1024).toFixed(1) }} KB</div>
+        </div>
+        <button class="btn btn-secondary" (click)="clearSelection()" [disabled]="compiling()">
+          Change file
+        </button>
+      </div>
+
+      @if (compiling()) {
+        <div class="compile-progress">
+          <div class="spinner"></div>
+          <div class="compile-progress-text">
+            <div class="compile-progress-title">Compiling…</div>
+            <div class="compile-progress-detail">
+              Running the parsnip compiler and <code>spicyz</code> on your parser.
+              A full protocol (think HART-IP) takes roughly 5&ndash;6 minutes while
+              <code>spicyz</code> JIT-compiles the generated C++ hooks.
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (errorMessage() && !compiling()) {
+        <div class="error-panel">
+          <div class="error-title">{{ errorMessage() }}</div>
+        </div>
+      }
+
+      <div class="actions">
+        <button
+          class="btn btn-primary btn-large"
+          (click)="startCompile()"
+          [disabled]="compiling()"
+        >
+          {{ compiling() ? 'Compiling…' : 'Compile' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (result(); as r) {
+    <div class="card result-card success">
+      <div class="result-icon">✅</div>
+      <h3>Compiled</h3>
+      <p class="result-summary">
+        The parsnip compiler produced the source tree and <code>spicyz</code> linked it into
+        a Zeek-loadable <code>.hlto</code>. The artifact bundle has been saved to your Downloads folder.
+      </p>
+
+      <div class="actions">
+        <button class="btn btn-primary" (click)="downloadArtifact()">Download again</button>
+        <button class="btn btn-secondary" (click)="clearSelection()">Compile another</button>
+      </div>
+
+      <details class="log-panel">
+        <summary>parsnip compiler output</summary>
+        <pre>{{ r.compile_log || '(no output)' }}</pre>
+      </details>
+
+      <details class="log-panel">
+        <summary>spicyz output</summary>
+        <pre>{{ r.spicyz_log || '(no output)' }}</pre>
+      </details>
+    </div>
+  }
+
+  @if (errorResult(); as r) {
+    <div class="card result-card failure">
+      <div class="result-icon">❌</div>
+      <h3>Compile failed</h3>
+      <p class="result-summary">
+        {{ errorMessage() || 'The toolchain reported an error.' }}
+        See the logs below for the exact diagnostic.
+      </p>
+
+      <div class="actions">
+        <button class="btn btn-secondary" (click)="clearSelection()">Try another file</button>
+      </div>
+
+      <details class="log-panel" open>
+        <summary>parsnip compiler output</summary>
+        <pre>{{ r.compile_log || '(no output)' }}</pre>
+      </details>
+
+      <details class="log-panel" open>
+        <summary>spicyz output</summary>
+        <pre>{{ r.spicyz_log || '(no output)' }}</pre>
+      </details>
+    </div>
+  }
+</div>

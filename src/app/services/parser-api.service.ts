@@ -52,6 +52,21 @@ export class ParserApiService {
     }
     return this.api.postMultipart<ParserImportResult>('/parsers/import', form);
   }
+
+  compileParser(file: File): Observable<CompileResult> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.api.postMultipart<CompileResult>('/parsers/compile', form);
+  }
+}
+
+export interface CompileResult {
+  ok: boolean;
+  artifact_zip_b64?: string;
+  compile_log: string;
+  spicyz_log: string;
+  stage?: string;
+  error?: string;
 }
 
 export interface ParserImportResult {

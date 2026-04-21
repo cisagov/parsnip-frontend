@@ -60,12 +60,13 @@
       </div>
       <div class="stack-card">
         <div class="stack-badge">4</div>
-        <h3>Compiler (CLI)</h3>
+        <h3>Compiler + Zeek toolchain</h3>
         <p>
-          Python CLI that consumes a <span class="inline-code">.pil</span> and emits the actual Zeek parser
+          The Python compiler consumes a <span class="inline-code">.pil</span> and emits a full Zeek parser
           source tree — Spicy <span class="inline-code">.spicy</span>, Zeek <span class="inline-code">.zeek</span>,
-          event-handler stubs. Today this runs outside the GUI: <span class="inline-code">docker compose run
-          --rm compiler /input /output</span>.
+          event files. The <a routerLink="/compile">Compile</a> tab drives this end-to-end: it runs the
+          compiler, then invokes <span class="inline-code">spicyz</span> to link everything into a Zeek-loadable
+          <span class="inline-code">.hlto</span>, and returns the full artifact bundle plus the toolchain logs.
         </p>
       </div>
     </div>
@@ -99,11 +100,13 @@
         container, and so on) rather than producing an invalid parser.
       </li>
       <li>
-        <strong>Compile (CLI only, today).</strong> The <span class="inline-code">.pil</span> is an
-        intermediate artifact — to get a working Zeek parser you unzip it into
-        <span class="inline-code">compiler-input/</span> and run the compiler:
-        <span class="inline-code">docker compose run --rm compiler /input /output</span>. The generated
-        Spicy/Zeek source tree lands in <span class="inline-code">compiler-output/</span>.
+        <strong><a routerLink="/compile">Compile</a>.</strong> Upload the <span class="inline-code">.pil</span>
+        and the backend runs the parsnip compiler followed by <span class="inline-code">spicyz</span> to
+        produce the final Zeek-loadable <span class="inline-code">.hlto</span>. The UI returns the full
+        artifact tree (Spicy, Zeek, conversion code) plus the compiler and <span class="inline-code">spicyz</span>
+        logs so any build error is surfaced right there. The CLI path
+        (<span class="inline-code">docker compose run --rm compiler /input /output</span>) still works for
+        scripted use.
       </li>
       <li>
         <strong><a routerLink="/import">Import</a>.</strong> Load an existing PIL bundle back into the GUI

@@ -1,0 +1,253 @@
+h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+  color: var(--text-dark);
+}
+
+.subtitle {
+  color: var(--text-light);
+  margin-bottom: 32px;
+}
+
+.drop-zone {
+  text-align: center;
+  padding: 48px 20px;
+  background: white;
+  border: 2px dashed var(--border-color);
+  border-radius: 12px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.drop-zone.dragging {
+  background: #fff9f0;
+  border-color: var(--primary-color);
+}
+
+.drop-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.drop-primary {
+  font-size: 18px;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+
+.drop-secondary {
+  color: var(--text-light);
+  margin: 8px 0 16px;
+}
+
+.hint {
+  margin-top: 20px;
+  color: var(--text-light);
+  font-size: 13px;
+}
+
+.card {
+  background: white;
+  border-radius: 8px;
+  box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.08));
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.file-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.file-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.file-name {
+  font-weight: 600;
+  color: var(--text-dark);
+  font-family: var(--font-mono, monospace);
+}
+
+.file-size {
+  color: var(--text-light);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.compile-progress {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  background: #fff9f0;
+  border: 1px solid var(--primary-soft, #ffe3c4);
+  border-radius: 8px;
+  padding: 16px 18px;
+}
+
+.spinner {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(236, 148, 58, 0.2);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: compile-spin 1s linear infinite;
+}
+
+@keyframes compile-spin {
+  to { transform: rotate(360deg); }
+}
+
+.compile-progress-text {
+  flex: 1;
+}
+
+.compile-progress-title {
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 6px;
+}
+
+.compile-progress-detail {
+  color: var(--text-light);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.compile-progress-detail code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  background: rgba(0, 0, 0, 0.04);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.error-panel {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 12px 16px;
+}
+
+.error-title {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover, #e88a2e);
+}
+
+.btn-primary:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+.btn-large {
+  padding: 14px 28px;
+  font-size: 15px;
+}
+
+.btn-secondary {
+  background: #f0f0f0;
+  color: var(--text-dark);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #e0e0e0;
+}
+
+label.btn {
+  display: inline-block;
+}
+
+.result-card {
+  text-align: center;
+}
+
+.result-card h3 {
+  color: var(--text-dark);
+  margin-bottom: 12px;
+}
+
+.result-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.result-summary {
+  color: var(--text-light);
+  margin: 0 auto 24px;
+  max-width: 540px;
+}
+
+.result-card.success {
+  border-left: 4px solid #2e7d32;
+}
+
+.result-card.failure {
+  border-left: 4px solid #b91c1c;
+}
+
+.result-card .actions {
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.log-panel {
+  margin-top: 16px;
+  text-align: left;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: #fafafa;
+}
+
+.log-panel summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+  font-size: 13px;
+  user-select: none;
+}
+
+.log-panel[open] summary {
+  border-bottom: 1px solid var(--border-color);
+  background: #f3f4f6;
+}
+
+.log-panel pre {
+  margin: 0;
+  padding: 12px 14px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  color: #1f2937;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
