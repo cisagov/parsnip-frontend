@@ -52,6 +52,10 @@
   color: var(--primary-soft);
 }
 
+.nav-link-right {
+  margin-left: auto;
+}
+
 .nav-link.active {
   color: white;
   border-bottom-color: var(--primary-color);
