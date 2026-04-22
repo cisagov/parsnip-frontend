@@ -58,7 +58,72 @@ export class ParserApiService {
     form.append('file', file);
     return this.api.postMultipart<CompileResult>('/parsers/compile', form);
   }
+
+  /**
+   * Stream the compile as it runs. Yields one {@link CompileEvent} per NDJSON
+   * line from the backend. The terminator event (`done` or `error`) carries the
+   * full accumulated logs + (on success) the artifact zip; callers should stop
+   * iterating after they see one.
+   */
+  async *compileParserStreamed(file: File): AsyncGenerator<CompileEvent, void, void> {
+    const form = new FormData();
+    form.append('file', file);
+    const resp = await fetch('/api/parsers/compile', { method: 'POST', body: form });
+    if (!resp.body) {
+      throw new Error('compile response had no body stream');
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let newlineIndex: number;
+        while ((newlineIndex = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, newlineIndex);
+          buffer = buffer.slice(newlineIndex + 1);
+          if (!line.trim()) continue;
+          try {
+            yield JSON.parse(line) as CompileEvent;
+          } catch (err) {
+            console.warn('compile stream: ignoring unparseable line', line, err);
+          }
+        }
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        try {
+          yield JSON.parse(buffer) as CompileEvent;
+        } catch (err) {
+          console.warn('compile stream: ignoring trailing unparseable fragment', buffer, err);
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
 }
+
+export type CompileEvent =
+  | { type: 'log'; stream: 'compiler' | 'spicyz'; line: string }
+  | { type: 'stage'; stage: 'parsnip-compiler' | 'spicyz' }
+  | {
+      type: 'done';
+      artifact_zip_b64: string;
+      compile_log: string;
+      spicyz_log: string;
+    }
+  | {
+      type: 'error';
+      stage?: string;
+      error?: string;
+      compile_log: string;
+      spicyz_log: string;
+    };
 
 export interface CompileResult {
   ok: boolean;

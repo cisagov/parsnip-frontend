@@ -41,17 +41,18 @@
         <div class="compile-progress">
           <div class="spinner"></div>
           <div class="compile-progress-text">
-            <div class="compile-progress-title">Compiling…</div>
+            <div class="compile-progress-title">
+              Compiling{{ stageLabel() ? ' · ' + stageLabel() : '' }}…
+            </div>
             <div class="compile-progress-detail">
               Running the parsnip compiler and <code>spicyz</code> on your parser.
-              A full protocol (think HART-IP) takes roughly 5&ndash;6 minutes while
-              <code>spicyz</code> JIT-compiles the generated C++ hooks.
+              Progress streams into the log panels below as it runs.
             </div>
           </div>
         </div>
       }
 
-      @if (errorMessage() && !compiling()) {
+      @if (errorMessage() && !compiling() && !errorResult()) {
         <div class="error-panel">
           <div class="error-title">{{ errorMessage() }}</div>
         </div>
@@ -82,16 +83,6 @@
         <button class="btn btn-primary" (click)="downloadArtifact()">Download again</button>
         <button class="btn btn-secondary" (click)="clearSelection()">Compile another</button>
       </div>
-
-      <details class="log-panel">
-        <summary>parsnip compiler output</summary>
-        <pre>{{ r.compile_log || '(no output)' }}</pre>
-      </details>
-
-      <details class="log-panel">
-        <summary>spicyz output</summary>
-        <pre>{{ r.spicyz_log || '(no output)' }}</pre>
-      </details>
     </div>
   }
 
@@ -107,16 +98,32 @@
       <div class="actions">
         <button class="btn btn-secondary" (click)="clearSelection()">Try another file</button>
       </div>
+    </div>
+  }
 
+  @if (compiling() || compilerLog() || spicyzLog() || result() || errorResult()) {
+    <div class="log-stack">
       <details class="log-panel" open>
-        <summary>parsnip compiler output</summary>
-        <pre>{{ r.compile_log || '(no output)' }}</pre>
+        <summary>
+          parsnip compiler output
+          @if (stage() === 'parsnip-compiler' && compiling()) {
+            <span class="stage-badge">running</span>
+          }
+        </summary>
+        <pre data-testid="compiler-log">{{ compilerLog() || (compiling() ? 'Waiting for output…' : '(no output)') }}</pre>
       </details>
 
-      <details class="log-panel" open>
-        <summary>spicyz output</summary>
-        <pre>{{ r.spicyz_log || '(no output)' }}</pre>
-      </details>
+      @if (shouldShowSpicyzPanel()) {
+        <details class="log-panel" [open]="stage() === 'spicyz' || !!errorResult()">
+          <summary>
+            spicyz output
+            @if (stage() === 'spicyz' && compiling()) {
+              <span class="stage-badge">running</span>
+            }
+          </summary>
+          <pre data-testid="spicyz-log">{{ spicyzLogDisplay() }}</pre>
+        </details>
+      }
     </div>
   }
 </div>
