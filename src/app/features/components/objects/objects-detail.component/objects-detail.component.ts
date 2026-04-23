@@ -64,7 +64,6 @@ export class ObjectsDetailComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly object = signal<ObjectDto | null>(null);
-  readonly parserName = signal<string>('');
 
   readonly fields = signal<ObjectFieldDto[]>([]);
   readonly loadingFields = signal(false);
@@ -131,14 +130,13 @@ export class ObjectsDetailComponent implements OnInit {
   }
 
   goBack() {
-    const p = this.parserName() ?? this.parserContext.getParserName();
-    if (p) {
-      this.router.navigate([`/components/${p}`], {
+    const parserId = this.parserContext.getParserId();
+    if (parserId != null) {
+      this.router.navigate([`/components/${parserId}`], {
         state: { activeTab: 'objects' as const },
       });
       return;
     }
-
     this.router.navigate(['/components']);
   }
 
