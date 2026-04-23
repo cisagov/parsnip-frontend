@@ -125,7 +125,7 @@ export class ParserDetailComponent implements OnInit {
         entry_point_object,
         uses_tcp_ip: current.uses_tcp_ip || false,
         uses_layer_2: current.uses_layer_2 || false,
-        uses_tcp: this.hasPortTuples('tcp'),
+        uses_tcp: current.uses_tcp || false,
         uses_udp: current.uses_udp || false,
         port_tuples: (current.port_tuples || []).map((pt) => ({ ...pt })),
         ethernet_protocol_number: current.ethernet_protocol_number || null,
