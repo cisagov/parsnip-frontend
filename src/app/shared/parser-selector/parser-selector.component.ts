@@ -24,22 +24,19 @@ export class ParserSelectorComponent {
   }
 
   private ensureValidSelection(): void {
+    // Treat an empty parsers list as "still loading" and don't touch the
+    // selection. Emitting '' here fires before the page's restoreParser()
+    // runs, and the parent's change handler would wipe sessionStorage.
+    // Also never auto-pick parsers[0] — the parent owns defaulting, and
+    // silently choosing a replacement would clobber a restored selection
+    // during the brief window where the parent's plain-field sync trails
+    // the context signal.
     if (!this.parsers || this.parsers.length === 0) {
-      if (this.selectedParserName !== '') {
-        this.selectedParserNameChange.emit('');
-      }
       return;
     }
 
-    const exists = this.selectedParserName
-      ? this.parsers.some((p) => p.name === this.selectedParserName)
-      : false;
-
-    if (!exists) {
-      const fallback = this.parsers[0]?.name ?? '';
-      if (fallback !== this.selectedParserName) {
-        this.selectedParserNameChange.emit(fallback);
-      }
+    if (this.selectedParserName && !this.parsers.some((p) => p.name === this.selectedParserName)) {
+      this.selectedParserNameChange.emit('');
     }
   }
 
