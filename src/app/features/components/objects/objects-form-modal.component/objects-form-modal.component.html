@@ -22,14 +22,14 @@
           </div>
 
           <div class="form-group">
-            <label for="reference">Object Reference</label>
+            <label for="reference">Object Reference <span class="optional-hint">(recommended)</span></label>
             <input
               type="text"
               id="reference"
               name="reference"
               [(ngModel)]="formData.reference"
               class="form-control"
-              placeholder="String"
+              placeholder="e.g., message_header, read_request"
             />
             <small class="help-text">
               Short identifier used for code generation and internal references.
@@ -44,7 +44,7 @@
               name="note"
               [(ngModel)]="formData.note"
               class="form-control"
-              placeholder="String"
+              placeholder="e.g., Top-level request wrapper"
             />
             <small class="help-text">
               Optional description of this object's purpose

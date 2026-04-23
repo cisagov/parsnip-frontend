@@ -257,7 +257,7 @@
                 <div class="option-body">
                   <div class="form-row">
                     <div class="form-group">
-                      <label>Action Type</label>
+                      <label>Action Type *</label>
                       <select
                         [(ngModel)]="getOption(enumValue).action_type"
                         (change)="onActionTypeChange(enumValue)"
@@ -277,12 +277,12 @@
                     </div>
 
                     <div class="form-group">
-                      <label>Action Name</label>
+                      <label>Action Name *</label>
                       <input
                         type="text"
                         [(ngModel)]="getOption(enumValue).action_name"
                         class="form-control"
-                        placeholder="Field name"
+                        placeholder="e.g., payload, header, body"
                       />
                     </div>
                   </div>
@@ -366,7 +366,7 @@
             <div class="option-body">
               <div class="form-row">
                 <div class="form-group">
-                  <label>Action Type</label>
+                  <label>Action Type *</label>
                   <select
                     [(ngModel)]="defaultAction.type"
                     (change)="onDefaultActionTypeChange()"
@@ -387,12 +387,12 @@
 
                 @if (defaultAction.type) {
                   <div class="form-group">
-                    <label>Action Name</label>
+                    <label>Action Name *</label>
                     <input
                       type="text"
                       [(ngModel)]="defaultAction.name"
                       class="form-control"
-                      placeholder="Field name"
+                      placeholder="e.g., payload, header, body"
                     />
                   </div>
                 }
@@ -469,6 +469,7 @@
           class="btn btn-primary"
           (click)="onSubmit()"
           [disabled]="!isValid()"
+          [title]="isValid() ? '' : 'Select a reference enum and fill at least one option (Action Type + Action Name)'"
         >
           {{ switchToEdit() ? 'Update' : 'Create' }} Switch
         </button>
