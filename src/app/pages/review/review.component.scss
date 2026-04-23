@@ -93,7 +93,7 @@ h1 {
   text-align: center;
   gap: 8px;
   padding: 24px 20px;
-  background: white;
+  background: var(--surface-raised);
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   transition: box-shadow 0.2s;
@@ -128,7 +128,7 @@ h1 {
    ========================= */
 .details-section {
   margin-bottom: 16px;
-  background: white;
+  background: var(--surface-raised);
   border-radius: 8px;
   padding: 20px;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
@@ -178,14 +178,14 @@ h1 {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     font-size: 13px;
-    background: #fafafa;
+    background: var(--surface-sunken);
     transition: border-color 0.15s ease, background 0.15s ease;
   }
 
   .section-search:focus {
     outline: none;
     border-color: var(--primary-color);
-    background: white;
+    background: var(--surface-raised);
   }
 
   .section-caret {
@@ -222,7 +222,7 @@ h1 {
       display: flex;
       justify-content: space-between;
       padding: 12px;
-      background: #f9f9f9;
+      background: var(--surface-sunken);
       border-radius: 4px;
 
       strong {
@@ -240,8 +240,8 @@ h1 {
    VALIDATION STATE (shared rules live in styles.scss; .valid extends them)
    ========================= */
 .validation-section.valid {
-  border-left-color: #2e7d32;
-  background: #f1f8e9;
+  border-left-color: var(--state-success-fg);
+  background: var(--state-success-bg);
   text-align: center;
   padding: 36px 20px;
 }
@@ -259,8 +259,8 @@ h1 {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #2e7d32;
-  color: white;
+  background: var(--state-success-fg);
+  color: var(--text-inverse);
   font-size: 40px;
   font-weight: 700;
   line-height: 1;
@@ -269,14 +269,14 @@ h1 {
 .valid-text {
   font-size: 48px;
   font-weight: 700;
-  color: #2e7d32;
+  color: var(--state-success-fg);
   letter-spacing: 0.02em;
 }
 
 .valid-detail {
   margin-top: 12px;
   margin-bottom: 0;
-  color: #33691e;
+  color: var(--state-success-fg);
   font-size: 14px;
 }
 
@@ -294,12 +294,12 @@ h1 {
   border: 1px solid var(--border-color);
   border-radius: 6px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--surface-sunken);
   transition: all 0.2s ease;
   overflow: hidden;
 
   &:hover {
-    background: #fff;
+    background: var(--surface-raised);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     cursor: pointer;
     transition: transform 120ms ease, box-shadow 120ms ease;
@@ -332,7 +332,7 @@ h1 {
       right: 0;
       padding: 4px 8px;
       background: var(--primary-color);
-      color: white;
+      color: var(--text-inverse);
       border-radius: 4px;
       font-size: 12px;
       font-weight: 500;
@@ -380,7 +380,7 @@ h1 {
   justify-content: space-between;
   margin-top: 32px;
   padding: 20px;
-  background: white;
+  background: var(--surface-raised);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -399,20 +399,20 @@ h1 {
 
   &.btn-primary {
     background-color: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
 
     &:hover {
-      background-color: #e88a2e;
+      background-color: var(--primary-hover);
     }
   }
 
   &.btn-secondary {
-    background-color: #f0f0f0;
+    background-color: var(--surface-hover);
     color: var(--text-dark);
     border: 1px solid var(--border-color);
 
     &:hover {
-      background-color: #e0e0e0;
+      background-color: var(--surface-hover);
     }
   }
 }
@@ -421,7 +421,7 @@ h1 {
    SPINNER
    ========================= */
 .spinner {
-  border: 3px solid #f3f3f3;
+  border: 3px solid var(--border-divider);
   border-top: 3px solid var(--primary-color);
   border-radius: 50%;
   width: 40px;

@@ -19,7 +19,7 @@
   }
 
   .doc-section {
-    background: white;
+    background: var(--surface-raised);
     border-radius: 8px;
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
     padding: 24px 28px;
@@ -73,10 +73,10 @@
   .inline-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.9em;
-    background: #f3f4f6;
+    background: var(--surface-sunken);
     padding: 1px 6px;
     border-radius: 4px;
-    color: #374151;
+    color: var(--text-primary);
   }
 
   .stack-grid {
@@ -88,7 +88,7 @@
 
   .stack-card {
     position: relative;
-    background: #fafafa;
+    background: var(--surface-sunken);
     border: 1px solid var(--border-color);
     border-radius: 6px;
     padding: 18px;
@@ -118,7 +118,7 @@
     height: 28px;
     border-radius: 50%;
     background: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
     font-weight: 700;
     font-size: 14px;
     margin-bottom: 4px;
@@ -133,7 +133,7 @@
       counter-increment: flow;
       position: relative;
       padding: 10px 12px 10px 44px;
-      background: #fafafa;
+      background: var(--surface-sunken);
       border-left: 3px solid var(--primary-color);
       border-radius: 4px;
       margin-bottom: 10px;
@@ -150,7 +150,7 @@
         justify-content: center;
         border-radius: 50%;
         background: var(--primary-color);
-        color: white;
+        color: var(--text-inverse);
         font-weight: 600;
         font-size: 12px;
       }
@@ -189,11 +189,11 @@
 
   .entity-tab:hover {
     color: var(--text-dark);
-    background: #fafafa;
+    background: var(--surface-sunken);
   }
 
   .entity-tab.active {
-    color: white;
+    color: var(--text-inverse);
     background: var(--primary-color);
     border-color: var(--primary-color);
   }
@@ -218,7 +218,7 @@
 
   .entity-row {
     padding: 14px 0;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--border-divider);
 
     &:first-of-type {
       border-top: none;
@@ -231,7 +231,7 @@
   }
 
   .hint {
-    background: #fff9f0;
+    background: var(--state-warning-bg);
     border-left: 3px solid var(--primary-color);
     padding: 10px 14px;
     border-radius: 4px;

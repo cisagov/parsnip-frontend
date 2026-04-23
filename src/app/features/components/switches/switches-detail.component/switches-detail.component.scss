@@ -10,7 +10,7 @@
 }
 
 .expanded-pane {
-  background: white;
+  background: var(--surface-raised);
   border-radius: 8px;
   padding: 20px 24px 24px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
@@ -34,7 +34,7 @@
 .current-parser {
   display: inline-block;
   background: var(--primary-color);
-  color: white;
+  color: var(--text-inverse);
   padding: 2px 10px;
   border-radius: 10px;
   font-size: 11px;

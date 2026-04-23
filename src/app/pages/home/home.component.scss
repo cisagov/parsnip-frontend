@@ -45,7 +45,7 @@
     font-size: 72px;
     font-weight: 700;
     letter-spacing: 8px;
-    color: white;
+    color: var(--text-inverse);
     text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
     animation: fadeInUp 0.8s ease-out;
 }
@@ -87,7 +87,7 @@
 }
 
 .btn-primary {
-    background: white;
+    background: var(--surface-raised);
     color: var(--primary-deep);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
@@ -99,7 +99,7 @@
 
 .btn-secondary {
     background: rgba(255, 255, 255, 0.2);
-    color: white;
+    color: var(--text-inverse);
     backdrop-filter: blur(10px);
 }
 
@@ -118,12 +118,12 @@
 }
 
 .features-section, .workflow-section, .cta-section {
-    background: white;
+    background: var(--surface-raised);
     padding: 80px 24px;
 }
 
 .features-section {
-    background: #f8f9fa;
+    background: var(--surface-sunken);
 }
 
 .section-title {
@@ -131,7 +131,7 @@
     font-size: 42px;
     font-weight: 700;
     margin: 0 0 60px 0;
-    color: #2C3034;
+    color: var(--accent-color);
 }
 
 .features-grid {
@@ -143,7 +143,7 @@
 }
 
 .feature-card {
-    background: white;
+    background: var(--surface-raised);
     padding: 32px;
     border-radius: 12px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -164,18 +164,18 @@
     font-size: 24px;
     font-weight: 600;
     margin: 0 0 12px 0;
-    color: #2C3034;
+    color: var(--accent-color);
 }
 
 .feature-description {
     font-size: 16px;
     line-height: 1.6;
-    color: #666;
+    color: var(--text-muted);
     margin: 0;
 }
 
 .workflow-section {
-    background: white;
+    background: var(--surface-raised);
 }
 
 .workflow-steps {
@@ -192,7 +192,7 @@
     flex: 1;
     min-width: 250px;
     max-width: 350px;
-    background: #f8f9fa;
+    background: var(--surface-sunken);
     padding: 32px;
     border-radius: 12px;
     text-align: center;
@@ -202,7 +202,7 @@
     width: 60px;
     height: 60px;
     background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-deep) 100%);
-    color: white;
+    color: var(--text-inverse);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -216,13 +216,13 @@
     font-size: 22px;
     font-weight: 600;
     margin: 0 0 12px 0;
-    color: #2C3034;
+    color: var(--accent-color);
 }
 
 .step-content p {
     font-size: 16px;
     line-height: 1.6;
-    color: #666;
+    color: var(--text-muted);
     margin: 0;
 }
 
@@ -234,7 +234,7 @@
 
 .cta-section {
     background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-deep) 100%);
-    color: white;
+    color: var(--text-inverse);
     text-align: center;
 }
 
@@ -284,5 +284,50 @@
 
     .step-arrow {
     transform: rotate(90deg);
+    }
+}
+
+/* In dark mode the orange gradient hero clashes with the rest of the app's
+   dark surfaces. Flip the landing hero + CTA to the shared dark surface and
+   repaint all the text in orange so the brand colour still anchors the page. */
+:host-context([data-theme="dark"]) {
+    .landing-page,
+    .hero-section,
+    .cta-section {
+        background: var(--surface-bg);
+    }
+
+    .hero-section::before {
+        background:
+            radial-gradient(circle at 20% 50%, rgba(255, 153, 51, 0.08) 0%, transparent 50%),
+            radial-gradient(circle at 80% 80%, rgba(255, 153, 51, 0.08) 0%, transparent 50%);
+    }
+
+    .title-main {
+        color: var(--primary-color);
+        text-shadow: 0 4px 20px rgba(255, 153, 51, 0.2);
+    }
+
+    .title-sub,
+    .hero-description,
+    .cta-title,
+    .cta-description {
+        color: var(--primary-soft);
+    }
+
+    .btn-primary {
+        background: var(--primary-color);
+        color: var(--text-inverse);
+    }
+
+    .btn-secondary {
+        background: transparent;
+        color: var(--primary-color);
+        border: 1px solid var(--primary-color);
+        backdrop-filter: none;
+    }
+
+    .btn-secondary:hover {
+        background: rgba(255, 153, 51, 0.1);
     }
 }

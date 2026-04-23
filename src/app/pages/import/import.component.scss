@@ -12,14 +12,14 @@ h1 {
 .drop-zone {
   text-align: center;
   padding: 48px 20px;
-  background: white;
+  background: var(--surface-raised);
   border: 2px dashed var(--border-color);
   border-radius: 12px;
   transition: background 0.2s, border-color 0.2s;
 }
 
 .drop-zone.dragging {
-  background: #fff9f0;
+  background: var(--state-warning-bg);
   border-color: var(--primary-color);
 }
 
@@ -46,7 +46,7 @@ h1 {
 }
 
 .card {
-  background: white;
+  background: var(--surface-raised);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   padding: 24px;
@@ -123,26 +123,26 @@ h1 {
 }
 
 .danger {
-  color: #b91c1c;
+  color: var(--state-danger-fg);
 }
 
 .error-panel {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--state-danger-bg);
+  border: 1px solid var(--state-danger-fg);
   border-radius: 6px;
   padding: 12px 16px;
 }
 
 .error-title {
-  color: #b91c1c;
+  color: var(--state-danger-fg);
   font-weight: 600;
   margin-bottom: 8px;
 }
 
 .error-details {
   font-size: 12px;
-  color: #7f1d1d;
-  background: white;
+  color: var(--state-danger-fg);
+  background: var(--surface-raised);
   padding: 8px;
   border-radius: 4px;
   max-height: 200px;
@@ -167,15 +167,15 @@ h1 {
 
 .btn-primary {
   background-color: var(--primary-color);
-  color: white;
+  color: var(--text-inverse);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #e88a2e;
+  background-color: var(--primary-hover);
 }
 
 .btn-primary:disabled {
-  background-color: #ccc;
+  background-color: var(--border-strong);
   cursor: not-allowed;
 }
 
@@ -185,13 +185,13 @@ h1 {
 }
 
 .btn-secondary {
-  background: #f0f0f0;
+  background: var(--surface-hover);
   color: var(--text-dark);
   border: 1px solid var(--border-color);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #e0e0e0;
+  background: var(--surface-hover);
 }
 
 label.btn {
@@ -221,7 +221,7 @@ label.btn {
 }
 
 .counts > div {
-  background: #f9fafb;
+  background: var(--surface-sunken);
   border-left: 3px solid var(--primary-color);
   border-radius: 4px;
   padding: 10px 14px;

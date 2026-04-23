@@ -75,11 +75,11 @@
 }
 
 .btn-icon.btn-delete {
-    color: #ef5350;
+    color: var(--state-danger-strong);
 }
 
 .btn-icon.btn-delete:hover {
-    background-color: #ffeeee;
+    background-color: var(--state-danger-bg);
 }
 
 /*
@@ -93,7 +93,7 @@
     height: 36px;
     border-radius: 4px;
     border: 1px solid var(--border-color);
-    background: white;
+    background: var(--surface-raised);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -102,31 +102,31 @@
 }
 
 .btn-icon:hover {
-    background: #f5f5f5;
+    background: var(--surface-bg);
     border-color: var(--primary-color);
 }
 
 .btn-icon.btn-delete:hover {
-    background: #ffebee;
-    border-color: #ef5350;
+    background: var(--state-danger-bg);
+    border-color: var(--state-danger-strong);
 }
 
 .btn-icon.btn-edit {
     background: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
     border-color: var(--primary-color);
 }
 
 .btn-icon.btn-edit:hover {
-    background: #e88a2e;
+    background: var(--primary-hover);
 } */
 
 .btn-save {
     padding: 8px 16px;
     border-radius: 4px;
     border: none;
-    background: #4caf50;
-    color: white;
+    background: var(--success-color);
+    color: var(--text-inverse);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -137,7 +137,7 @@
 }
 
 .btn-save:hover {
-    background: #45a049;
+    background: var(--state-success-fg);
 }
 
 .btn-export {
@@ -145,7 +145,7 @@
     border-radius: 6px;
     border: none;
     background: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
     cursor: pointer;
     font-size: 14px;
     font-weight: 600;
@@ -153,7 +153,7 @@
 }
 
 .btn-export:hover:not(:disabled) {
-    background: #e88a2e;
+    background: var(--primary-hover);
 }
 
 .btn-export:disabled {
@@ -165,7 +165,7 @@
     padding: 8px 16px;
     border-radius: 4px;
     border: 1px solid var(--border-color);
-    background: white;
+    background: var(--surface-raised);
     color: var(--text-dark);
     cursor: pointer;
     display: flex;
@@ -177,7 +177,7 @@
 }
 
 .btn-cancel:hover {
-    background: #f5f5f5;
+    background: var(--surface-bg);
 }
 
 .content {
@@ -205,7 +205,7 @@
 }
 
 .file-status-ok {
-    color: #2e7d32;
+    color: var(--state-success-fg);
     font-weight: 500;
     font-size: 13px;
 }
@@ -221,7 +221,7 @@
     flex-direction: column;
     gap: 4px;
     padding: 8px 12px;
-    background: #f9f9f9;
+    background: var(--surface-sunken);
     border-radius: 4px;
     border: 1px dashed var(--border-color);
 }
@@ -241,7 +241,7 @@
 }
 
 .required {
-    color: #ef5350;
+    color: var(--state-danger-strong);
 }
 
 .form-control {
@@ -255,7 +255,7 @@
 .form-control:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+    box-shadow: var(--focus-ring);
 }
 
 .description-field { gap: 6px; margin-bottom: 18px; }
@@ -273,7 +273,7 @@
     padding: 12px 14px;
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    background: #fff;
+    background: var(--surface-raised);
     font-size: 14px;
     line-height: 1.5;
     font-family: inherit;
@@ -281,7 +281,7 @@
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 .description-input::placeholder,
-.description-textarea::placeholder { color: #9ca3af; }
+.description-textarea::placeholder { color: var(--text-muted); }
 .description-input:focus,
 .description-textarea:focus {
     outline: none;
@@ -292,7 +292,7 @@
 
 .form-section {
     padding: 16px;
-    background: #f9f9f9;
+    background: var(--surface-sunken);
     border-radius: 6px;
     border: 1px solid var(--border-color);
 }
@@ -382,8 +382,8 @@
     height: 24px;
     border-radius: 4px;
     border: none;
-    background: #ef5350;
-    color: white;
+    background: var(--state-danger-strong);
+    color: var(--text-inverse);
     cursor: pointer;
     font-size: 14px;
     display: flex;
@@ -393,14 +393,14 @@
 }
 
 .btn-remove-port:hover {
-    background: #e53935;
+    background: var(--state-danger-strong-hover);
 }
 
 .btn-add-port {
     padding: 8px 16px;
     border-radius: 4px;
     border: 1px dashed var(--primary-color);
-    background: white;
+    background: var(--surface-raised);
     color: var(--primary-color);
     cursor: pointer;
     font-size: 13px;
@@ -409,12 +409,12 @@
 }
 
 .btn-add-port:hover {
-    background: #fff7ed;
-    border-color: #e88a2e;
+    background: var(--state-warning-bg);
+    border-color: var(--primary-hover);
 }
 
 .section {
-    background: white;
+    background: var(--surface-raised);
     border-radius: 8px;
     padding: 24px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.1);
@@ -453,7 +453,7 @@
 }
 
 .btn-add:hover {
-    /* background: #e88a2e; */
+    /* background: var(--primary-hover); */
     transform: scale(1.1);
 }
 
@@ -483,14 +483,14 @@
 .radio-indicator {
     padding: 4px 12px;
     border-radius: 4px;
-    background: #f5f5f5;
+    background: var(--surface-bg);
     color: var(--text-light);
     font-size: 13px;
 }
 
 .radio-indicator.active {
     background: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
     font-weight: 500;
 }
 
@@ -505,13 +505,13 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: #fff7ed;
+    background: var(--state-warning-bg);
     border-radius: 20px;
     padding: 6px 12px;
 }
 
 .scope-badge {
-    color: #e88a2e;
+    color: var(--primary-hover);
     font-size: 14px;
     font-weight: 500;
 }
@@ -524,13 +524,13 @@
 }
 
 .export-diagnostics {
-    border: 1px solid #fecaca;
-    background: linear-gradient(180deg, #fff7f7 0%, #ffffff 100%);
+    border: 1px solid var(--state-danger-fg);
+    background: linear-gradient(180deg, var(--state-danger-bg) 0%, var(--surface-raised) 100%);
 }
 
 .diagnostics-summary {
     margin: 6px 0 0;
-    color: #7f1d1d;
+    color: var(--state-danger-fg);
     font-size: 14px;
 }
 
@@ -541,10 +541,10 @@
 }
 
 .diagnostic-item {
-    border: 1px solid #fecaca;
+    border: 1px solid var(--state-danger-fg);
     border-radius: 8px;
     padding: 14px 16px;
-    background: #fff;
+    background: var(--surface-raised);
 }
 
 .diagnostic-item p {
@@ -562,8 +562,8 @@
 
 .diagnostic-header code {
     font-size: 12px;
-    color: #991b1b;
-    background: #fee2e2;
+    color: var(--state-danger-fg);
+    background: var(--state-danger-bg);
     border-radius: 999px;
     padding: 4px 8px;
 }
@@ -577,9 +577,9 @@
 
 .diagnostic-meta span {
     font-size: 12px;
-    color: #7f1d1d;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
+    color: var(--state-danger-fg);
+    background: var(--state-danger-bg);
+    border: 1px solid var(--state-danger-fg);
     border-radius: 999px;
     padding: 4px 8px;
 }
@@ -588,14 +588,14 @@
     padding: 8px 14px;
     border-radius: 6px;
     border: 1px solid var(--border-color);
-    background: white;
+    background: var(--surface-raised);
     color: var(--text-dark);
     cursor: pointer;
     transition: all 0.2s;
 }
 
 .btn-secondary:hover {
-    background: #f8fafc;
+    background: var(--surface-sunken);
 }
 
 .btn-sm {
@@ -604,7 +604,7 @@
 }
 
 .quick-actions {
-    background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+    background: linear-gradient(135deg, var(--state-warning-bg) 0%, var(--state-warning-bg) 100%);
     border-radius: 8px;
     padding: 24px;
     border: 2px solid var(--primary-color);
@@ -627,7 +627,7 @@
     border-radius: 6px;
     border: none;
     background: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
@@ -638,7 +638,7 @@
 }
 
 .btn-primary:hover {
-    background: #e88a2e;
+    background: var(--primary-hover);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(255, 153, 51, 0.3);
 }

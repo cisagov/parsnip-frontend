@@ -1,16 +1,22 @@
 /* Global Styles for Parsnip */
 @import "primeicons/primeicons.css";
 
+/* ---------------------------------------------------------------------------
+   Design tokens
+   ------------------------------------------------------------------------- */
+
 :root {
-  /* Parsnip orange — same hue family everywhere. --primary-color is the
-     flat button/accent tone; --primary-hover darkens for hovers; --primary-soft
-     and --primary-deep are the two anchors the landing gradient reaches toward
-     so the hero visibly belongs to the same brand as the rest of the app. */
+  /* Brand — anchor the whole app. Orange reads fine on both light and dark
+     surfaces, so these don't flip with the theme. */
   --primary-color: #FF9933;
   --primary-hover: #e88a2e;
   --primary-soft: #FFB347;
   --primary-deep: #FF6B35;
   --accent-color: #2C3034;
+
+  /* Legacy tokens (kept for already-deployed references). Dark-mode overrides
+     below flip their values, so every `var(--text-dark)` / `var(--background-white)`
+     in component SCSS gets dark mode for free. */
   --background-light: #F5F5F5;
   --background-white: #FFFFFF;
   --text-dark: #333333;
@@ -19,9 +25,33 @@
   --error-color: #f44336;
   --success-color: #4caf50;
 
-  /* Shared elevation + radius tokens. Component styles lifted off ad-hoc
-     shadow/radius values should prefer these so cards, modals, and hover
-     states read as one family across pages. */
+  /* Semantic surface + text + border layer. Prefer these in new code. */
+  --surface-bg: var(--background-light);      /* page background */
+  --surface-raised: var(--background-white);  /* cards, modals, dropdowns */
+  --surface-sunken: #f9f9f9;                  /* table header, hover tint, code block */
+  --surface-hover: #f0f0f0;                   /* icon-button hover, row hover */
+  --text-primary: var(--text-dark);
+  --text-muted: var(--text-light);
+  --text-subtle: #888888;
+  --text-inverse: #ffffff;
+  --border-subtle: var(--border-color);
+  --border-strong: #ccc;
+  --border-divider: #f0f0f0;                  /* table row divider, hairline */
+
+  /* State colours as bg + fg pairs so panels always have a matching text. */
+  --state-warning-bg: #fff9f0;
+  --state-warning-fg: #e65100;
+  --state-warning-border: #ff9800;
+  --state-danger-bg: #fef2f2;
+  --state-danger-fg: #b91c1c;
+  --state-danger-strong: #e74c3c;
+  --state-danger-strong-hover: #c0392b;
+  --state-success-bg: #e8f5e9;
+  --state-success-fg: #2e7d32;
+  --state-info-bg: #eef2ff;
+  --state-info-fg: #4338ca;
+
+  /* Elevation + geometry */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
@@ -29,7 +59,58 @@
   --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.10);
   --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.18);
+  --shadow-primary-glow: 0 2px 8px rgba(255, 153, 51, 0.3);
+  --focus-ring: 0 0 0 3px rgba(255, 153, 51, 0.2);
+
+  /* Scrollbar + modal backdrop tints — flip in dark mode. */
+  --scrollbar-thumb: rgba(0, 0, 0, 0.25);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
+  --backdrop: rgba(0, 0, 0, 0.5);
 }
+
+[data-theme="dark"] {
+  /* Legacy token overrides — these flip the world automatically. */
+  --background-light: #0f1115;
+  --background-white: #1a1d23;
+  --text-dark: #e8e8ea;
+  --text-light: #a8acb4;
+  --border-color: #2a2e36;
+
+  /* Semantic layer */
+  --surface-sunken: #15181d;
+  --surface-hover: #242830;
+  --text-subtle: #7a7e86;
+  --text-inverse: #1a1d23;
+  --border-strong: #3a3f48;
+  --border-divider: #22262d;
+
+  --state-warning-bg: #2a1f0f;
+  --state-warning-fg: #ffb866;
+  --state-warning-border: #cc7a00;
+  --state-danger-bg: #2a1515;
+  --state-danger-fg: #ff8080;
+  --state-danger-strong: #d63a3a;
+  --state-danger-strong-hover: #b02a2a;
+  --state-success-bg: #142a18;
+  --state-success-fg: #7ed090;
+  --state-info-bg: #1a1d3a;
+  --state-info-fg: #9eabff;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --shadow-primary-glow: 0 2px 8px rgba(255, 153, 51, 0.35);
+  --focus-ring: 0 0 0 3px rgba(255, 153, 51, 0.3);
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.25);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.4);
+  --backdrop: rgba(0, 0, 0, 0.65);
+}
+
+/* ---------------------------------------------------------------------------
+   Reset + base
+   ------------------------------------------------------------------------- */
 
 * {
   margin: 0;
@@ -39,8 +120,8 @@
 
 body {
   font-family: 'Roboto', 'Helvetica Neue', sans-serif;
-  color: var(--text-dark);
-  background-color: var(--background-light);
+  color: var(--text-primary);
+  background-color: var(--surface-bg);
   line-height: 1.5;
 }
 
@@ -53,7 +134,10 @@ button {
   font-family: inherit;
 }
 
-/* Utility Classes */
+/* ---------------------------------------------------------------------------
+   Layout utilities
+   ------------------------------------------------------------------------- */
+
 .container {
   max-width: 1200px;
   margin: 0 auto;
@@ -61,43 +145,110 @@ button {
 }
 
 .card {
-  background: white;
+  background: var(--surface-raised);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: 20px;
   margin-bottom: 20px;
 }
 
+/* ---------------------------------------------------------------------------
+   Buttons
+
+   Size tiers:
+     .btn             → base (8px 16px, no icon slot)
+     .btn.btn-large   → modal/prominent action size (10px 24px, flex for icon)
+
+   Colour variants (compose with either size):
+     .btn-primary          orange solid
+     .btn-secondary        accent dark solid
+     .btn-ghost            light-gray bordered (cancel/dismiss)
+     .btn-danger           solid red (destructive action)
+     .btn-outline-primary  orange outline on raised bg
+   ------------------------------------------------------------------------- */
+
 .btn {
   padding: 8px 16px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
   font-weight: 500;
   transition: all 0.2s;
 }
 
-.btn-primary {
-  background-color: var(--primary-color);
-  color: white;
+.btn-large {
+  padding: 10px 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.btn-primary:hover {
+.btn-primary {
+  background-color: var(--primary-color);
+  color: var(--text-inverse);
+}
+
+.btn-primary:hover:not(:disabled) {
   background-color: var(--primary-hover);
+  box-shadow: var(--shadow-primary-glow);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
   background-color: var(--accent-color);
-  color: white;
+  color: var(--text-inverse);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background-color: #1a1d1f;
 }
 
-/* Loading Spinner */
+.btn-ghost {
+  background-color: var(--surface-sunken);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+}
+
+.btn-danger {
+  background-color: var(--state-danger-strong);
+  color: var(--text-inverse);
+  border: none;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--state-danger-strong-hover);
+}
+
+.btn-outline-primary {
+  border: 1px solid var(--primary-color);
+  background-color: var(--surface-raised);
+  color: var(--primary-color);
+}
+
+.btn-outline-primary:hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  box-shadow: var(--shadow-primary-glow);
+}
+
+.btn-outline-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------------------
+   Spinner
+   ------------------------------------------------------------------------- */
+
 .spinner {
-  border: 3px solid #f3f3f3;
+  border: 3px solid var(--border-divider);
   border-top: 3px solid var(--primary-color);
   border-radius: 50%;
   width: 40px;
@@ -111,8 +262,108 @@ button {
   100% { transform: rotate(360deg); }
 }
 
+/* ---------------------------------------------------------------------------
+   Form primitives
 
-/* Delete Modal */
+   Used by every *-form-modal. Keep per-modal SCSS to layout/geometry only —
+   field styling lives here.
+   ------------------------------------------------------------------------- */
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label,
+.form-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.form-control {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+.form-control::placeholder {
+  color: var(--text-muted);
+}
+
+.form-control:disabled {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.help-text,
+.form-help {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.form-error {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--state-danger-fg);
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Modal + form-action button rows want the larger button size automatically,
+   so modals don't have to pepper every cancel/confirm with .btn-large. */
+.form-actions .btn,
+.delete-actions .btn {
+  padding: 10px 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Inside form-actions, .btn-secondary is a light-gray "cancel" (matches the
+   ghost variant) rather than the dark-accent solid. Scoping this keeps the
+   main-page .btn-secondary (dark accent) intact on Compile etc. */
+.form-actions .btn-secondary,
+.delete-actions .btn-secondary {
+  background-color: var(--surface-sunken);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.form-actions .btn-secondary:hover:not(:disabled),
+.delete-actions .btn-secondary:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+}
+
+/* ---------------------------------------------------------------------------
+   Delete-modal body (shared across every *-delete-modal)
+   ------------------------------------------------------------------------- */
+
 .delete-modal {
   display: flex;
   flex-direction: column;
@@ -122,18 +373,16 @@ button {
     text-align: left;
     padding: 0.75rem 1rem 0.5rem 1rem;
     font-size: 14px;
-    color: #333;
+    color: var(--text-primary);
 
     .delete-message {
       margin-bottom: 0.5rem;
       line-height: 1.4;
-      strong {
-        font-weight: 600;
-      }
+      strong { font-weight: 600; }
     }
 
     .delete-warning {
-      color: #c0392b;
+      color: var(--state-danger-strong-hover);
       font-weight: 500;
       font-size: 12px;
     }
@@ -145,41 +394,7 @@ button {
     justify-content: flex-end;
     margin-top: 32px;
     padding-top: 20px;
-    border-top: 1px solid var(--border-color);
-    
-
-    .btn {
-        padding: 10px 24px;
-        border-radius: 4px;
-        font-size: 14px;
-        font-weight: 500;
-        cursor: pointer;
-        border: none;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        transition: all 0.2s;
-    }
-
-    .btn-secondary {
-        background-color: #f5f5f5;
-        color: var(--text-dark);
-        border: 1px solid var(--border-color);
-
-        &:hover {
-           background-color: #e0e0e0;
-        }
-    }
-
-    .btn-danger {
-      background-color: #e74c3c;
-      color: #fff;
-      border: none;
-
-      &:hover {
-        background-color: #c0392b;
-      }
-    }
+    border-top: 1px solid var(--border-subtle);
   }
 }
 
@@ -189,24 +404,25 @@ button {
   box-shadow: var(--shadow-modal);
 }
 
+/* ---------------------------------------------------------------------------
+   Shared data table
+   ------------------------------------------------------------------------- */
 
-/* Shared data table — single visual language across every component list.
-   Apply via <div class="table-container"><table class="data-table">...</table></div>. */
 .table-container {
   overflow-x: auto;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: white;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  background: white;
+  background: var(--surface-raised);
 }
 
 .data-table thead {
-  background: #f9f9f9;
+  background: var(--surface-sunken);
 }
 
 .data-table th {
@@ -216,16 +432,16 @@ button {
   font-size: 11px;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--text-light);
-  border-bottom: 2px solid var(--border-color);
+  color: var(--text-muted);
+  border-bottom: 2px solid var(--border-subtle);
   white-space: nowrap;
 }
 
 .data-table td {
   padding: 10px 12px;
   font-size: 13px;
-  color: var(--text-dark);
-  border-bottom: 1px solid #f0f0f0;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-divider);
   vertical-align: middle;
 }
 
@@ -234,23 +450,30 @@ button {
 }
 
 .data-table tbody tr:hover {
-  background: #f9f9f9;
+  background: var(--surface-sunken);
 }
 
+/* Long identifiers (especially underscore-joined ones that don't break
+   naturally) are capped + soft-faded on the right edge, so the cell suggests
+   "continues offscreen" without pushing the neighbouring columns out of view.
+   The mask uses a black alpha ramp so it works identically in light and dark. */
 .data-table .name-cell {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-weight: 500;
+  max-width: 320px;
+  white-space: nowrap;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
 
-.data-table .muted {
-  color: var(--text-light);
-}
+.data-table .muted { color: var(--text-muted); }
 
 .data-table .type-pill {
   display: inline-block;
   padding: 2px 8px;
-  background: #eef2ff;
-  color: #4338ca;
+  background: var(--state-info-bg);
+  color: var(--state-info-fg);
   border-radius: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
@@ -260,15 +483,11 @@ button {
   box-sizing: border-box;
 }
 
-/* Numeric cell — tabular digits so numbers line up, left-aligned like every
-   other column for a consistent reading axis across the table. */
 .data-table .num-cell {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* Longform text cell with soft wrap + width cap so Description/Notes columns
-   don't push Actions off the right side. */
 .data-table .wrap-cell {
   max-width: 240px;
   white-space: normal;
@@ -279,26 +498,23 @@ button {
 .data-table .actions-col {
   text-align: right;
   white-space: nowrap;
-  /* No width: 1% — let this column absorb extra horizontal space so that
-     compact tables (e.g. Switches) don't push columns to the far right.
-     Buttons stay right-aligned within the cell. */
 }
 
-/* Mark a column as shrink-to-content. Pair with .actions-col when there's
-   no other naturally-fluid column so intermediate cells stay near the name. */
 .data-table .shrink-col {
   width: 1%;
   white-space: nowrap;
 }
 
-/* Shared validation warning panel — used on the Review and Export pages so the
-   same visual language appears wherever preflight checks surface warnings. */
+/* ---------------------------------------------------------------------------
+   Validation panel (Review + Export preflight warnings)
+   ------------------------------------------------------------------------- */
+
 .validation-section {
-  border-left: 4px solid #ff9800;
-  background: #fff9f0;
+  border-left: 4px solid var(--state-warning-border);
+  background: var(--state-warning-bg);
   padding: 16px 20px;
   margin-bottom: 20px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .validation-section .validation-title {
@@ -308,7 +524,7 @@ button {
   margin: 0 0 10px;
   font-size: 16px;
   font-weight: 600;
-  color: #e65100;
+  color: var(--state-warning-fg);
 }
 
 .validation-section .validation-icon {
@@ -323,14 +539,14 @@ button {
 }
 
 .validation-section .validation-list li {
-  color: #e65100;
+  color: var(--state-warning-fg);
   font-size: 13px;
   line-height: 1.6;
 }
 
 .validation-section .validation-hint {
   font-size: 13px;
-  color: var(--text-dark);
+  color: var(--text-primary);
   margin: 0;
   line-height: 1.55;
 }
@@ -350,48 +566,20 @@ button {
   gap: 4px;
 }
 
-/* Shared "back" pill — orange, labelled, used on every detail page so
-   navigating out is visually obvious instead of a tiny icon-only arrow. */
-.btn-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--primary-color);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.1s ease;
-  line-height: 1;
-}
+/* ---------------------------------------------------------------------------
+   Page-level pills (back + add)
+   ------------------------------------------------------------------------- */
 
-.btn-back:hover {
-  background: var(--primary-hover);
-}
-
-.btn-back:active {
-  transform: translateY(1px);
-}
-
-.btn-back app-icon {
-  display: inline-flex;
-}
-
-/* Pronounced add-entity pill for the top-level Components lists. The small
-   orange icon-only "+" was too easy to miss; this labels the action so users
-   land on the right next step faster. */
+.btn-back,
 .btn-add-primary {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
   background: var(--primary-color);
-  color: white;
+  color: var(--text-inverse);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -399,27 +587,31 @@ button {
   line-height: 1;
 }
 
+.btn-back:hover,
 .btn-add-primary:hover {
   background: var(--primary-hover);
 }
 
+.btn-back:active,
 .btn-add-primary:active {
   transform: translateY(1px);
 }
 
+.btn-back app-icon,
 .btn-add-primary app-icon {
   display: inline-flex;
 }
 
-/* Shared bulk-import format-tab widget. One tab button row + a panel that
-   reveals the example for the active format. Used by every *-bulk-import
-   modal so the pattern reads the same across enums/bitfields/objects/switches. */
+/* ---------------------------------------------------------------------------
+   Format tabs (bulk-import header)
+   ------------------------------------------------------------------------- */
+
 .format-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin: 8px 0 12px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .format-tab {
@@ -428,16 +620,14 @@ button {
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-light);
+  color: var(--text-muted);
   cursor: pointer;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   transition: color 0.15s ease, border-color 0.15s ease;
 }
 
-.format-tab:hover {
-  color: var(--text-dark);
-}
+.format-tab:hover { color: var(--text-primary); }
 
 .format-tab.active {
   color: var(--primary-color);
@@ -451,30 +641,204 @@ button {
 .format-tab-panel pre.example {
   margin: 0;
   padding: 12px 14px;
-  background: #fafafa;
-  border: 1px solid var(--border-color);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   white-space: pre;
   overflow-x: auto;
-  color: var(--text-dark);
+  color: var(--text-primary);
 }
 
 .format-tab-panel .example-hint {
   font-size: 13px;
-  color: var(--text-light);
+  color: var(--text-muted);
   margin: 0 0 8px;
   line-height: 1.45;
 }
 
-/* Shared icon-only action button. .danger paints it red for delete. */
+/* ---------------------------------------------------------------------------
+   Bulk-import shared utilities
+
+   Used by enums-, switches-, bitfields-fields-, and objects-field-
+   bulk-import-modal. All classes are scoped under .bulk-import-container so
+   .instructions / .example / .preview-table don't leak to unrelated components.
+   Per-modal SCSS should keep only layout/width quirks.
+   ------------------------------------------------------------------------- */
+
+.bulk-import-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-height: 80vh;
+  overflow-y: auto;
+
+  .instructions {
+    background: var(--surface-sunken);
+    padding: 16px;
+    border-radius: var(--radius-md);
+    border-left: 4px solid var(--primary-color);
+
+    h3 {
+      margin: 0 0 12px 0;
+      color: var(--text-primary);
+      font-size: 16px;
+    }
+
+    p {
+      margin: 0 0 16px 0;
+      color: var(--text-muted);
+    }
+  }
+
+  .format-examples {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .format-option h4 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    color: var(--primary-color);
+    font-weight: 600;
+  }
+
+  .example {
+    background: var(--surface-raised);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    border: 1px solid var(--border-subtle);
+    overflow-x: auto;
+    margin: 0;
+    line-height: 1.6;
+    color: var(--text-primary);
+  }
+
+  .input-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    label {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+  }
+
+  .bulk-textarea {
+    width: 100%;
+    padding: 12px;
+    background: var(--surface-raised);
+    color: var(--text-primary);
+    border: 2px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    resize: vertical;
+    min-height: 200px;
+
+    &:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+  }
+
+  .parse-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .parse-info {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+
+  .error-message {
+    padding: 12px;
+    background: var(--state-danger-bg);
+    border: 1px solid var(--state-danger-fg);
+    border-radius: var(--radius-sm);
+    color: var(--state-danger-fg);
+  }
+
+  .preview-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+  }
+
+  .preview-table-container {
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+
+  .preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--surface-raised);
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: var(--surface-sunken);
+      z-index: 1;
+    }
+
+    th {
+      padding: 10px 8px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    td {
+      padding: 8px;
+      border-bottom: 1px solid var(--border-divider);
+      color: var(--text-primary);
+    }
+
+    tr:hover { background: var(--surface-sunken); }
+
+    .invalid-row { background: var(--state-danger-bg) !important; }
+    .invalid-row:hover { background: var(--state-danger-bg) !important; filter: brightness(0.95); }
+
+    .status-valid {
+      color: var(--state-success-fg);
+      font-weight: 600;
+    }
+
+    .status-invalid {
+      color: var(--state-danger-fg);
+      font-weight: 600;
+      font-size: 12px;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Icon-only action button
+   ------------------------------------------------------------------------- */
+
 .icon-btn {
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   padding: 6px;
-  color: var(--text-light);
+  color: var(--text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -483,21 +847,21 @@ button {
 }
 
 .icon-btn:hover {
-  background: #f0f0f0;
-  color: var(--text-dark);
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
-.icon-btn.danger {
-  color: #ef4444;
-}
+.icon-btn.danger { color: var(--state-danger-strong); }
 
 .icon-btn.danger:hover {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--state-danger-bg);
+  color: var(--state-danger-fg);
 }
 
+/* ---------------------------------------------------------------------------
+   Scrollbars
+   ------------------------------------------------------------------------- */
 
-/* Global scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -508,27 +872,16 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.25);
+  background-color: var(--scrollbar-thumb);
   border-radius: 8px;
   transition: background-color 0.3s;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: var(--scrollbar-thumb-hover);
 }
 
-/* For dark mode or themed variant */
-.dark-mode ::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.25);
-}
-
-/* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
-
-.dark-mode * {
-  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
-}
-

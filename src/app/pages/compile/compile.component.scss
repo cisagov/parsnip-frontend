@@ -12,14 +12,14 @@ h1 {
 .drop-zone {
   text-align: center;
   padding: 48px 20px;
-  background: white;
+  background: var(--surface-raised);
   border: 2px dashed var(--border-color);
   border-radius: 12px;
   transition: background 0.2s, border-color 0.2s;
 }
 
 .drop-zone.dragging {
-  background: #fff9f0;
+  background: var(--state-warning-bg);
   border-color: var(--primary-color);
 }
 
@@ -46,7 +46,7 @@ h1 {
 }
 
 .card {
-  background: white;
+  background: var(--surface-raised);
   border-radius: 8px;
   box-shadow: var(--shadow-md, 0 2px 8px rgba(0, 0, 0, 0.08));
   padding: 24px;
@@ -81,8 +81,8 @@ h1 {
   display: flex;
   gap: 18px;
   align-items: flex-start;
-  background: #fff9f0;
-  border: 1px solid var(--primary-soft, #ffe3c4);
+  background: var(--state-warning-bg);
+  border: 1px solid var(--primary-soft);
   border-radius: 8px;
   padding: 16px 18px;
 }
@@ -125,14 +125,14 @@ h1 {
 }
 
 .error-panel {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--state-danger-bg);
+  border: 1px solid var(--state-danger-fg);
   border-radius: 6px;
   padding: 12px 16px;
 }
 
 .error-title {
-  color: #b91c1c;
+  color: var(--state-danger-fg);
   font-weight: 600;
 }
 
@@ -154,15 +154,15 @@ h1 {
 
 .btn-primary {
   background-color: var(--primary-color);
-  color: white;
+  color: var(--text-inverse);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--primary-hover, #e88a2e);
+  background-color: var(--primary-hover, var(--primary-hover));
 }
 
 .btn-primary:disabled {
-  background-color: #ccc;
+  background-color: var(--border-strong);
   cursor: not-allowed;
 }
 
@@ -172,13 +172,13 @@ h1 {
 }
 
 .btn-secondary {
-  background: #f0f0f0;
+  background: var(--surface-hover);
   color: var(--text-dark);
   border: 1px solid var(--border-color);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #e0e0e0;
+  background: var(--surface-hover);
 }
 
 label.btn {
@@ -206,11 +206,11 @@ label.btn {
 }
 
 .result-card.success {
-  border-left: 4px solid #2e7d32;
+  border-left: 4px solid var(--state-success-fg);
 }
 
 .result-card.failure {
-  border-left: 4px solid #b91c1c;
+  border-left: 4px solid var(--state-danger-fg);
 }
 
 .result-card .actions {
@@ -229,7 +229,7 @@ label.btn {
   text-align: left;
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  background: #fafafa;
+  background: var(--surface-sunken);
 }
 
 .log-stack .log-panel {
@@ -244,8 +244,8 @@ label.btn {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #b45309;
-  background: #fef3c7;
+  color: var(--state-warning-fg);
+  background: var(--state-warning-bg);
   border-radius: 999px;
 }
 
@@ -260,7 +260,7 @@ label.btn {
 
 .log-panel[open] summary {
   border-bottom: 1px solid var(--border-color);
-  background: #f3f4f6;
+  background: var(--surface-sunken);
 }
 
 .log-panel pre {
@@ -268,7 +268,7 @@ label.btn {
   padding: 12px 14px;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px;
-  color: #1f2937;
+  color: var(--text-primary);
   max-height: 320px;
   overflow: auto;
   white-space: pre-wrap;

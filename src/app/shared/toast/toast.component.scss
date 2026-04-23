@@ -11,15 +11,14 @@
 
 .toast {
   display: flex;
-  align-items: center; 
+  align-items: center;
   gap: 0.5rem;
   min-width: 260px;
   max-width: 420px;
   padding: 0.75rem 1rem;
-  border-radius: 8px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
-//   background: #2c3034;
-  color: #f8fafc;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  color: #ffffff; // toasts are always solid-coloured — white text in both themes
   font-size: 0.9rem;
   pointer-events: auto; // still clickable
   border-left: 4px solid transparent;
@@ -50,19 +49,20 @@
   }
 }
 
+/* Toast variants keep their solid brand tints in both themes. */
 .toast-success {
-    border-left-color: #4caf50;
-    background: #4caf50;
+  border-left-color: var(--success-color);
+  background: var(--success-color);
 }
 
 .toast-error {
-  border-left-color: #ef4444;
-  background: #ef4444;
+  border-left-color: var(--state-danger-strong);
+  background: var(--state-danger-strong);
 }
 
 .toast-warning {
-  border-left-color: #f97316;
-  background: #f97316;
+  border-left-color: var(--state-warning-border);
+  background: var(--state-warning-border);
 }
 
 .toast-info {

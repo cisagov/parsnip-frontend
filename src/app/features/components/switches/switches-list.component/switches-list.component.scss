@@ -70,7 +70,7 @@
 
 .default-badge {
   background-color: var(--primary-color);
-  color: white;
+  color: var(--text-inverse);
   padding: 2px 10px;
   border-radius: 10px;
   font-size: 11px;
@@ -121,7 +121,7 @@
 }
 
 .spinner {
-  border: 3px solid #f3f3f3;
+  border: 3px solid var(--border-divider);
   border-top: 3px solid var(--primary-color);
   border-radius: 50%;
   width: 40px;

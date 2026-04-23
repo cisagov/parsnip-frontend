@@ -26,4 +26,15 @@
         Compile
         </a>
     </nav>
+
+    <button
+      type="button"
+      class="theme-toggle"
+      [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      [attr.title]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      data-testid="theme-toggle"
+      (click)="theme.toggleTheme()"
+    >
+      <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="18"></app-icon>
+    </button>
 </header>

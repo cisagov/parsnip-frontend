@@ -25,7 +25,7 @@
 .view-toggle {
     display: flex;
     gap: 0;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border-strong);
     border-radius: 6px;
     overflow: hidden;
 }
@@ -33,13 +33,13 @@
 .btn-toggle {
     padding: 8px 16px;
     border: none;
-    background: white;
+    background: var(--surface-raised);
     color: var(--text-dark);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
-    border-right: 1px solid #ddd;
+    border-right: 1px solid var(--border-strong);
 }
 
 .btn-toggle:last-child {
@@ -47,12 +47,12 @@
 }
 
 .btn-toggle:hover {
-    background: #f5f5f5;
+    background: var(--surface-bg);
 }
 
 .btn-toggle.active {
     background: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .object-item {
@@ -145,7 +145,7 @@
 
 .btn-icon.active {
     background-color: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .btn-icon.danger:hover {
@@ -177,7 +177,7 @@
 }
 
 .spinner {
-    border: 3px solid #f3f3f3;
+    border: 3px solid var(--border-divider);
     border-top: 3px solid var(--primary-color);
     border-radius: 50%;
     width: 40px;
@@ -195,7 +195,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: #f7f8fa;
+  background: var(--surface-sunken);
   z-index: 1050;
   padding: 0;
   margin: 0;
@@ -206,8 +206,8 @@
 
 :host(.expanded-mode) .list-header {
   padding: 1rem 2rem;
-  border-bottom: 1px solid #ddd;
-  background: #fff;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--surface-raised);
 }
 
 :host(.expanded-mode) as-split {
@@ -219,21 +219,21 @@
 :host(.expanded-mode) .objects-container {
   padding: 1rem 2rem;
   overflow-y: auto;
-  background: #fff;
-  border-bottom: 1px solid #e2e2e2;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-subtle);
   width: 1200px;
   margin: 0 auto;
 }
 
 :host(.expanded-mode) .detail-pane-vertical {
-  background: #fff;
-  border-top: 1px solid #e0e0e0;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border-subtle);
   height: 100%;
   overflow-y: auto;
 }
 
 :host(.expanded-mode) .as-split-gutter {
-  background-color: #e0e0e0;
+  background-color: var(--surface-hover);
   cursor: row-resize;
 }
 
@@ -244,10 +244,10 @@
 }
 
 .detail-pane-vertical {
-    background: #fff;
+    background: var(--surface-raised);
     overflow-y: auto;
     height: 100%;
-    border-top: 1px solid #e2e2e2;
+    border-top: 1px solid var(--border-subtle);
 }
 
 as-split {
@@ -257,13 +257,13 @@ as-split {
 
 /* Panel divider */
 .as-split-gutter {
-    background-color: #e5e5e5;
+    background-color: var(--surface-hover);
     cursor: row-resize;
     height: 6px !important;
 }
     
 .as-split-gutter:hover {
-    background-color: #ccc;
+    background-color: var(--border-strong);
 }
 
 @keyframes spin {

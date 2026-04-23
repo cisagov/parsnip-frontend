@@ -32,7 +32,7 @@
 
             .current-parser {
                 background-color: var(--primary-color);
-                color: white;
+                color: var(--text-inverse);
                 padding: 4px 12px;
                 border-radius: 12px;
                 font-size: 12px;
@@ -92,7 +92,7 @@
     }
     
     .close-btn {
-      background-color: white;
+      background-color: var(--text-inverse);
       border: 2px solid var(--border-color);
       padding: 8px 16px;
       border-radius: 6px;
@@ -107,7 +107,7 @@
     }
     
     .close-btn:hover {
-      background-color: #f5f5f5;
+      background-color: var(--surface-bg);
       border-color: var(--primary-color);
     }
     
@@ -125,8 +125,8 @@
       gap: 16px;
       margin-bottom: 32px;
       padding: 20px;
-      background-color: #f9f9f9;
-      border: 1px solid #e0e0e0;
+      background-color: var(--surface-sunken);
+      border: 1px solid var(--border-subtle);
       border-radius: 8px;
     }
     
@@ -195,11 +195,11 @@
 
         .btn-primary {
             background-color: var(--primary-color);
-            color: white;
+            color: var(--text-inverse);
         }
 
         .btn-primary:hover {
-            background-color: #e88a2e;
+            background-color: var(--primary-hover);
         }
     }
 

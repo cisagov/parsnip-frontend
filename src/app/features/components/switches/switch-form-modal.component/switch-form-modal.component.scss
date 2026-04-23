@@ -96,7 +96,7 @@ label {
 .form-control:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+    box-shadow: var(--focus-ring);
 }
 
 .help-text {
@@ -120,14 +120,14 @@ label {
 }
 
 .dep-card {
-    background: #fafafa;
+    background: var(--surface-sunken);
     border: 1px solid var(--border-color);
     border-radius: 6px;
     overflow: hidden;
 }
 
 .dep-card.primary {
-    background: #fff8ee;
+    background: var(--state-warning-bg);
     border-color: var(--primary-color);
     border-left-width: 3px;
 }
@@ -206,13 +206,13 @@ label {
     letter-spacing: 0.05em;
     padding: 3px 10px;
     border-radius: 10px;
-    background: #e8e8e8;
+    background: var(--surface-hover);
     color: var(--text-light);
 }
 
 .dep-role-badge.primary {
     background: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .dep-role-help {
@@ -238,8 +238,8 @@ label {
 }
 
 .btn-remove-dep:hover {
-    background-color: #ffeeee;
-    color: #ef5350;
+    background-color: var(--state-danger-bg);
+    color: var(--state-danger-strong);
 }
 
 .add-dep-btn {
@@ -248,7 +248,7 @@ label {
 }
 
 .form-control.locked {
-    background-color: #f0f0f0;
+    background-color: var(--surface-hover);
     color: var(--text-light);
     cursor: not-allowed;
 }
@@ -256,7 +256,7 @@ label {
 .preview-item {
     margin-bottom: 8px;
     font-size: 13px;
-    color: #666;
+    color: var(--text-muted);
 }
 
 .preview-item strong {
@@ -276,12 +276,12 @@ label {
     border: 1px solid var(--border-color);
     border-radius: 6px;
     overflow: hidden;
-    background: white;
+    background: var(--surface-raised);
 }
 
 .option-card .option-header,
 .default-action-section .option-header {
-    background: #fafafa;
+    background: var(--surface-sunken);
     padding: 10px 16px;
     border-bottom: 1px solid var(--border-color);
     font-size: 13px;
@@ -372,7 +372,7 @@ label {
 }
 
 .default-action-section .option-header {
-    background: #fff8ee;
+    background: var(--state-warning-bg);
 }
 
 .default-action-section .option-header .help-text {
@@ -465,7 +465,7 @@ label {
 
 .btn-danger {
     background-color: transparent;
-    color: #ef5350;
+    color: var(--state-danger-strong);
     border: 1px solid transparent;
     padding: 4px 10px;
     font-size: 16px;
@@ -473,8 +473,8 @@ label {
 }
 
 .btn-danger:hover {
-    background-color: #ffeeee;
-    border-color: #ef5350;
+    background-color: var(--state-danger-bg);
+    border-color: var(--state-danger-strong);
 }
 
 .empty-state {
@@ -508,22 +508,22 @@ label {
 }
 
 .btn-secondary {
-    background-color: #f5f5f5;
+    background-color: var(--surface-bg);
     color: var(--text-dark);
     border: 1px solid var(--border-color);
 }
 
 .btn-secondary:hover {
-    background-color: #e0e0e0;
+    background-color: var(--surface-hover);
 }
 
 .btn-primary {
     background-color: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .btn-primary:hover:not(:disabled) {
-    background-color: #e88a2e;
+    background-color: var(--primary-hover);
     transform: translateY(-1px);
 }
 

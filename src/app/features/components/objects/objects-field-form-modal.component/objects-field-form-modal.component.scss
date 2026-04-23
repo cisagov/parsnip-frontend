@@ -11,7 +11,7 @@
 .form-section {
     margin-bottom: 25px;
     padding-bottom: 20px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--border-divider);
 }
 
 .form-section:last-of-type {
@@ -40,7 +40,7 @@
     margin-left: 20px;
     padding-left: 15px;
     border-left: 3px solid var(--primary-color);
-    background-color: #fffbf5;
+    background-color: var(--state-warning-bg);
     padding: 15px;
     border-radius: 4px;
 }
@@ -56,7 +56,7 @@
 .form-control {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border-strong);
     border-radius: 5px;
     font-size: 14px;
     box-sizing: border-box;
@@ -92,15 +92,15 @@ textarea.form-control {
 }
 
 .help-text .warning {
-    color: #ff9800;
+    color: var(--state-warning-border);
     font-weight: 500;
 }
 
 .scope-info {
-    background-color: #f9f9f9;
+    background-color: var(--surface-sunken);
     padding: 15px;
     border-radius: 5px;
-    border: 1px solid #e0e0e0;
+    border: 1px solid var(--border-subtle);
 }
 
 .scope-info label {
@@ -118,17 +118,17 @@ textarea.form-control {
 
 .inherited-scope {
     padding: 10px;
-    background-color: #e8f5e9;
+    background-color: var(--state-success-bg);
     border-radius: 4px;
-    border-left: 3px solid #4caf50;
+    border-left: 3px solid var(--success-color);
 }
 
 .advanced-section {
     margin: 20px 0;
     padding: 15px;
-    border: 1px solid #e0e0e0;
+    border: 1px solid var(--border-subtle);
     border-radius: 5px;
-    background-color: #fafafa;
+    background-color: var(--surface-sunken);
 }
 
 .advanced-section summary {
@@ -145,7 +145,7 @@ textarea.form-control {
 
 .advanced-section[open] summary {
     margin-bottom: 15px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--border-subtle);
     padding-bottom: 10px;
 }
 
@@ -163,7 +163,7 @@ option {
     justify-content: flex-end;
     gap: 10px;
     padding-top: 20px;
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--border-divider);
     margin-top: auto;
 }
 
@@ -185,28 +185,28 @@ option {
 
 .btn-primary {
     background-color: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .btn-primary:hover:not(:disabled) {
-    background-color: #e88a2e;
+    background-color: var(--primary-hover);
     transform: translateY(-1px);
 }
 
 .btn-primary:disabled {
-    background-color: #ccc;
+    background-color: var(--border-strong);
     cursor: not-allowed;
     opacity: 0.6;
 }
 
 .btn-secondary {
-    background-color: #f0f0f0;
+    background-color: var(--surface-hover);
     color: var(--text-dark);
-    border: 1px solid #ddd;
+    border: 1px solid var(--border-strong);
 }
 
 .btn-secondary:hover {
-    background-color: #e0e0e0;
+    background-color: var(--surface-hover);
 }
 
 .btn-sm {
@@ -264,9 +264,9 @@ option {
 .subsection {
     margin-bottom: 24px;
     padding: 16px;
-    background-color: white;
+    background-color: var(--text-inverse);
     border-radius: 6px;
-    border: 1px solid #e8e8e8;
+    border: 1px solid var(--border-subtle);
 }
 
 .subsection h4 {
@@ -323,17 +323,17 @@ option {
 .until-condition-form {
     margin-top: 16px;
     padding: 16px;
-    background-color: #f9f9f9;
+    background-color: var(--surface-sunken);
     border-radius: 6px;
-    border: 1px solid #e0e0e0;
+    border: 1px solid var(--border-subtle);
 }
 
 .conditional-form {
     margin-top: 16px;
     padding: 16px;
-    background-color: #f9f9f9;
+    background-color: var(--surface-sunken);
     border-radius: 6px;
-    border: 1px solid #e0e0e0;
+    border: 1px solid var(--border-subtle);
 }
 
 .radio-group-inline {

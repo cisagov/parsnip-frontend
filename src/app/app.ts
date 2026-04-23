@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from './layout/header/header.component';
 import { ToastComponent } from "./shared/toast/toast.component";
+import { ThemeService } from './services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -21,12 +22,16 @@ import { ToastComponent } from "./shared/toast/toast.component";
       flex-direction: column;
       height: 100vh;
     }
-    
+
     .main-content {
       flex: 1;
       overflow-y: auto;
-      background-color: #F5F5F5;
+      background-color: var(--surface-bg);
     }
   `]
 })
-export class App {}
+export class App {
+  constructor() {
+    inject(ThemeService).restoreTheme();
+  }
+}

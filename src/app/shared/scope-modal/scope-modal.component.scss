@@ -11,7 +11,7 @@
 
 .modal {
   width: min(720px, 100%);
-  background: #fff;
+  background: var(--surface-raised);
   border-radius: 10px;
   box-shadow: 0 18px 45px rgba(0, 0, 0, 0.25);
   overflow: hidden; // keeps header/footer dividers clean
@@ -22,14 +22,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .modal-title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #111827;
+  color: var(--text-primary);
 }
 
 .modal-close {
@@ -39,10 +39,10 @@
   padding: 0.25rem;
   display: flex;
   align-items: center;
-  color: #6b7280;
+  color: var(--text-muted);
 
   &:hover {
-    color: #111827;
+    color: var(--text-primary);
   }
 }
 
@@ -58,13 +58,13 @@
 
   label {
     font-size: 0.9rem;
-    color: #374151;
+    color: var(--text-primary);
     font-weight: 600;
   }
 }
 
 .required {
-  color: #ef4444;
+  color: var(--state-danger-strong);
   font-weight: 700;
 }
 
@@ -79,14 +79,14 @@
   height: 40px;
   padding: 0 0.75rem;
   border-radius: 6px;
-  border: 1px solid #d1d5db;
-  background: #fff;
-  color: #111827;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text-primary);
   font-size: 0.95rem;
 
   &:focus {
     outline: none;
-    border-color: #93c5fd;
+    border-color: var(--state-info-fg);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
   }
 }
@@ -94,7 +94,7 @@
 .helper-text {
   margin: 0.25rem 0 0;
   font-size: 0.8rem;
-  color: #6b7280;
+  color: var(--text-muted);
 }
 
 .btn-add {
@@ -104,14 +104,14 @@
   gap: 0.35rem;
   padding: 0 0.75rem;
   border-radius: 6px;
-  border: 1px solid #d1d5db;
-  background: #f9fafb;
-  color: #111827;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
   cursor: pointer;
   font-size: 0.9rem;
 
   &:hover {
-    background: #f3f4f6;
+    background: var(--surface-sunken);
   }
 
   &:disabled {
@@ -133,16 +133,16 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface-raised);
 }
 
 .scope-badge {
   display: inline-flex;
   align-items: center;
   font-size: 0.9rem;
-  color: #111827;
+  color: var(--text-primary);
 }
 
 .btn-icon-small {
@@ -151,17 +151,17 @@
   cursor: pointer;
   display: flex;
   align-items: center;
-  color: #6b7280;
+  color: var(--text-muted);
 
   &:hover {
-    color: #ef4444;
+    color: var(--state-danger-strong);
   }
 }
 
 .empty-state {
   margin-top: 0.75rem;
   font-size: 0.9rem;
-  color: #6b7280;
+  color: var(--text-muted);
   padding: 0.5rem 0;
 }
 
@@ -170,8 +170,8 @@
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 1rem 1.5rem;
-  border-top: 1px solid #e5e7eb;
-  background: #fff;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
 }
 
 .btn {
@@ -188,22 +188,22 @@
 }
 
 .btn-secondary {
-    background-color: #f5f5f5;
+    background-color: var(--surface-bg);
     color: var(--text-dark);
     border: 1px solid var(--border-color);
 }
 
 .btn-secondary:hover {
-    background-color: #e0e0e0;
+    background-color: var(--surface-hover);
 }
 
 .btn-primary {
     background-color: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .btn-primary:hover:not(:disabled) {
-    background-color: #e88a2e;
+    background-color: var(--primary-hover);
     transform: translateY(-1px);
     box-shadow: 0 2px 8px rgba(255, 153, 51, 0.3);
 }

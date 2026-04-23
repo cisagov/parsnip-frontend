@@ -15,7 +15,7 @@
     border: 2px solid var(--border-color);
     border-radius: 6px;
     font-size: 14px;
-    background: white;
+    background: var(--surface-raised);
     color: var(--text-dark);
     cursor: pointer;
     transition: all 0.2s;
@@ -27,7 +27,7 @@
     &:focus {
       outline: none;
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+      box-shadow: var(--focus-ring);
     }
   }
 
@@ -49,7 +49,7 @@
     padding: 0;
 
     &:hover {
-      color: #e88a2e;
+      color: var(--primary-hover);
     }
   }
 }

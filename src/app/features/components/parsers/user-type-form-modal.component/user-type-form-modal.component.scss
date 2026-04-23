@@ -1,6 +1,6 @@
 .modal-header {
   padding: 1rem 1.5rem;
-  border-bottom: 1px solid var(--border-color, #e0e0e0);
+  border-bottom: 1px solid var(--border-subtle);
 
   h3 {
     margin: 0;
@@ -25,7 +25,7 @@
   input {
     width: 100%;
     padding: 0.5rem;
-    border: 1px solid var(--border-color, #ccc);
+    border: 1px solid var(--border-strong);
     border-radius: 4px;
     font-size: 0.875rem;
     box-sizing: border-box;
@@ -34,7 +34,7 @@
 
 .modal-footer {
   padding: 1rem 1.5rem;
-  border-top: 1px solid var(--border-color, #e0e0e0);
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
@@ -49,8 +49,8 @@
 }
 
 .btn-primary {
-  background: var(--primary-color, #4a90d9);
-  color: white;
+  background: var(--primary-color);
+  color: var(--text-inverse);
 
   &:disabled {
     opacity: 0.5;
@@ -59,6 +59,6 @@
 }
 
 .btn-secondary {
-  background: var(--secondary-bg, #f0f0f0);
-  color: var(--text-color, #333);
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }

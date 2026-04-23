@@ -22,11 +22,11 @@ label {
 .form-control:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.1);
+    box-shadow: var(--focus-ring);
 }
 
 .form-control:disabled {
-    background-color: #f5f5f5;
+    background-color: var(--surface-bg);
     cursor: not-allowed;
 }
 
@@ -42,7 +42,7 @@ label {
 }
 
 .help-text.error {
-    color: #d32f2f;
+    color: var(--state-danger-fg);
     font-weight: 500;
 }
 
@@ -115,7 +115,7 @@ label {
 .btn-add-mini {
     padding: 6px 12px;
     border: 1px dashed var(--border-color);
-    background: white;
+    background: var(--surface-raised);
     color: var(--primary-color);
     border-radius: 4px;
     cursor: pointer;
@@ -124,15 +124,15 @@ label {
 }
 
 .btn-add-mini:hover {
-    background: #fff9f0;
+    background: var(--state-warning-bg);
     border-color: var(--primary-color);
 }
 
 .btn-remove-mini {
     padding: 4px 8px;
-    border: 1px solid #e0e0e0;
-    background: white;
-    color: #666;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-raised);
+    color: var(--text-muted);
     border-radius: 4px;
     cursor: pointer;
     font-size: 14px;
@@ -140,9 +140,9 @@ label {
 }
 
 .btn-remove-mini:hover {
-    background: #ffebee;
-    border-color: #d32f2f;
-    color: #d32f2f;
+    background: var(--state-danger-bg);
+    border-color: var(--state-danger-fg);
+    color: var(--state-danger-fg);
 }
 
 .scope-list {
@@ -191,22 +191,22 @@ label {
 }
 
 .btn-secondary {
-    background-color: #f5f5f5;
+    background-color: var(--surface-bg);
     color: var(--text-dark);
     border: 1px solid var(--border-color);
 }
 
 .btn-secondary:hover {
-    background-color: #e0e0e0;
+    background-color: var(--surface-hover);
 }
 
 .btn-primary {
     background-color: var(--primary-color);
-    color: white;
+    color: var(--text-inverse);
 }
 
 .btn-primary:hover:not(:disabled) {
-    background-color: #e88a2e;
+    background-color: var(--primary-hover);
     transform: translateY(-1px);
     box-shadow: 0 2px 8px rgba(255, 153, 51, 0.3);
 }

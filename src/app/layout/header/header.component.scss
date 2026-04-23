@@ -1,6 +1,6 @@
 .app-header {
   background-color: var(--accent-color);
-  color: white;
+  color: #ffffff; // header stays dark in both themes — text must stay light
   height: 64px;
   display: flex;
   align-items: center;
@@ -57,6 +57,33 @@
 }
 
 .nav-link.active {
-  color: white;
+  color: #ffffff;
   border-bottom-color: var(--primary-color);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 12px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--primary-color);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--primary-soft);
+}
+
+.theme-toggle:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
 }
