@@ -1,4 +1,4 @@
-import { Component, input, output, OnInit } from '@angular/core';
+import { Component, inject, input, output, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
@@ -6,6 +6,8 @@ import {
   BitfieldFieldDto,
   BitfieldFieldCreatePayload,
 } from '../../../../models/bitfield.model';
+import { EnumService } from '../../../../services/enum.service';
+import { ParserContextService } from '../../../../services/parser-context.service';
 
 @Component({
   selector: 'app-bitfield-field-form-modal',
@@ -15,11 +17,16 @@ import {
   styleUrls: ['./bitfields-field-form-modal.component.scss'],
 })
 export class BitfieldsFieldFormModalComponent implements OnInit {
+  private readonly enumService = inject(EnumService);
+  private readonly parserContext = inject(ParserContextService);
+
   readonly isOpen = input.required<boolean>();
   readonly bitfieldId = input.required<number>();
   readonly fieldToEdit = input<BitfieldFieldDto | null>(null);
   readonly save = output<BitfieldFieldCreatePayload>();
   readonly cancel = output<void>();
+
+  readonly availableEnums = signal<string[]>([]);
 
   formData: any = {
     starting_bit: '',
@@ -33,6 +40,16 @@ export class BitfieldsFieldFormModalComponent implements OnInit {
 
   ngOnInit() {
     this.resetForm();
+    this.loadAvailableReferences();
+  }
+
+  private loadAvailableReferences() {
+    const parserId = this.parserContext.getParserId();
+    if (parserId == null) return;
+    this.enumService.getEnumsForParser(parserId).subscribe({
+      next: (enums) => this.availableEnums.set(enums.map((e) => e.enum_name)),
+      error: (err: unknown) => console.error('Error loading enums:', err),
+    });
   }
 
   ngOnChanges() {
