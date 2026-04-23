@@ -129,7 +129,6 @@ export interface CompileResult {
   ok: boolean;
   artifact_zip_b64?: string;
   compile_log: string;
-  spicyz_log: string;
   stage?: string;
   error?: string;
 }

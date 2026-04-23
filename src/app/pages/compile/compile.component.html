@@ -6,7 +6,7 @@
     full compile log.
   </p>
 
-  @if (!selectedFile() && !result() && !errorResult()) {
+  @if (!state.selectedFile() && !state.result() && !state.errorResult()) {
     <div
       class="drop-zone"
       [class.dragging]="dragging()"
@@ -25,52 +25,52 @@
     </div>
   }
 
-  @if (selectedFile() && !result() && !errorResult()) {
+  @if (state.selectedFile() && !state.result() && !state.errorResult()) {
     <div class="card file-card">
       <div class="file-row">
         <div>
-          <div class="file-name">{{ selectedFile()!.name }}</div>
-          <div class="file-size">{{ (selectedFile()!.size / 1024).toFixed(1) }} KB</div>
+          <div class="file-name">{{ state.selectedFile()!.name }}</div>
+          <div class="file-size">{{ (state.selectedFile()!.size / 1024).toFixed(1) }} KB</div>
         </div>
-        <button class="btn btn-secondary" (click)="clearSelection()" [disabled]="compiling()">
+        <button class="btn btn-secondary" (click)="state.clearSelection()" [disabled]="state.compiling()">
           Change file
         </button>
       </div>
 
-      @if (compiling()) {
+      @if (state.compiling()) {
         <div class="compile-progress">
           <div class="spinner"></div>
           <div class="compile-progress-text">
             <div class="compile-progress-title">
-              Compiling{{ stageLabel() ? ' · ' + stageLabel() : '' }}…
+              Compiling{{ state.stageLabel() ? ' · ' + state.stageLabel() : '' }}…
             </div>
             <div class="compile-progress-detail">
               Running the parsnip compiler and <code>spicyz</code> on your parser.
-              Progress streams into the log panels below as it runs.
+              Progress streams into the log panel below as it runs.
             </div>
           </div>
         </div>
       }
 
-      @if (errorMessage() && !compiling() && !errorResult()) {
+      @if (state.errorMessage() && !state.compiling() && !state.errorResult()) {
         <div class="error-panel">
-          <div class="error-title">{{ errorMessage() }}</div>
+          <div class="error-title">{{ state.errorMessage() }}</div>
         </div>
       }
 
       <div class="actions">
         <button
           class="btn btn-primary btn-large"
-          (click)="startCompile()"
-          [disabled]="compiling()"
+          (click)="state.startCompile()"
+          [disabled]="state.compiling()"
         >
-          {{ compiling() ? 'Compiling…' : 'Compile' }}
+          {{ state.compiling() ? 'Compiling…' : 'Compile' }}
         </button>
       </div>
     </div>
   }
 
-  @if (result(); as r) {
+  @if (state.result(); as r) {
     <div class="card result-card success">
       <div class="result-icon">✅</div>
       <h3>Compiled</h3>
@@ -80,50 +80,38 @@
       </p>
 
       <div class="actions">
-        <button class="btn btn-primary" (click)="downloadArtifact()">Download again</button>
-        <button class="btn btn-secondary" (click)="clearSelection()">Compile another</button>
+        <button class="btn btn-primary" (click)="state.downloadArtifact()">Download again</button>
+        <button class="btn btn-secondary" (click)="state.clearSelection()">Compile another</button>
       </div>
     </div>
   }
 
-  @if (errorResult(); as r) {
+  @if (state.errorResult(); as r) {
     <div class="card result-card failure">
       <div class="result-icon">❌</div>
       <h3>Compile failed</h3>
       <p class="result-summary">
-        {{ errorMessage() || 'The toolchain reported an error.' }}
+        {{ state.errorMessage() || 'The toolchain reported an error.' }}
         See the logs below for the exact diagnostic.
       </p>
 
       <div class="actions">
-        <button class="btn btn-secondary" (click)="clearSelection()">Try another file</button>
+        <button class="btn btn-secondary" (click)="state.clearSelection()">Try another file</button>
       </div>
     </div>
   }
 
-  @if (compiling() || compilerLog() || spicyzLog() || result() || errorResult()) {
+  @if (state.compiling() || state.compilerLog() || state.result() || state.errorResult()) {
     <div class="log-stack">
       <details class="log-panel" open>
         <summary>
           parsnip compiler output
-          @if (stage() === 'parsnip-compiler' && compiling()) {
+          @if (state.stage() === 'parsnip-compiler' && state.compiling()) {
             <span class="stage-badge">running</span>
           }
         </summary>
-        <pre data-testid="compiler-log">{{ compilerLog() || (compiling() ? 'Waiting for output…' : '(no output)') }}</pre>
+        <pre data-testid="compiler-log">{{ state.compilerLog() || (state.compiling() ? 'Waiting for output…' : '(no output)') }}</pre>
       </details>
-
-      @if (shouldShowSpicyzPanel()) {
-        <details class="log-panel" [open]="stage() === 'spicyz' || !!errorResult()">
-          <summary>
-            spicyz output
-            @if (stage() === 'spicyz' && compiling()) {
-              <span class="stage-badge">running</span>
-            }
-          </summary>
-          <pre data-testid="spicyz-log">{{ spicyzLogDisplay() }}</pre>
-        </details>
-      }
     </div>
   }
 </div>
