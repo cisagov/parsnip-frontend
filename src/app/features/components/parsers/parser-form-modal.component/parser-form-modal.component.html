@@ -1,6 +1,6 @@
 <app-modal
     [isOpen]="isOpen()"
-    [heading]="parserToEdit() ? 'Edit Parser' : 'Add Parser'"
+    heading="Add Parser"
     [tall]="true"
     (close)="onCancel()">
     <form (ngSubmit)="onSubmit()" #parserForm="ngForm">
@@ -12,17 +12,12 @@
         name="parser_name"
         [(ngModel)]="formData.parser_name"
         required
-        [disabled]="!!parserToEdit()"
         class="form-control"
         placeholder="Enter protocol name">
-        @if (parserToEdit()) {
-        <small class="help-text">Parser name cannot be changed after creation.</small>
-        } @else {
         <small class="help-text">
             Identifier for the generated Zeek/Spicy analyzer (e.g. HART_IP, MODBUS).
             Required.
         </small>
-        }
     </div>
 
     <div class="form-group">

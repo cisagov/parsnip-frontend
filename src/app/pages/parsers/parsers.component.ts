@@ -34,7 +34,6 @@ export class ParsersComponent implements OnInit {
   readonly loading = signal(false);
   readonly showFormModal = signal(false);
   readonly showDeleteModal = signal(false);
-  readonly editingParser = signal<ParserRef | null>(null);
   readonly deletingParser = signal<ParserRef | null>(null);
 
   ngOnInit(): void {
@@ -57,7 +56,6 @@ export class ParsersComponent implements OnInit {
   }
 
   onAddConfiguration(): void {
-    this.editingParser.set(null);
     this.showFormModal.set(true);
   }
 
@@ -69,25 +67,6 @@ export class ParsersComponent implements OnInit {
     const parser_name = data.parser_name?.trim();
     if (!parser_name) {
       console.error('parser_name is required');
-      return;
-    }
-
-    const editing = this.editingParser();
-
-    if (editing) {
-      this.parserApi
-        .updateParser(editing.id, {
-          parser_name,
-          configuration_id: data.configuration_id ?? null,
-        })
-        .subscribe({
-          next: () => {
-            this.showFormModal.set(false);
-            this.editingParser.set(null);
-            this.loadParsers();
-          },
-          error: (err) => console.error('Failed to update parser', err),
-        });
       return;
     }
 
@@ -231,7 +210,6 @@ export class ParsersComponent implements OnInit {
 
   onCancelForm(): void {
     this.showFormModal.set(false);
-    this.editingParser.set(null);
   }
 
   onDelete(parser: ParserRef): void {

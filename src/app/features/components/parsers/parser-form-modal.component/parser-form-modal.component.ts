@@ -2,7 +2,6 @@ import { Component, input, output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
-import { ParserRef } from '../../../../models/parser.model';
 
 export interface ParserFormConfigurationSeed {
   entry_point: string;
@@ -19,7 +18,6 @@ export interface ParserFormPortTuple {
 
 export interface ParserFormResult {
   parser_name: string;
-  configuration_id: number | null;
   configuration?: ParserFormConfigurationSeed;
   scopes?: string[];
   port_tuples?: ParserFormPortTuple[];
@@ -34,7 +32,6 @@ export interface ParserFormResult {
 })
 export class ParserFormModalComponent implements OnInit {
   readonly isOpen = input.required<boolean>();
-  readonly parserToEdit = input<ParserRef | null>(null);
   readonly save = output<ParserFormResult>();
   readonly cancel = output<void>();
 
@@ -60,36 +57,18 @@ export class ParserFormModalComponent implements OnInit {
   }
 
   resetForm() {
-    const parser = this.parserToEdit();
-
-    if (parser) {
-      this.formData = {
-        parser_name: parser.name ?? '',
-        entry_point: '',
-        uses_tcp_ip: true,
-        uses_tcp: false,
-        uses_udp: false,
-        uses_layer_2: false,
-        tcp_ports: [8080],
-        udp_ports: [8080],
-        ethernet_protocol_number: null,
-        scopes:
-          parser.scope && parser.scope.length > 0 ? [...parser.scope] : ['general'],
-      };
-    } else {
-      this.formData = {
-        parser_name: '',
-        entry_point: '',
-        uses_tcp_ip: true,
-        uses_tcp: false,
-        uses_udp: false,
-        uses_layer_2: false,
-        tcp_ports: [8080],
-        udp_ports: [8080],
-        ethernet_protocol_number: null,
-        scopes: ['general'],
-      };
-    }
+    this.formData = {
+      parser_name: '',
+      entry_point: '',
+      uses_tcp_ip: true,
+      uses_tcp: false,
+      uses_udp: false,
+      uses_layer_2: false,
+      tcp_ports: [8080],
+      udp_ports: [8080],
+      ethernet_protocol_number: null,
+      scopes: ['general'],
+    };
   }
 
   onTcpIpChange() {
@@ -120,45 +99,41 @@ export class ParserFormModalComponent implements OnInit {
 
     const data: ParserFormResult = {
       parser_name: parserName,
-      configuration_id: this.parserToEdit()?.configurationId ?? null,
-    };
-
-    if (!this.parserToEdit()) {
-      data.configuration = {
+      configuration: {
         entry_point: this.formData.entry_point?.trim() ?? '',
         uses_tcp: !!this.formData.uses_tcp,
         uses_udp: !!this.formData.uses_udp,
         uses_layer_2: !!this.formData.uses_layer_2,
         ethernet_protocol_number: this.formData.ethernet_protocol_number ?? null,
-      };
+      },
+    };
 
-      const scopes: string[] = (this.formData.scopes ?? [])
-        .map((s: string) => s?.trim())
-        .filter((s: string) => !!s);
-      if (scopes.length > 0) {
-        data.scopes = scopes;
-      }
+    const scopes: string[] = (this.formData.scopes ?? [])
+      .map((s: string) => s?.trim())
+      .filter((s: string) => !!s);
+    if (scopes.length > 0) {
+      data.scopes = scopes;
+    }
 
-      const port_tuples: ParserFormPortTuple[] = [];
-      if (this.formData.uses_tcp_ip && this.formData.uses_tcp) {
-        for (const p of this.formData.tcp_ports ?? []) {
-          const n = Number(p);
-          if (Number.isFinite(n) && n > 0) {
-            port_tuples.push({ number: n, tcp_or_udp: 'tcp' });
-          }
+    const port_tuples: ParserFormPortTuple[] = [];
+    if (this.formData.uses_tcp_ip && this.formData.uses_tcp) {
+      for (const p of this.formData.tcp_ports ?? []) {
+        const n = Number(p);
+        if (Number.isFinite(n) && n > 0) {
+          port_tuples.push({ number: n, tcp_or_udp: 'tcp' });
         }
       }
-      if (this.formData.uses_tcp_ip && this.formData.uses_udp) {
-        for (const p of this.formData.udp_ports ?? []) {
-          const n = Number(p);
-          if (Number.isFinite(n) && n > 0) {
-            port_tuples.push({ number: n, tcp_or_udp: 'udp' });
-          }
+    }
+    if (this.formData.uses_tcp_ip && this.formData.uses_udp) {
+      for (const p of this.formData.udp_ports ?? []) {
+        const n = Number(p);
+        if (Number.isFinite(n) && n > 0) {
+          port_tuples.push({ number: n, tcp_or_udp: 'udp' });
         }
       }
-      if (port_tuples.length > 0) {
-        data.port_tuples = port_tuples;
-      }
+    }
+    if (port_tuples.length > 0) {
+      data.port_tuples = port_tuples;
     }
 
     this.save.emit(data);
