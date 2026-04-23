@@ -64,8 +64,10 @@
                 <div class="config-item">
                 <label>Uses TCP</label>
                 <div class="value">
-                    <input type="checkbox" [checked]="hasPortTuples('tcp')" disabled>
+                    <input type="checkbox" [checked]="parser()!.uses_tcp" disabled>
+                    @if (parser()!.uses_tcp) {
                     <span>Port: {{ getTcpPorts() }}</span>
+                    }
                 </div>
                 </div>
 
