@@ -34,13 +34,13 @@
             [class.active]="state.compileMode() === 'source'"
             [disabled]="state.compiling()"
             (click)="state.compileMode.set('source')"
-          >Raw source (.zip)</button>
+          >Parser Source (.zip)</button>
           <button
             class="btn-toggle"
             [class.active]="state.compileMode() === 'full'"
             [disabled]="state.compiling()"
             (click)="state.compileMode.set('full')"
-          >Compiled (.hlto)</button>
+          >Compiled Artifacts(.hlto)</button>
         </div>
       </div>
     </div>
@@ -97,7 +97,7 @@
               [ngModel]="state.selectedParserId()"
               (ngModelChange)="state.selectedParserId.set($event ? +$event : null)"
             >
-              <option [ngValue]="null">— select a parser —</option>
+              <option [ngValue]="null">-- Select a Parser --</option>
               @for (p of state.parsers(); track p.id) {
                 <option [ngValue]="p.id">{{ p.name }}</option>
               }
