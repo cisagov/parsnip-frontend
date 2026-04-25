@@ -9,6 +9,104 @@ h1 {
   margin-bottom: 32px;
 }
 
+// ── Options card ────────────────────────────────────────────────────────────
+
+.options-card {
+  margin-bottom: 24px;
+}
+
+.options-row {
+  display: flex;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+
+.option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-light);
+}
+
+.btn-toggle-group {
+  display: flex;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.btn-toggle {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--surface-raised);
+  color: var(--text-dark);
+  border: none;
+  border-right: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:last-child {
+    border-right: none;
+  }
+
+  &:hover:not(:disabled):not(.active) {
+    background: var(--surface-hover);
+  }
+
+  &.active {
+    background: var(--primary-color);
+    color: var(--text-inverse);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// ── Parser select ───────────────────────────────────────────────────────────
+
+.select-wrapper {
+  flex: 1;
+}
+
+.parser-select {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--text-dark);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+  transition: border-color 0.15s;
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary-color);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// ── Drop zone ───────────────────────────────────────────────────────────────
+
 .drop-zone {
   text-align: center;
   padding: 48px 20px;
@@ -45,6 +143,8 @@ h1 {
   font-size: 13px;
 }
 
+// ── Cards ───────────────────────────────────────────────────────────────────
+
 .card {
   background: var(--surface-raised);
   border-radius: 8px;
@@ -63,6 +163,7 @@ h1 {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
 }
 
 .file-name {
@@ -76,6 +177,8 @@ h1 {
   font-size: 13px;
   margin-top: 4px;
 }
+
+// ── Compile progress ─────────────────────────────────────────────────────────
 
 .compile-progress {
   display: flex;
@@ -115,14 +218,16 @@ h1 {
   color: var(--text-light);
   font-size: 13px;
   line-height: 1.5;
+
+  code {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    background: rgba(0, 0, 0, 0.04);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
 }
 
-.compile-progress-detail code {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  background: rgba(0, 0, 0, 0.04);
-  padding: 1px 5px;
-  border-radius: 3px;
-}
+// ── Error panel ──────────────────────────────────────────────────────────────
 
 .error-panel {
   background: var(--state-danger-bg);
@@ -135,6 +240,8 @@ h1 {
   color: var(--state-danger-fg);
   font-weight: 600;
 }
+
+// ── Actions ──────────────────────────────────────────────────────────────────
 
 .actions {
   display: flex;
@@ -155,15 +262,15 @@ h1 {
 .btn-primary {
   background-color: var(--primary-color);
   color: var(--text-inverse);
-}
 
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--primary-hover, var(--primary-hover));
-}
+  &:hover:not(:disabled) {
+    background-color: var(--primary-hover, var(--primary-hover));
+  }
 
-.btn-primary:disabled {
-  background-color: var(--border-strong);
-  cursor: not-allowed;
+  &:disabled {
+    background-color: var(--border-strong);
+    cursor: not-allowed;
+  }
 }
 
 .btn-large {
@@ -175,23 +282,33 @@ h1 {
   background: var(--surface-hover);
   color: var(--text-dark);
   border: 1px solid var(--border-color);
-}
 
-.btn-secondary:hover:not(:disabled) {
-  background: var(--surface-hover);
+  &:hover:not(:disabled) {
+    background: var(--surface-hover);
+  }
 }
 
 label.btn {
   display: inline-block;
 }
 
+// ── Result cards ─────────────────────────────────────────────────────────────
+
 .result-card {
   text-align: center;
-}
 
-.result-card h3 {
-  color: var(--text-dark);
-  margin-bottom: 12px;
+  h3 {
+    color: var(--text-dark);
+    margin-bottom: 12px;
+  }
+
+  &.success { border-left: 4px solid var(--state-success-fg); }
+  &.failure { border-left: 4px solid var(--state-danger-fg); }
+
+  .actions {
+    justify-content: center;
+    margin-bottom: 8px;
+  }
 }
 
 .result-icon {
@@ -205,18 +322,7 @@ label.btn {
   max-width: 540px;
 }
 
-.result-card.success {
-  border-left: 4px solid var(--state-success-fg);
-}
-
-.result-card.failure {
-  border-left: 4px solid var(--state-danger-fg);
-}
-
-.result-card .actions {
-  justify-content: center;
-  margin-bottom: 8px;
-}
+// ── Log panels ───────────────────────────────────────────────────────────────
 
 .log-stack {
   display: flex;
@@ -230,47 +336,47 @@ label.btn {
   border: 1px solid var(--border-color);
   border-radius: 6px;
   background: var(--surface-sunken);
-}
 
-.log-stack .log-panel {
-  margin-top: 0;
-}
+  .log-stack & {
+    margin-top: 0;
+  }
 
-.log-panel summary .stage-badge {
-  display: inline-block;
-  margin-left: 10px;
-  padding: 1px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--state-warning-fg);
-  background: var(--state-warning-bg);
-  border-radius: 999px;
-}
+  summary {
+    cursor: pointer;
+    padding: 10px 14px;
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 13px;
+    user-select: none;
 
-.log-panel summary {
-  cursor: pointer;
-  padding: 10px 14px;
-  font-weight: 600;
-  color: var(--text-dark);
-  font-size: 13px;
-  user-select: none;
-}
+    .stage-badge {
+      display: inline-block;
+      margin-left: 10px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--state-warning-fg);
+      background: var(--state-warning-bg);
+      border-radius: 999px;
+    }
+  }
 
-.log-panel[open] summary {
-  border-bottom: 1px solid var(--border-color);
-  background: var(--surface-sunken);
-}
+  &[open] summary {
+    border-bottom: 1px solid var(--border-color);
+    background: var(--surface-sunken);
+  }
 
-.log-panel pre {
-  margin: 0;
-  padding: 12px 14px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12px;
-  color: var(--text-primary);
-  max-height: 320px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
+  pre {
+    margin: 0;
+    padding: 12px 14px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    color: var(--text-primary);
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
 }
