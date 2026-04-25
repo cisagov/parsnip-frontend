@@ -19,7 +19,7 @@ export class CompileStateService {
   private readonly toast = inject(ToastService);
 
   // --- input mode ---
-  readonly inputMode = signal<InputMode>('upload');
+  readonly inputMode = signal<InputMode>('parser');
 
   // --- upload path ---
   readonly selectedFile = signal<File | null>(null);
@@ -30,7 +30,7 @@ export class CompileStateService {
   readonly selectedParserId = signal<number | null>(null);
 
   // --- compile options ---
-  readonly compileMode = signal<CompileMode>('full');
+  readonly compileMode = signal<CompileMode>('source');
 
   // --- compile state ---
   readonly compiling = signal(false);

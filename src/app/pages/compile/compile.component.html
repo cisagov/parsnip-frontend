@@ -13,16 +13,16 @@
         <div class="btn-toggle-group">
           <button
             class="btn-toggle"
+            [class.active]="state.inputMode() === 'parser'"
+            [disabled]="state.compiling()"
+            (click)="state.setInputMode('parser')"
+          >Select Parser</button>
+          <button
+            class="btn-toggle"
             [class.active]="state.inputMode() === 'upload'"
             [disabled]="state.compiling()"
             (click)="state.setInputMode('upload')"
           >Upload .pil file</button>
-          <button
-            class="btn-toggle"
-            [class.active]="state.inputMode() === 'parser'"
-            [disabled]="state.compiling()"
-            (click)="state.setInputMode('parser')"
-          >Select current parser</button>
         </div>
       </div>
 
@@ -31,16 +31,16 @@
         <div class="btn-toggle-group">
           <button
             class="btn-toggle"
-            [class.active]="state.compileMode() === 'full'"
-            [disabled]="state.compiling()"
-            (click)="state.compileMode.set('full')"
-          >Compiled (.hlto)</button>
-          <button
-            class="btn-toggle"
             [class.active]="state.compileMode() === 'source'"
             [disabled]="state.compiling()"
             (click)="state.compileMode.set('source')"
           >Raw source (.zip)</button>
+          <button
+            class="btn-toggle"
+            [class.active]="state.compileMode() === 'full'"
+            [disabled]="state.compiling()"
+            (click)="state.compileMode.set('full')"
+          >Compiled (.hlto)</button>
         </div>
       </div>
     </div>
