@@ -44,12 +44,8 @@ export class ParserApiService {
   ): Observable<ParserImportResult> {
     const form = new FormData();
     form.append('file', file);
-    if (options.onConflict) {
-      form.append('on_conflict', options.onConflict);
-    }
-    if (options.parserName) {
-      form.append('parser_name', options.parserName);
-    }
+    if (options.onConflict) form.append('on_conflict', options.onConflict);
+    if (options.parserName) form.append('parser_name', options.parserName);
     return this.api.postMultipart<ParserImportResult>('/parsers/import', form);
   }
 
@@ -60,18 +56,29 @@ export class ParserApiService {
   }
 
   /**
-   * Stream the compile as it runs. Yields one {@link CompileEvent} per NDJSON
-   * line from the backend. The terminator event (`done` or `error`) carries the
-   * full accumulated logs + (on success) the artifact zip; callers should stop
-   * iterating after they see one.
+   * Stream a .pil file upload through the compiler. Yields one {@link CompileEvent}
+   * per NDJSON line. Pass skipSpicyz=true to get raw source instead of .hlto.
    */
-  async *compileParserStreamed(file: File): AsyncGenerator<CompileEvent, void, void> {
+  async *compileParserStreamed(file: File, skipSpicyz = false): AsyncGenerator<CompileEvent, void, void> {
     const form = new FormData();
     form.append('file', file);
-    const resp = await fetch('/api/parsers/compile', { method: 'POST', body: form });
-    if (!resp.body) {
-      throw new Error('compile response had no body stream');
-    }
+    form.append('skip_spicyz', skipSpicyz ? 'true' : 'false');
+    yield* this._streamCompile('/api/parsers/compile', form);
+  }
+
+  /**
+   * Compile a parser that already exists in the DB by ID, skipping the manual
+   * IL export/re-upload step. Pass skipSpicyz=true to get raw source instead of .hlto.
+   */
+  async *compileParserByIdStreamed(parserId: number, skipSpicyz = false): AsyncGenerator<CompileEvent, void, void> {
+    const form = new FormData();
+    form.append('skip_spicyz', skipSpicyz ? 'true' : 'false');
+    yield* this._streamCompile(`/api/parsers/${parserId}/compile`, form);
+  }
+
+  private async *_streamCompile(url: string, form: FormData): AsyncGenerator<CompileEvent, void, void> {
+    const resp = await fetch(url, { method: 'POST', body: form });
+    if (!resp.body) throw new Error('compile response had no body stream');
 
     const reader = resp.body.getReader();
     const decoder = new TextDecoder('utf-8');
@@ -82,25 +89,19 @@ export class ParserApiService {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        let newlineIndex: number;
-        while ((newlineIndex = buffer.indexOf('\n')) >= 0) {
-          const line = buffer.slice(0, newlineIndex);
-          buffer = buffer.slice(newlineIndex + 1);
+        let idx: number;
+        while ((idx = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 1);
           if (!line.trim()) continue;
-          try {
-            yield JSON.parse(line) as CompileEvent;
-          } catch (err) {
-            console.warn('compile stream: ignoring unparseable line', line, err);
-          }
+          try { yield JSON.parse(line) as CompileEvent; }
+          catch (e) { console.warn('compile stream: ignoring unparseable line', line, e); }
         }
       }
       buffer += decoder.decode();
       if (buffer.trim()) {
-        try {
-          yield JSON.parse(buffer) as CompileEvent;
-        } catch (err) {
-          console.warn('compile stream: ignoring trailing unparseable fragment', buffer, err);
-        }
+        try { yield JSON.parse(buffer) as CompileEvent; }
+        catch (e) { console.warn('compile stream: ignoring trailing fragment', buffer, e); }
       }
     } finally {
       reader.releaseLock();
@@ -111,19 +112,8 @@ export class ParserApiService {
 export type CompileEvent =
   | { type: 'log'; stream: 'compiler' | 'spicyz'; line: string }
   | { type: 'stage'; stage: 'parsnip-compiler' | 'spicyz' }
-  | {
-      type: 'done';
-      artifact_zip_b64: string;
-      compile_log: string;
-      spicyz_log: string;
-    }
-  | {
-      type: 'error';
-      stage?: string;
-      error?: string;
-      compile_log: string;
-      spicyz_log: string;
-    };
+  | { type: 'done'; artifact_zip_b64: string; compile_log: string; spicyz_log: string }
+  | { type: 'error'; stage?: string; error?: string; compile_log: string; spicyz_log: string };
 
 export interface CompileResult {
   ok: boolean;
