@@ -138,7 +138,7 @@ export class CompileStateService {
         this.stage.set(ev.stage === 'parsnip-compiler' ? 'parsnip-compiler' : 'spicyz');
         return;
       case 'log':
-        if (ev.stream === 'compiler') {
+        if (ev.stream === 'compiler' || ev.stream === 'spicyz') {
           this.compilerLog.update(s => s + ev.line);
         }
         return;

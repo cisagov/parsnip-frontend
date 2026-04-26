@@ -45,7 +45,6 @@ export class ParserApiService {
     const form = new FormData();
     form.append('file', file);
     if (options.onConflict) form.append('on_conflict', options.onConflict);
-    if (options.parserName) form.append('parser_name', options.parserName);
     return this.api.postMultipart<ParserImportResult>('/parsers/import', form);
   }
 

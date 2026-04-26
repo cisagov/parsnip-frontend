@@ -30,7 +30,6 @@ export class ImportComponent {
   readonly conflictExisting = signal<{ id: number; name: string } | null>(null);
 
   conflictMode: ConflictMode = 'error';
-  parserNameOverride = '';
 
   onDragOver(event: DragEvent): void {
     event.preventDefault();
@@ -77,7 +76,6 @@ export class ImportComponent {
     this.parserApi
       .importParser(file, {
         onConflict: this.conflictMode,
-        parserName: this.parserNameOverride.trim() || undefined,
       })
       .subscribe({
         next: (result) => {

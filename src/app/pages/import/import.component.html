@@ -34,16 +34,6 @@
       </div>
 
       <div class="options">
-        <label class="option-label">
-          Rename parser (optional)
-          <input
-            type="text"
-            [(ngModel)]="parserNameOverride"
-            placeholder="Leave blank to use name from the bundle"
-            [disabled]="uploading()"
-          />
-        </label>
-
         <fieldset class="conflict-options">
           <legend>On duplicate name</legend>
           <label>
