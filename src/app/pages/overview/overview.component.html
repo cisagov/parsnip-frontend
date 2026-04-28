@@ -3,7 +3,7 @@
     <div class="page-header-title">
       <h1>Overview</h1>
       <p class="subtitle">
-        A field guide to Parsnip — what it builds, how the pieces fit, and what you can express with it today.
+        A field guide to Parsnip, the entity types, and the end-to-end flow from spec to Zeek parser. 
       </p>
     </div>
   </div>
@@ -12,15 +12,15 @@
   <section class="doc-section">
     <h2>What is Parsnip?</h2>
     <p>
-      Parsnip is a visual parser authoring tool for
+      Parsnip is a visual <a href="https://docs.zeek.org/projects/spicy/en/latest/" target="_blank" rel="noopener">Spicy</a> parser development tool for
       <a href="https://zeek.org" target="_blank" rel="noopener">Zeek</a>, the open-source network security
-      monitor. You describe a protocol's packet structure click-by-click in the GUI — enums, bitfields, objects,
-      conditional switches — and Parsnip emits a compiled parser package (Spicy grammar + Zeek events +
-      event-handler stubs) that plugs straight into a Zeek install.
+      monitor. Users model a protocol's packet structure in the GUI — enums, bitfields, objects,
+      switches — and Parsnip emits a compiled parser package (Spicy grammar + Zeek events +
+      event-handler stubs) that plugs into a Zeek instance.
     </p>
     <p>
-      It targets Industrial Control Systems (ICS) protocols but applies to any byte-oriented protocol. The goal
-      is that a protocol analyst who can read a spec PDF can turn that spec into a working Zeek parser without
+      Parsnip was designed for Industrial Control Systems (ICS) protocols but applies to any byte-oriented protocol. The goal
+      is that anyone who can read a protocol spec can turn that spec into a working Zeek parser without
       writing Spicy or C++ by hand.
     </p>
   </section>
@@ -28,7 +28,7 @@
   <!-- The stack -->
   <section class="doc-section">
     <h2>The stack</h2>
-    <p>Four moving parts sit between the analyst's spec and the running Zeek sensor:</p>
+    <p>Parsnip is made up of four main components:</p>
 
     <div class="stack-grid">
       <div class="stack-card">
@@ -36,37 +36,35 @@
         <h3>GUI (this app)</h3>
         <p>
           Angular frontend. Every entity has an explicit form — no free-form YAML, no hand-written Spicy.
-          State is persisted to the backend as you go. Bulk-import modals on every list accept JSON or YAML
-          (plus CSV / TSV for flat entities) so you can paste straight from a spec table.
+          State is persisted to the backend as you go. 
         </p>
       </div>
       <div class="stack-card">
         <div class="stack-badge">2</div>
-        <h3>Intermediate Language (IL)</h3>
+        <h3>Backend + database</h3>
         <p>
-          A set of JSON files with typed keywords. The GUI produces IL; the compiler consumes it. IL is the
-          canonical, portable representation of a parser — you can commit it to git and round-trip it through
-          <span class="inline-code">Import</span> and <span class="inline-code">Export</span>.
+          Flask/SQLAlchemy on Postgres. Stores every entity you author and on
+          <em>Export</em> creates and bundles the parser's IL into a <span class="inline-code">.pil</span> zip. That zip
+          is an intermediate artifact — the Zeek parser itself hasn't been generated yet.
         </p>
       </div>
       <div class="stack-card">
         <div class="stack-badge">3</div>
-        <h3>Backend + database</h3>
+        <h3>Intermediate Language (IL)</h3>
         <p>
-          Flask/SQLAlchemy on Postgres. Stores every entity you author, runs preflight validation, and on
-          <em>Export</em> bundles the parser's IL into a <span class="inline-code">.pil</span> zip. That zip
-          is an intermediate artifact — the Zeek parser itself hasn't been generated yet.
-        </p>
+          A set of JSON files with typed keywords. The backend produces IL on export; the compiler consumes it. IL is the
+          canonical, portable representation of a protocol — you can commit it to git. The IL is designed to be human-readable and reusable.
+          Additional tools could consume the same IL to produce different outputs (Wireshark dissectors, communication libraries, etc.). 
       </div>
       <div class="stack-card">
         <div class="stack-badge">4</div>
         <h3>Compiler + Zeek toolchain</h3>
         <p>
-          The Python compiler consumes a <span class="inline-code">.pil</span> and emits a full Zeek parser
+          The Python compiler consumes a <span class="inline-code">.pil</span> or pulls from the backend and emits a full Zeek parser
           source tree — Spicy <span class="inline-code">.spicy</span>, Zeek <span class="inline-code">.zeek</span>,
           event files. The <a routerLink="/compile">Compile</a> tab drives this end-to-end: it runs the
-          compiler, then invokes <span class="inline-code">spicyz</span> to link everything into a Zeek-loadable
-          <span class="inline-code">.hlto</span>, and returns the full artifact bundle plus the toolchain logs.
+          compiler, then optilonally invokes <span class="inline-code">spicyz</span> to link everything into a Zeek-loadable
+          <span class="inline-code">.hlto</span>, and returns the full artifact bundle.
         </p>
       </div>
     </div>
@@ -77,19 +75,23 @@
     <h2>Authoring flow</h2>
     <ol class="flow-list">
       <li>
-        <strong><a routerLink="/parsers">Parsers</a>.</strong> Create a parser. Pick a transport
-        (TCP / UDP / Layer-2), set the port tuples it binds to, register any analyst-defined scopes or user
+        <strong><a routerLink="/import">Import</a>.</strong> Load an existing PIL bundle back into the GUI
+        to extend or fork a parser someone else authored. Import is a true inverse of Export — the same
+        <span class="inline-code">.pil</span> zip round-trips cleanly. If you are importing a complete parser, you can skip straight to <a routerLink="/review">Review</a> and then <a routerLink="/compile">Compile</a>. 
+      </li>
+      <li>
+        <strong><a routerLink="/parsers">Parsers</a>.</strong> Create a parser. Pick a transport method
+        (TCP and/or UDP) or select a layer-2 protocol, set the port (or ethernet protocol number) it binds to, register any analyst-defined scopes or user
         types, and optionally attach a conversion file (C++ source) and/or a signature file (DPD signatures).
       </li>
       <li>
         <strong><a routerLink="/components">Components</a>.</strong> Build the parser's body: enums,
-        bitfields, objects, and switches. This is where most of the authoring time lives. Each tab has a solid
-        orange <em>Add</em> pill, inline edit/delete/expand icons, and a bulk-import button for pasting from a
-        spec table.
+        bitfields, objects, and switches. This is where most of the development time lives. Each tab has a solid
+        orange <em>Add</em> button and inline edit/delete/expand icon.
       </li>
       <li>
-        <strong><a routerLink="/review">Review</a>.</strong> Preflight validation surfaces problems before
-        you ship — missing entry point, empty objects, undefined references. Every item on this page is
+        <strong><a routerLink="/review">Review</a>.</strong> Validation surfaces problems before
+        you build — missing entry point, empty objects, undefined references. Every item on this page is
         clickable and jumps straight to the entity's edit form (dependencies auto-open the right modal on
         their owning object or switch).
       </li>
@@ -100,18 +102,13 @@
         container, and so on) rather than producing an invalid parser.
       </li>
       <li>
-        <strong><a routerLink="/compile">Compile</a>.</strong> Upload the <span class="inline-code">.pil</span>
+        <strong><a routerLink="/compile">Compile</a>.</strong> Upload the <span class="inline-code">.pil</span> or select a parser from the GUI,
         and the backend runs the parsnip compiler followed by <span class="inline-code">spicyz</span> to
         produce the final Zeek-loadable <span class="inline-code">.hlto</span>. The UI returns the full
         artifact tree (Spicy, Zeek, conversion code) plus the compiler and <span class="inline-code">spicyz</span>
-        logs so any build error is surfaced right there. The CLI path
+        logs so any build error is surfaced in the GUI. The CLI path
         (<span class="inline-code">docker compose run --rm compiler /input /output</span>) still works for
         scripted use.
-      </li>
-      <li>
-        <strong><a routerLink="/import">Import</a>.</strong> Load an existing PIL bundle back into the GUI
-        to extend or fork a parser someone else authored. Import is a true inverse of Export — the same
-        <span class="inline-code">.pil</span> zip round-trips cleanly.
       </li>
     </ol>
   </section>
@@ -139,10 +136,10 @@
               <strong>Transport</strong> — TCP, UDP, or Layer 2 (with a numeric <code>ethernet_protocol_number</code>). TCP and UDP can both be enabled on the same parser.
             </li>
             <li>
-              <strong>Port tuples</strong> — one or more <span class="inline-code">(protocol, port)</span> bindings. Zeek uses these to route traffic to the parser.
+              <strong>Port tuples</strong> — one or more <span class="inline-code">(protocol, port)</span> bindings. Zeek uses these to route traffic to the parser. These are only required for TCP and UDP parsers; layer-2 parsers use the ethernet protocol number instead.
             </li>
             <li>
-              <strong>Scopes</strong> — namespaces entities can live in. <span class="inline-code">general</span> is the default; custom scopes (e.g. <span class="inline-code">common_commands</span>) help separate reusable groups of objects/enums.
+              <strong>Scopes</strong> — namespaces entities can live in. <span class="inline-code">general</span> is the default; Each scope corresponds to a unique Zeek logging file.
             </li>
             <li>
               <strong>User types</strong> — analyst-declared custom types backed by a converter function (<span class="inline-code">type_name → function_name → return_type</span>). Example: <span class="inline-code">Date = dateConversion → string</span>. Referenced from object fields by name.
@@ -161,15 +158,16 @@
             <li><strong>Size</strong> — 1–64 bits. Sub-byte sizes (&lt; 8 bits) must be referenced from inside a bitfield, not an object field.</li>
             <li><strong>Endianness</strong> — <span class="inline-code">big</span> or <span class="inline-code">little</span>. Default big.</li>
             <li>
-              <strong>Values</strong> — each has a <span class="inline-code">value</span> (the integer Zeek sees), a <span class="inline-code">name</span> (the identifier the parser emits), a <span class="inline-code">log_value</span> (what shows up in Zeek logs), and an optional note.
+              <strong>Values</strong> — each has a <span class="inline-code">value</span> (the integer Zeek sees), a <span class="inline-code">name</span> (the identifier within the parser), a <span class="inline-code">log_value</span> (what shows up in Zeek logs), and an optional note.
             </li>
-            <li><strong>Scope</strong> — lets two parsers share the same enum name without colliding.</li>
+            <li><strong>Scope</strong> — allows a parser to have multiple enums with the same enum name without colliding.</li>
           </ul>
         }
         @case ('bitfields') {
           <p>
-            Bit-level records. Declare a total size (8 / 16 / 32 / 64 bits) and pack typed fields inside it by
+            Bit-level records. Declare a total size (8 / 16 / 32 / 64 bits) and fields inside it by
             bit position. Typical for protocol flag bytes, status registers, or packed opcode + flag combos.
+            Bitfield firlds are numbered from the LSB (bit 0) to the MSB (bit size - 1).
           </p>
           <ul>
             <li>
@@ -182,8 +180,8 @@
         }
         @case ('objects') {
           <p>
-            The workhorse. An object is an ordered list of fields. Fields can be primitives, references to other
-            entities, or repeated sequences. Objects also carry logging preferences
+            An object is an ordered list of fields. Fields can be primitive types, references to other
+            entities, or repeated sequences. Objects also define logging preferences
             (<span class="inline-code">log_independently</span>, <span class="inline-code">log_with_parent</span>)
             that control when Zeek emits a log event for the object.
           </p>
@@ -193,13 +191,13 @@
               <strong>Primitives:</strong> <span class="inline-code">uint</span> / <span class="inline-code">int</span> (8/16/24/32/64 bit), <span class="inline-code">bool</span>, <span class="inline-code">bytes</span>, <span class="inline-code">addr</span> (32/64/128), <span class="inline-code">float</span>, <span class="inline-code">void</span>.
             </li>
             <li>
-              <strong>References:</strong> <span class="inline-code">enum</span> / <span class="inline-code">object</span> / <span class="inline-code">bitfield</span> / <span class="inline-code">switch</span> — with a <span class="inline-code">reference_type</span> (the target's name) and a <span class="inline-code">reference_scope</span> (which scope it lives in).
+              <strong>References:</strong> <span class="inline-code">enum</span> / <span class="inline-code">object</span> / <span class="inline-code">bitfield</span> / <span class="inline-code">switch</span> — with a <span class="inline-code">reference_type</span> (the target's name) and a <span class="inline-code">reference_scope</span> (which scope the targetlives in).
             </li>
             <li>
               <strong>Sequences:</strong> <span class="inline-code">list</span> with an <span class="inline-code">element_type</span> that is itself a valid type. Pair with an <em>until conditional</em> to parse "repeat until <span class="inline-code">indicator == value</span>".
             </li>
             <li>
-              <strong>User types:</strong> any type name declared on the parser configuration. Resolved at export time with full parser context.
+              <strong>User types:</strong> any type name declared in the parser configuration. Resolved at export time with full parser context.
             </li>
           </ul>
           <p><strong>Advanced field features:</strong></p>
@@ -217,9 +215,7 @@
         }
         @case ('switches') {
           <p>
-            A switch dispatches to a different action based on the runtime value of a dependency. Think
-            <span class="inline-code">case</span> for packet dispatch: read a message-type byte, hand the rest of
-            the frame to the right body object.
+            A switch controls the flow of parsing based on the value of a dependency.
           </p>
           <ul>
             <li>
@@ -238,16 +234,16 @@
         }
         @case ('dependencies') {
           <p>
-            Values <em>passed into</em> an object or switch from its caller. Dependencies are how you thread
+            Values <em>passed into</em> an object or switch from its caller. Dependencies are how you pass
             context — a length field, a previously-parsed opcode — through the parse tree without hard-coding it
-            at each site. Authored on the owning entity, referenced by name inside its fields / switch options.
+            at each site.
           </p>
           <ul>
             <li>
-              <strong>Type</strong> — one of the built-in field types. (Unlike object fields, dependencies don't support user-declared custom types.)
+              <strong>Type</strong> — one of the built-in field types, objects, bitfields or enums. (Unlike object fields, dependencies don't support user-declared custom types.)
             </li>
             <li>
-              <strong>Size</strong> — required for <span class="inline-code">uint</span>/<span class="inline-code">int</span> (8/16/24/32/64) and <span class="inline-code">addr</span> (32/64/128).
+              <strong>Size</strong> — required for <span class="inline-code">uint</span>/<span class="inline-code">int</span> (8/16/24/32/64) <span class="inline-code">bytes</span> (anything > 0) and <span class="inline-code">addr</span> (32/64/128).
             </li>
             <li>
               <strong>Reference target</strong> — for <span class="inline-code">enum</span> / <span class="inline-code">object</span> / <span class="inline-code">bitfield</span> / <span class="inline-code">switch</span> dependencies, the target entity name and scope.
@@ -258,25 +254,6 @@
     </div>
   </section>
 
-  <!-- Bulk import -->
-  <section class="doc-section">
-    <h2>Bulk authoring</h2>
-    <p>
-      Every list view on Components exposes a <strong>bulk import</strong> button (upload icon) next to
-      <em>Add</em>. Paste a structured blob and Parsnip auto-detects the format:
-    </p>
-    <ul>
-      <li><strong>Enums</strong> and <strong>object fields</strong> — JSON, YAML, CSV, or TSV. Flat shapes map cleanly to rows.</li>
-      <li><strong>Bitfield fields</strong> and <strong>switches</strong> — JSON or YAML. The nested option/action tree doesn't flatten into columns.</li>
-      <li>
-        The <em>JSON (Parsnip IL)</em> tab accepts the exact shape of a canonical IL bundle — you can paste an enum's
-        <span class="inline-code">fields</span> array, a bitfield's <span class="inline-code">fields</span> array,
-        an object's <span class="inline-code">fields</span>, or a <span class="inline-code">switches.json</span> entry verbatim.
-      </li>
-    </ul>
-    <p>Invalid rows show an inline ✗ with the reason; the <em>Import</em> button only enables when everything parses.</p>
-  </section>
-
   <!-- Review & preflight -->
   <section class="doc-section">
     <h2>Review &amp; export preflight</h2>
@@ -285,7 +262,7 @@
     </p>
     <ul>
       <li>
-        <strong>Review page (client)</strong> surfaces high-level warnings as you author — missing entry
+        <strong>Review page (client)</strong> surfaces high-level warnings as you develop — missing entry
         point, empty objects, empty enums. It won't stop you from clicking Export, but it flags the obvious
         before you get there.
       </li>
