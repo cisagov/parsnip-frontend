@@ -153,7 +153,26 @@
           </ul>
         }
         @case ('enums') {
-          <p>Named integer values that show up on the wire as a fixed-size integer.</p>
+          <p>
+            Sometimes a field in a protocol is just a number, but that number has a defined meaning.
+            For example:
+          </p>
+              <ul>
+                <li>1 = “Start”</li>
+                <li>2 = “Stop”</li>
+                <li>3 = “Pause”</li>
+              </ul>
+            <p>
+            An enum is how you turn those raw numbers into meaningful names.
+            In a spec, enums usually show up as:
+            </p>
+              <ul>
+                <li>Tables that map numbers to meanings </li>
+                <li>Sections labeled “Values”, “Codes”, or “Types”</li>
+              </ul>
+          <p>
+            <strong>Enum parts:</strong>
+          </p>
           <ul>
             <li><strong>Size</strong> — 1–64 bits. Sub-byte sizes (&lt; 8 bits) must be referenced from inside a bitfield, not an object field.</li>
             <li><strong>Endianness</strong> — <span class="inline-code">big</span> or <span class="inline-code">little</span>. Default big.</li>
@@ -165,9 +184,16 @@
         }
         @case ('bitfields') {
           <p>
-            Bit-level records. Declare a total size (8 / 16 / 32 / 64 bits) and fields inside it by
-            bit position. Typical for protocol flag bytes, status registers, or packed opcode + flag combos.
-            Bitfield firlds are numbered from the LSB (bit 0) to the MSB (bit size - 1).
+            Sometimes a protocol uses a single number to store multiple true/false (or small) values by assigning each bit a meaning.
+            A bitfield is one field that is split into smaller pieces, where each piece represents a specific flag or value.
+            Parsnip bitfields are no different. They are made up of bitfield fields that define the size and location of the smaller sections. In a spec a bitfield might appear as:
+          </p>
+          <ul>
+            <li>A single field (often 1 or 2 bytes)</li>
+            <li>A diagram, list or table breaking it into labeled bits (bitfield fields)</li>
+          </ul>
+          <p>
+            <strong>Bitfield parts:</strong>
           </p>
           <ul>
             <li>
@@ -180,10 +206,36 @@
         }
         @case ('objects') {
           <p>
-            An object is an ordered list of fields. Fields can be primitive types, references to other
-            entities, or repeated sequences. Objects also define logging preferences
-            (<span class="inline-code">log_independently</span>, <span class="inline-code">log_with_parent</span>)
-            that control when Zeek emits a log event for the object.
+            Protocol specifications describe how data is organized when it is sent between systems. They typically define different message types (sometimes called “packets” or “PDUs”) and show their structure as a table or diagram.
+            You can think of each message as being built from a series of labeled pieces arranged in a specific order.
+            To turn this into Parsnip, follow this simple mapping:
+          </p>
+            <ul>
+              <li>Each message (or packet) type in the spec becomes one object</li>
+              <li>Each labeled piece inside that message becomes an object in that unit</li>
+              <ul>
+                <li>Sometimes objects point to other packet types, enums, or bitfields. This is what reference types are for</li>
+              </ul>
+              <li>The order and size of those pieces should match the spec exactly</li>
+            </ul>
+          <p>
+            A good way to approach this is:
+          </p>
+              <ol>
+                <li>Pick one message type from the spec </li>
+                <li>Identify all the labeled sections in the order they appear </li>
+                <li>Create an object for that message </li>
+                <li>Add one field for each section, keeping the same order and size </li>
+              </ol>
+          <p>
+            If the spec shows a diagram with boxes, you can think of it like this:
+          </p>
+            <ul>
+              <li>The whole diagram → one unit</li>
+              <li>Each box → one field</li>
+            </ul>
+          <p>
+            If you’re unsure where to start, just copy the structure you see: don’t reorganize or simplify it—mirror it.
           </p>
           <p><strong>Field types:</strong></p>
           <ul>
@@ -215,7 +267,21 @@
         }
         @case ('switches') {
           <p>
-            A switch controls the flow of parsing based on the value of a dependency.
+            Sometimes a protocol doesn’t always use the same structure. Instead, part of the message tells you how to interpret the rest of it.
+            A switch is how you handle that situation.
+            You can think of it like this:
+            “Read one field, then use its value to decide how to read what comes next.”
+            In a spec, this usually shows up as:
+          </p>
+            <ul>
+                <li> a field like “Type”, “Kind”, or “Version” </li>
+                <li> followed by different layouts depending on its value </li>
+            </ul>
+            <p>
+            Often these different layouts will be defined as separate packet types (objects) in the spec. Switches are based on enums (their primary dependency). Each switch is made up of switch options that define the next layout based on the field value.
+            </p>
+          <p>
+            <strong>Switch parts:</strong>
           </p>
           <ul>
             <li>
