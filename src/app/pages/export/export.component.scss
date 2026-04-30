@@ -292,3 +292,25 @@ h1 {
 .btn-danger:hover {
     background-color: var(--state-warning-fg);
 }
+
+.preflight-error { 
+
+  border-left: 4px solid var(--state-danger-fg); 
+
+ 
+
+  .validation-title { 
+
+    color: var(--state-danger-fg); 
+
+  } 
+
+} 
+
+.diag-context { 
+
+  color: var(--text-light); 
+
+  font-size: 13px; 
+
+} 

@@ -12,7 +12,7 @@ import {
 import { forkJoin, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import {
   ObjectDto,
   ObjectFieldCreatePayload,
@@ -60,6 +60,8 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
   private readonly configService = inject(ConfigurationService);
   private readonly switchService = inject(SwitchService);
   private readonly parserContext = inject(ParserContextService);
+
+  private lastOffset = 0;
 
   readonly loadingReferences = signal(false);
   readonly availableEnums = signal<string[]>([]);
@@ -443,10 +445,7 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
     this.conditionalFieldsList.set(arr);
   }
 
-  onSubmit() {
-    if (this.hydrating()) return;
-    if (this.validationError()) return;
-
+  private buildResult(): ObjectFieldFormResult {
     const field: ObjectFieldCreatePayload = {
       object_field_name: this.formData.name,
       object_field_offset: Number(this.formData.offset),
@@ -504,8 +503,13 @@ export class ObjectsFieldFormModalComponent implements OnInit, OnChanges {
               : {}),
           }
         : null;
+    return {field, inputs, conditionals, until};
+  }
 
-    this.save.emit({ field, inputs, conditionals, until });
+  onSubmit() {
+    if (this.hydrating()) return;
+    if (this.validationError()) return;
+    this.save.emit(this.buildResult());
   }
 
   onCancel() {

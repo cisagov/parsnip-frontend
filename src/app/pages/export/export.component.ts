@@ -29,6 +29,7 @@ export class ExportComponent implements OnInit {
   readonly exporting = signal(false);
   readonly validationMessages = signal<string[]>([]);
   readonly showConfirmModal = signal(false);
+  readonly preflightDiagnostics = signal<any[]>([]); 
 
   selectedParserName = "";
 
@@ -36,6 +37,7 @@ export class ExportComponent implements OnInit {
     effect(() => {
       const parser = this.selectedParser();
       this.selectedParserName = parser?.name ?? "";
+      this.preflightDiagnostics.set([]); 
       if (parser?.id != null && parser.id >= 0) {
         this.refreshValidation(parser.id);
       } else {
@@ -117,15 +119,19 @@ export class ExportComponent implements OnInit {
         this.exporting.set(false);
         this.toast.success(`Downloaded ${parser.name}.pil`);
       },
-      error: (err) => {
-        this.exporting.set(false);
-        console.error("Failed to generate PIL package:", err);
-        this.toast.error(
-          err?.status === 404
-            ? "generate_il endpoint not available on the backend yet"
-            : "Failed to generate PIL package",
-        );
-      },
+      error: (err) => { 
+        this.exporting.set(false); 
+        console.error("Failed to generate PIL package:", err); 
+        if (err?.status === 422 && err?.error?.diagnostics) { 
+          this.preflightDiagnostics.set(err.error.diagnostics); 
+        } else { 
+          this.toast.error( 
+            err?.status === 404 
+              ? "generate_il endpoint not available on the backend yet" 
+              : "Failed to generate PIL package", 
+          ); 
+        } 
+      }, 
     });
   }
 }

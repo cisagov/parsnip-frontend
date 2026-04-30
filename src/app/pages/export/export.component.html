@@ -44,6 +44,27 @@
         </p>
       </div>
     }
+    @if (preflightDiagnostics().length > 0) { 
+      <div class="card validation-section preflight-error"> 
+        <h3 class="validation-title"> 
+          <span class="validation-icon" aria-hidden="true">❌</span> 
+          Export failed — preflight errors 
+        </h3> 
+        <p class="validation-hint"> 
+          The following issues must be resolved before this parser can be exported. 
+        </p> 
+        <ul class="validation-list"> 
+          @for (d of preflightDiagnostics(); track $index) { 
+            <li> 
+              <strong>{{ d.kind }}</strong>: {{ d.reason }} 
+              @if (d.object) { <span class="diag-context"> — object: <code>{{ d.object }}</code></span> } 
+              @if (d.field) { <span class="diag-context">, field: <code>{{ d.field }}</code></span> } 
+              @if (d.entry_point) { <span class="diag-context"> — entry point: <code>{{ d.entry_point }}</code></span> } 
+            </li> 
+          } 
+        </ul> 
+      </div> 
+    }
 
     <!-- Download -->
     <div class="card export-card complete-export">
