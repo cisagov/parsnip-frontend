@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { concat, of } from 'rxjs';
-import { catchError, toArray } from 'rxjs/operators';
+import { catchError, map, toArray } from 'rxjs/operators';
 
 import {
   EnumCreatePayload,
@@ -20,6 +20,8 @@ import { EnumsFormModalComponent } from '../enums-form-modal.component/enums-for
 import { EnumsDeleteModalComponent } from '../enums-delete-modal.component/enums-delete-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { ToastService } from '../../../../services/toast.services';
+import { apiErrorMessage } from '../../../../shared/api-error.util';
+import { enumValuePrecisionTitle as enumValuePrecisionTitleFor } from '../../../../shared/enum-value-number.util';
 
 @Component({
   selector: 'app-enums-detail',
@@ -138,17 +140,27 @@ export class EnumsDetailComponent implements OnInit {
 
     if (editing) {
       const payload: EnumValueUpdatePayload = data;
-      this.enumService.updateEnumValue(editing.enum_value_id, payload).subscribe(() => {
-        this.showValueFormModal.set(false);
-        this.editingValue.set(null);
-        this.loadValues(enumId);
-        this.reloadParentEnum(enumId);
+      this.enumService.updateEnumValue(editing.enum_value_id, payload).subscribe({
+        next: () => {
+          this.showValueFormModal.set(false);
+          this.editingValue.set(null);
+          this.loadValues(enumId);
+          this.reloadParentEnum(enumId);
+        },
+        error: (err) => {
+          this.toast.error(apiErrorMessage(err, 'Failed to update enum value.'));
+        },
       });
     } else {
-      this.enumService.createEnumValueForEnum(enumId, data).subscribe(() => {
-        this.showValueFormModal.set(false);
-        this.loadValues(enumId);
-        this.reloadParentEnum(enumId);
+      this.enumService.createEnumValueForEnum(enumId, data).subscribe({
+        next: () => {
+          this.showValueFormModal.set(false);
+          this.loadValues(enumId);
+          this.reloadParentEnum(enumId);
+        },
+        error: (err) => {
+          this.toast.error(apiErrorMessage(err, 'Failed to create enum value.'));
+        },
       });
     }
   }
@@ -203,20 +215,30 @@ export class EnumsDetailComponent implements OnInit {
     // Per-op catchError: one aborted POST (ERR_ABORTED from Chromium throttle) must not abandon the rest of the queue.
     const ops = values.map((v) =>
       this.enumService.createEnumValueForEnum(enumId, v).pipe(
-        catchError(() => of(null)),
+        map(() => ({ ok: true as const })),
+        catchError((err) =>
+          of({
+            ok: false as const,
+            error: apiErrorMessage(err, 'Failed to import enum value.'),
+          }),
+        ),
       ),
     );
     concat(...ops)
       .pipe(toArray())
       .subscribe({
         next: (responses) => {
-          const succeeded = responses.filter((r) => r !== null).length;
-          const failed = responses.length - succeeded;
+          const failedResponses = responses.filter((r) => !r.ok);
+          const succeeded = responses.length - failedResponses.length;
+          const failed = failedResponses.length;
           this.showBulkImportModal.set(false);
           if (failed === 0) {
             this.toast.success(`Imported ${succeeded} enum values`);
           } else {
-            this.toast.error(`Imported ${succeeded}/${responses.length} enum values (${failed} failed — retry the bulk import to fill gaps)`);
+            this.toast.error(
+              `Imported ${succeeded}/${responses.length} enum values (${failed} failed): ${failedResponses[0].error}`,
+              10000,
+            );
           }
           this.loadValues(enumId);
           this.reloadParentEnum(enumId);
@@ -253,7 +275,7 @@ export class EnumsDetailComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to update enum:', err);
-        this.toast.error('Failed to update enum.');
+        this.toast.error(apiErrorMessage(err, 'Failed to update enum.'));
       },
     });
   }
@@ -281,5 +303,9 @@ export class EnumsDetailComponent implements OnInit {
 
   onCancelDeleteEnum() {
     this.showEnumDeleteModal.set(false);
+  }
+
+  enumValuePrecisionTitle(value: number): string | null {
+    return enumValuePrecisionTitleFor(value);
   }
 }

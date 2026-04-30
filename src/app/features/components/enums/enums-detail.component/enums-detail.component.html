@@ -88,7 +88,7 @@
                 <tbody>
                   @for (value of values(); track value.enum_value_id) {
                     <tr>
-                      <td class="muted num-cell">{{ value.enum_value }}</td>
+                      <td class="muted num-cell" [title]="enumValuePrecisionTitle(value.enum_value) || ''">{{ value.enum_value }}</td>
                       <td class="name-cell">{{ value.enum_value_name }}</td>
                       <td>{{ value.enum_log_value }}</td>
                       <td class="muted wrap-cell">{{ value.enum_value_note || '—' }}</td>
@@ -113,6 +113,7 @@
         <app-enums-value-form-modal
           [isOpen]="showValueFormModal()"
           [enumId]="enum()?.enum_id || 0"
+          [enumSize]="enum()?.enum_size ?? null"
           [valueToEdit]="editingValue()"
           (save)="onSaveValue($event)"
           (cancel)="onCancelValueForm()"
@@ -127,6 +128,7 @@
 
         <app-enums-bulk-import-modal
           [isOpen]="showBulkImportModal()"
+          [enumSize]="enum()?.enum_size ?? null"
           (save)="onSaveBulkImport($event)"
           (cancel)="onCancelBulkImport()"
         />

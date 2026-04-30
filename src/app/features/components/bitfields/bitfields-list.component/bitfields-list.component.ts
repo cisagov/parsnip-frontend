@@ -7,6 +7,8 @@ import { BitfieldsFormModalComponent } from '../bitfields-form-modal.component/b
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { BitfieldsDeleteModalComponent } from '../bitfields-delete-modal.component/bitfields-delete-modal.component';
 import { Router } from '@angular/router';
+import { ToastService } from '../../../../services/toast.services';
+import { apiErrorMessage } from '../../../../shared/api-error.util';
 
 @Component({
   selector: 'app-bitfields-list',
@@ -20,6 +22,7 @@ export class BitfieldsListComponent implements OnInit {
 
   private readonly bitfieldService = inject(BitfieldService);
   private readonly parserContext = inject(ParserContextService);
+  private readonly toast = inject(ToastService);
 
   readonly bitfields = signal<BitfieldDto[]>([]);
   readonly loading = signal(false);
@@ -90,22 +93,37 @@ export class BitfieldsListComponent implements OnInit {
     if (editing) {
       this.bitfieldService
         .updateBitfield(editing.bitfield_id, data)
-        .subscribe(() => {
-          this.showFormModal.set(false);
-          this.editingBitfield.set(null);
-          this.loadBitfields();
+        .subscribe({
+          next: () => {
+            this.showFormModal.set(false);
+            this.editingBitfield.set(null);
+            this.loadBitfields();
+          },
+          error: (err) => {
+            this.toast.error(apiErrorMessage(err, 'Failed to update bitfield.'));
+          },
         });
     } else {
       const parserId = this.parserContext.getParserId();
       if (parserId == null) {
-        this.bitfieldService.createBitfield(data).subscribe(() => {
-          this.showFormModal.set(false);
-          this.loadBitfields();
+        this.bitfieldService.createBitfield(data).subscribe({
+          next: () => {
+            this.showFormModal.set(false);
+            this.loadBitfields();
+          },
+          error: (err) => {
+            this.toast.error(apiErrorMessage(err, 'Failed to create bitfield.'));
+          },
         });
       } else {
-        this.bitfieldService.createBitfieldForParser(parserId, data).subscribe(() => {
-          this.showFormModal.set(false);
-          this.loadBitfields();
+        this.bitfieldService.createBitfieldForParser(parserId, data).subscribe({
+          next: () => {
+            this.showFormModal.set(false);
+            this.loadBitfields();
+          },
+          error: (err) => {
+            this.toast.error(apiErrorMessage(err, 'Failed to create bitfield.'));
+          },
         });
       }
     }
@@ -116,10 +134,15 @@ export class BitfieldsListComponent implements OnInit {
     const obs = parserId == null
       ? this.bitfieldService.createBitfield(data)
       : this.bitfieldService.createBitfieldForParser(parserId, data);
-    obs.subscribe(() => {
-      // keep modal open
-      this.editingBitfield.set(null);
-      this.loadBitfields();
+    obs.subscribe({
+      next: () => {
+        // keep modal open
+        this.editingBitfield.set(null);
+        this.loadBitfields();
+      },
+      error: (err) => {
+        this.toast.error(apiErrorMessage(err, 'Failed to create bitfield.'));
+      },
     });
   }
 

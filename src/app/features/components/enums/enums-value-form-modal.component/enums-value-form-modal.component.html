@@ -8,16 +8,21 @@
       <label for="enum_value">Field Value *</label>
       <input
         type="text"
+        inputmode="numeric"
+        pattern="[0-9]*"
         id="enum_value"
         name="enum_value"
         [(ngModel)]="formData.enum_value"
         required
         class="form-control"
-        placeholder="e.g., 1, 0x01, 255, 0xFF"
+        placeholder="e.g., 1, 255"
       />
       <small class="help-text">
-        The actual numeric/hex value read from the protocol packet
+        The unsigned decimal integer read from the protocol packet
       </small>
+      @if (formData.enum_value && enumValueError()) {
+        <div class="error-message">{{ enumValueError() }}</div>
+      }
     </div>
 
     <div class="form-group">
@@ -74,7 +79,7 @@
       <button
         type="submit"
         class="btn btn-primary"
-        [disabled]="!valueForm.form.valid"
+        [disabled]="!valueForm.form.valid || !!enumValueError()"
       >
         ✓ Save
       </button>

@@ -4,9 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { ModalComponent } from '../../../../shared/modal/modal.component';
 import { EnumValueCreatePayload } from '../../../../models/enum.model';
 import { tryParseStructured } from '../../../../shared/bulk-parse.util';
+import { parseEnumValueNumber } from '../../../../shared/enum-value-number.util';
 
 interface ParsedValue {
   enum_value: string;
+  enum_value_number?: number;
   enum_value_name: string;
   enum_log_value: string;
   enum_value_note: string;
@@ -23,6 +25,7 @@ interface ParsedValue {
 })
 export class EnumsBulkImportModalComponent {
   readonly isOpen = input.required<boolean>();
+  readonly enumSize = input<number | null>(null);
   readonly save = output<EnumValueCreatePayload[]>();
   readonly cancel = output<void>();
 
@@ -81,7 +84,7 @@ export class EnumsBulkImportModalComponent {
       );
     });
 
-    this.parsedValues.set(parsed);
+    this.parsedValues.set(this.markDuplicateValues(parsed));
     this.updateCounts();
   }
 
@@ -136,17 +139,24 @@ export class EnumsBulkImportModalComponent {
       );
     });
 
-    this.parsedValues.set(parsed);
+    this.parsedValues.set(this.markDuplicateValues(parsed));
     this.updateCounts();
   }
 
   validateValue(
-    value: Partial<EnumValueCreatePayload>,
+    value: {
+      enum_value?: unknown;
+      enum_value_name?: string | null;
+      enum_log_value?: string | null;
+      enum_value_note?: string | null;
+    },
     index: number,
     customError?: string,
   ): ParsedValue {
     const result: ParsedValue = {
-      enum_value: value.enum_value || '',
+      enum_value: value.enum_value !== undefined && value.enum_value !== null
+        ? String(value.enum_value).trim()
+        : '',
       enum_value_name: value.enum_value_name || '',
       enum_log_value: value.enum_log_value || '',
       enum_value_note: value.enum_value_note || '',
@@ -162,15 +172,40 @@ export class EnumsBulkImportModalComponent {
     if (!result.enum_value_name) {
       result.valid = false;
       result.error = 'Missing enum_value_name';
-    } else if (!result.enum_value && result.enum_value !== '0') {
-      result.valid = false;
-      result.error = 'Missing enum_value';
     } else if (!result.enum_log_value) {
       result.valid = false;
       result.error = 'Missing enum_log_value';
+    } else {
+      const parsed = parseEnumValueNumber(result.enum_value, this.enumSize());
+      if (parsed.error || parsed.value == null) {
+        result.valid = false;
+        result.error = parsed.error || 'Invalid enum_value';
+      } else {
+        result.enum_value_number = parsed.value;
+        result.enum_value = String(parsed.value);
+      }
     }
 
     return result;
+  }
+
+  private markDuplicateValues(values: ParsedValue[]): ParsedValue[] {
+    const seen = new Map<number, number>();
+    return values.map((value, index) => {
+      if (!value.valid || value.enum_value_number == null) return value;
+
+      const firstIndex = seen.get(value.enum_value_number);
+      if (firstIndex != null) {
+        return {
+          ...value,
+          valid: false,
+          error: `Duplicate enum_value ${value.enum_value} (also row ${firstIndex + 1})`,
+        };
+      }
+
+      seen.set(value.enum_value_number, index);
+      return value;
+    });
   }
 
   updateCounts() {
@@ -191,7 +226,7 @@ export class EnumsBulkImportModalComponent {
     const validValues: EnumValueCreatePayload[] = this.parsedValues()
       .filter((v) => v.valid)
       .map((v) => ({
-        enum_value: v.enum_value,
+        enum_value: v.enum_value_number!,
         enum_value_name: v.enum_value_name,
         enum_log_value: v.enum_log_value,
         enum_value_note: v.enum_value_note || null,

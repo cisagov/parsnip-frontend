@@ -18,27 +18,27 @@
           @switch (activeFormatTab()) {
             @case ('csv') {
               <pre class="example">field_value, field_name, log_value, field_note
-0x01, READ_COILS, Read Coils, Read coil status
-0x02, READ_DISCRETE_INPUTS, Read Discrete Inputs, Read input status
-0x03, READ_HOLDING_REGISTERS, Read Holding Registers, Read holding registers</pre>
+1, READ_COILS, Read Coils, Read coil status
+2, READ_DISCRETE_INPUTS, Read Discrete Inputs, Read input status
+3, READ_HOLDING_REGISTERS, Read Holding Registers, Read holding registers</pre>
             }
             @case ('tsv') {
-              <pre class="example">0x01	READ_COILS	Read Coils	Read coil status
-0x02	READ_DISCRETE_INPUTS	Read Discrete Inputs	Read input status</pre>
+              <pre class="example">1	READ_COILS	Read Coils	Read coil status
+2	READ_DISCRETE_INPUTS	Read Discrete Inputs	Read input status</pre>
             }
             @case ('json') {
-              <p class="example-hint">JSON is also the Parsnip IL shape — paste an enum's <code>fields</code> array straight from an IL <code>enums.json</code>. Numeric values and the <code>loggingValue</code> key are accepted verbatim.</p>
+              <p class="example-hint">JSON is also the Parsnip IL shape — paste an enum's <code>fields</code> array straight from an IL <code>enums.json</code>. Decimal integer values and the <code>loggingValue</code> key are accepted verbatim.</p>
               <pre class="example">[
 {{"{"}} "name": "READ_UNIQUE_IDENTIFIER", "value": 0, "loggingValue": "Read Unique Identifier", "notes": "" {{"}"}},
 {{"{"}} "name": "READ_PRIMARY_VARIABLE", "value": 1, "loggingValue": "Read Primary Variable", "notes": "" {{"}"}}
 ]</pre>
             }
             @case ('yaml') {
-              <pre class="example">- field_value: "0x01"
+              <pre class="example">- field_value: 1
   field_name: READ_COILS
   log_value: Read Coils
   field_note: Read coil status
-- field_value: "0x02"
+- field_value: 2
   field_name: READ_DISCRETE_INPUTS
   log_value: Read Discrete Inputs</pre>
             }

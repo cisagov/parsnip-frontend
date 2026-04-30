@@ -9,6 +9,8 @@ import { BitfieldService } from '../../../../services/bitfield.service';
 import { BitfieldsFieldFormModalComponent } from '../bitfields-field-form-modal.component/bitfields-field-form-modal.component';
 import { BitfieldsFieldDeleteModalComponent } from '../bitfields-field-delete-modal.component/bitfields-field-delete-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { ToastService } from '../../../../services/toast.services';
+import { apiErrorMessage } from '../../../../shared/api-error.util';
 
 @Component({
   selector: 'app-bitfields-expanded-view',
@@ -19,6 +21,7 @@ import { IconComponent } from '../../../../shared/icon/icon.component';
 })
 export class BitfieldsExpandedViewComponent {
   private readonly bitfieldService = inject(BitfieldService);
+  private readonly toast = inject(ToastService);
 
   readonly isOpen = input.required<boolean>();
   readonly bitfield = input<BitfieldDto | null>(null);
@@ -73,15 +76,25 @@ export class BitfieldsExpandedViewComponent {
     const editing = this.editingField();
 
     if (editing) {
-      this.bitfieldService.updateBitfieldField(editing.bitfield_field_id, data).subscribe(() => {
-        this.showFieldFormModal.set(false);
-        this.editingField.set(null);
-        this.loadFields(bitfieldId);
+      this.bitfieldService.updateBitfieldField(editing.bitfield_field_id, data).subscribe({
+        next: () => {
+          this.showFieldFormModal.set(false);
+          this.editingField.set(null);
+          this.loadFields(bitfieldId);
+        },
+        error: (err) => {
+          this.toast.error(apiErrorMessage(err, 'Failed to update bitfield field.'));
+        },
       });
     } else {
-      this.bitfieldService.createBitfieldFieldForBitfield(bitfieldId, data).subscribe(() => {
-        this.showFieldFormModal.set(false);
-        this.loadFields(bitfieldId);
+      this.bitfieldService.createBitfieldFieldForBitfield(bitfieldId, data).subscribe({
+        next: () => {
+          this.showFieldFormModal.set(false);
+          this.loadFields(bitfieldId);
+        },
+        error: (err) => {
+          this.toast.error(apiErrorMessage(err, 'Failed to create bitfield field.'));
+        },
       });
     }
   }

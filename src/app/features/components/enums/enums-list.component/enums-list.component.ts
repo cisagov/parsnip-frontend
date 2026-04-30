@@ -7,6 +7,8 @@ import { EnumsFormModalComponent } from '../enums-form-modal.component/enums-for
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { EnumsDeleteModalComponent } from '../enums-delete-modal.component/enums-delete-modal.component';
 import { Router } from '@angular/router';
+import { ToastService } from '../../../../services/toast.services';
+import { apiErrorMessage } from '../../../../shared/api-error.util';
 
 @Component({
   selector: 'app-enums-list',
@@ -20,6 +22,7 @@ export class EnumsListComponent implements OnInit {
 
   private readonly enumService = inject(EnumService);
   private readonly parserContext = inject(ParserContextService);
+  private readonly toast = inject(ToastService);
 
   readonly enums = signal<EnumDto[]>([]);
   readonly loading = signal(false);
@@ -93,10 +96,15 @@ export class EnumsListComponent implements OnInit {
     const editing = this.editingEnum();
     if (editing) {
       const payload: EnumUpdatePayload = data;
-      this.enumService.updateEnum(editing.enum_id, payload).subscribe(() => {
-        this.showFormModal.set(false);
-        this.editingEnum.set(null);
-        this.loadEnums();
+      this.enumService.updateEnum(editing.enum_id, payload).subscribe({
+        next: () => {
+          this.showFormModal.set(false);
+          this.editingEnum.set(null);
+          this.loadEnums();
+        },
+        error: (err) => {
+          this.toast.error(apiErrorMessage(err, 'Failed to update enum.'));
+        },
       });
     } else {
       const parserId = this.parserContext.getParserId();
@@ -104,9 +112,14 @@ export class EnumsListComponent implements OnInit {
         console.warn('Cannot create enum: no parser selected');
         return;
       }
-      this.enumService.createEnumForParser(parserId, data).subscribe(() => {
-        this.showFormModal.set(false);
-        this.loadEnums();
+      this.enumService.createEnumForParser(parserId, data).subscribe({
+        next: () => {
+          this.showFormModal.set(false);
+          this.loadEnums();
+        },
+        error: (err) => {
+          this.toast.error(apiErrorMessage(err, 'Failed to create enum.'));
+        },
       });
     }
   }
@@ -117,9 +130,14 @@ export class EnumsListComponent implements OnInit {
       console.warn('Cannot create enum: no parser selected');
       return;
     }
-    this.enumService.createEnumForParser(parserId, data).subscribe(() => {
-      this.editingEnum.set(null);
-      this.loadEnums();
+    this.enumService.createEnumForParser(parserId, data).subscribe({
+      next: () => {
+        this.editingEnum.set(null);
+        this.loadEnums();
+      },
+      error: (err) => {
+        this.toast.error(apiErrorMessage(err, 'Failed to create enum.'));
+      },
     });
   }
 

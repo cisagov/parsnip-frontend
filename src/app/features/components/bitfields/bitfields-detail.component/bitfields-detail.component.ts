@@ -18,7 +18,8 @@ import { BitfieldsDeleteModalComponent } from '../bitfields-delete-modal.compone
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { ToastService } from '../../../../services/toast.services';
 import { concat, of } from 'rxjs';
-import { catchError, toArray } from 'rxjs/operators';
+import { catchError, map, toArray } from 'rxjs/operators';
+import { apiErrorMessage } from '../../../../shared/api-error.util';
 
 @Component({
   selector: 'app-bitfields-detail',
@@ -148,21 +149,31 @@ export class BitfieldsDetailComponent implements OnInit {
     // Per-op catchError: one aborted POST must not abandon the rest of the queue.
     const ops = fields.map((payload) =>
       this.bitfieldService.createBitfieldFieldForBitfield(bf.bitfield_id, payload).pipe(
-        catchError(() => of(null)),
+        map(() => ({ ok: true as const })),
+        catchError((err) =>
+          of({
+            ok: false as const,
+            error: apiErrorMessage(err, 'Failed to import bitfield field.'),
+          }),
+        ),
       ),
     );
     concat(...ops)
       .pipe(toArray())
       .subscribe({
         next: (responses) => {
-          const succeeded = responses.filter((r) => r !== null).length;
-          const failed = responses.length - succeeded;
+          const failedResponses = responses.filter((r) => !r.ok);
+          const succeeded = responses.length - failedResponses.length;
+          const failed = failedResponses.length;
           this.loadFields(bf.bitfield_id);
           this.showBulkImportModal.set(false);
           if (failed === 0) {
             this.toast.success(`Imported ${succeeded} field(s).`);
           } else {
-            this.toast.error(`Imported ${succeeded}/${responses.length} field(s) (${failed} failed — retry to fill gaps).`);
+            this.toast.error(
+              `Imported ${succeeded}/${responses.length} field(s) (${failed} failed): ${failedResponses[0].error}`,
+              10000,
+            );
           }
         },
       });
@@ -183,17 +194,27 @@ export class BitfieldsDetailComponent implements OnInit {
     if (editing) {
       this.bitfieldService
         .updateBitfieldField(editing.bitfield_field_id, data)
-        .subscribe(() => {
-          this.showFieldFormModal.set(false);
-          this.editingField.set(null);
-          this.loadFields(bitfieldId);
+        .subscribe({
+          next: () => {
+            this.showFieldFormModal.set(false);
+            this.editingField.set(null);
+            this.loadFields(bitfieldId);
+          },
+          error: (err) => {
+            this.toast.error(apiErrorMessage(err, 'Failed to update bitfield field.'));
+          },
         });
     } else {
       this.bitfieldService
         .createBitfieldFieldForBitfield(bitfieldId, data)
-        .subscribe(() => {
-          this.showFieldFormModal.set(false);
-          this.loadFields(bitfieldId);
+        .subscribe({
+          next: () => {
+            this.showFieldFormModal.set(false);
+            this.loadFields(bitfieldId);
+          },
+          error: (err) => {
+            this.toast.error(apiErrorMessage(err, 'Failed to create bitfield field.'));
+          },
         });
     }
   }
@@ -244,7 +265,7 @@ export class BitfieldsDetailComponent implements OnInit {
       },
       error: (err) => {
         console.error('Failed to update bitfield:', err);
-        this.toast.error('Failed to update bitfield.');
+        this.toast.error(apiErrorMessage(err, 'Failed to update bitfield.'));
       },
     });
   }

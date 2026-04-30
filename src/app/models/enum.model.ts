@@ -29,14 +29,14 @@ export type EnumUpdatePayload = EnumCreatePayload;
 export interface EnumValueDto {
   enum_value_id: number;
   enum_value_name: string;
-  enum_value: string;
+  enum_value: number;
   enum_log_value: string;
   enum_value_note: string | null;
 }
 
 export interface EnumValueCreatePayload {
   enum_value_name: string;
-  enum_value: string;
+  enum_value: number;
   enum_log_value: string;
   enum_value_note?: string | null;
 }
