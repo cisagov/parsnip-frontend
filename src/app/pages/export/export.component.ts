@@ -121,14 +121,24 @@ export class ExportComponent implements OnInit {
       },
       error: (err) => { 
         this.exporting.set(false); 
-        console.error("Failed to generate PIL package:", err); 
-        if (err?.status === 422 && err?.error?.diagnostics) { 
-          this.preflightDiagnostics.set(err.error.diagnostics); 
+        if (err?.status === 422 && err?.error instanceof Blob) { 
+          err.error.text().then((text: string) => { 
+            try { 
+              const body = JSON.parse(text); 
+              if (body.diagnostics) { 
+                this.preflightDiagnostics.set(body.diagnostics); 
+              } else { 
+                this.toast.error('Export failed with an unexpected error'); 
+              } 
+            } catch { 
+              this.toast.error('Export failed with an unexpected error'); 
+            } 
+          }); 
         } else { 
           this.toast.error( 
             err?.status === 404 
-              ? "generate_il endpoint not available on the backend yet" 
-              : "Failed to generate PIL package", 
+              ? 'generate_il endpoint not available on the backend yet' 
+              : 'Failed to generate PIL package', 
           ); 
         } 
       }, 

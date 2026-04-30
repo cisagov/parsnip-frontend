@@ -276,6 +276,9 @@
             </select>
             <small class="help-text">What type of elements does this list contain? Canonical IL splits element type and size (e.g. uint + 8), so select the abstract type here and set size below.</small>
         </div>
+        <p>
+        <span class="warning">⚠️ Make sure to specify the length of the list with an until conditional ⚠️</span>
+        </p>
 
         <!-- Conditional: element size for uint/int list elements -->
         @if (formData.element_type === 'uint' || formData.element_type === 'int') {
