@@ -1,0 +1,89 @@
+.app-header {
+  background-color: var(--accent-color);
+  color: #ffffff; // header stays dark in both themes — text must stay light
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.app-logo {
+  display: flex;
+  align-items: center;
+  margin-right: 48px;
+}
+
+.app-name {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--primary-color);
+  text-decoration: none;
+  padding: 8px 16px 6px;
+  transition: color 0.15s ease;
+  cursor: pointer;
+}
+
+.app-name:hover {
+  color: var(--primary-soft);
+}
+
+.nav-links {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px 6px;
+  color: var(--primary-color);
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid transparent;
+}
+
+.nav-link:hover {
+  color: var(--primary-soft);
+}
+
+.nav-link-right {
+  margin-left: auto;
+}
+
+.nav-link.active {
+  color: #ffffff;
+  border-bottom-color: var(--primary-color);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 12px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--primary-color);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--primary-soft);
+}
+
+.theme-toggle:focus-visible {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}

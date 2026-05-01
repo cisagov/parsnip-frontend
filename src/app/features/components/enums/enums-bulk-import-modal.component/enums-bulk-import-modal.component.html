@@ -1,0 +1,127 @@
+<app-modal 
+    [isOpen]="isOpen()" 
+    [heading]="'Bulk Import Enum Values'"
+    (close)="onCancel()"
+    [wide]="true">
+    <div class="bulk-import-container">
+    <div class="instructions">
+        <h3>📋 Import Format</h3>
+        <p>Paste your data in any of these formats — we auto-detect:</p>
+
+        <div class="format-tabs">
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'csv'" (click)="activeFormatTab.set('csv')">CSV</button>
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'tsv'" (click)="activeFormatTab.set('tsv')">TSV</button>
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'json'" (click)="activeFormatTab.set('json')">JSON (Parsnip IL)</button>
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'yaml'" (click)="activeFormatTab.set('yaml')">YAML</button>
+        </div>
+        <div class="format-tab-panel">
+          @switch (activeFormatTab()) {
+            @case ('csv') {
+              <pre class="example">field_value, field_name, log_value, field_note
+1, READ_COILS, Read Coils, Read coil status
+2, READ_DISCRETE_INPUTS, Read Discrete Inputs, Read input status
+3, READ_HOLDING_REGISTERS, Read Holding Registers, Read holding registers</pre>
+            }
+            @case ('tsv') {
+              <pre class="example">1	READ_COILS	Read Coils	Read coil status
+2	READ_DISCRETE_INPUTS	Read Discrete Inputs	Read input status</pre>
+            }
+            @case ('json') {
+              <p class="example-hint">JSON is also the Parsnip IL shape — paste an enum's <code>fields</code> array straight from an IL <code>enums.json</code>. Decimal integer values and the <code>loggingValue</code> key are accepted verbatim.</p>
+              <pre class="example">[
+{{"{"}} "name": "READ_UNIQUE_IDENTIFIER", "value": 0, "loggingValue": "Read Unique Identifier", "notes": "" {{"}"}},
+{{"{"}} "name": "READ_PRIMARY_VARIABLE", "value": 1, "loggingValue": "Read Primary Variable", "notes": "" {{"}"}}
+]</pre>
+            }
+            @case ('yaml') {
+              <pre class="example">- field_value: 1
+  field_name: READ_COILS
+  log_value: Read Coils
+  field_note: Read coil status
+- field_value: 2
+  field_name: READ_DISCRETE_INPUTS
+  log_value: Read Discrete Inputs</pre>
+            }
+          }
+        </div>
+    </div>
+
+    <div class="input-section">
+        <label for="bulkData">Paste Your Data:</label>
+        <textarea 
+        id="bulkData"
+        [(ngModel)]="inputText"
+        (ngModelChange)="onInputChange()"
+        class="bulk-textarea"
+        placeholder="Paste CSV, TSV, JSON, or YAML — we auto-detect."
+        rows="12"></textarea>
+        
+        <div class="parse-controls">
+        <button type="button" class="btn btn-secondary" (click)="parseInput()">
+            🔍 Parse & Preview
+        </button>
+        @if (parsedValues().length > 0) {
+            <span class="parse-info">
+            Found {{ parsedValues().length }} values 
+            ({{ validCount() }} valid, {{ invalidCount() }} invalid)
+            </span>
+        }
+        </div>
+    </div>
+
+    @if (parseError()) {
+        <div class="error-message">
+        <strong>Parse Error:</strong> {{ parseError() }}
+        </div>
+    }
+
+    @if (parsedValues().length > 0) {
+        <div class="preview-section">
+        <h3>Preview ({{ parsedValues().length }} values)</h3>
+        <div class="preview-table-container">
+            <table class="preview-table">
+            <thead>
+                <tr>
+                <th>#</th>
+                <th>Field Value</th>
+                <th>Field Name</th>
+                <th>Log Value</th>
+                <th>Field Note</th>
+                <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (value of parsedValues(); track $index) {
+                <tr [class.invalid-row]="!value.valid">
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ value.enum_value || '-' }}</td>
+                    <td>{{ value.enum_value_name || '-' }}</td>
+                    <td>{{ value.enum_log_value || '-' }}</td>
+                    <td>{{ value.enum_value_note || '-' }}</td>
+                    <td>
+                    @if (value.valid) {
+                        <span class="status-valid">✓ Valid</span>
+                    } @else {
+                        <span class="status-invalid">✗ {{ value.error }}</span>
+                    }
+                    </td>
+                </tr>
+                }
+            </tbody>
+            </table>
+        </div>
+        </div>
+    }
+
+    <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!canImport()"
+          (click)="onImport()">
+          Import {{ validCount() }} Values
+        </button>
+    </div>
+    </div>
+</app-modal>

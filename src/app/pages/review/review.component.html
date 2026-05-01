@@ -1,0 +1,430 @@
+<div class="container">
+  <div class="page-header">
+    <div class="page-header-title">
+      <h1>Review Configuration</h1>
+      <p class="subtitle">Review and validate your parser configuration before export</p>
+    </div>
+    <div class="page-header-actions">
+      <app-parser-selector
+        [parsers]="allParsers()"
+        [selectedParserName]="selectedParserName"
+        (selectedParserNameChange)="onParserChangeName($event)"
+        (createParser)="goToFiles()"
+      />
+      @if (selectedParser()) {
+        <button class="btn btn-primary btn-export-top" (click)="goToExport()">
+          Export →
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (!selectedParser()) {
+    <div class="card empty-state">
+      <h2>No Parser Selected</h2>
+      <p>
+        Please select a parser from the dropdown above to review its
+        configuration.
+      </p>
+      <p class="hint">
+        Or <a routerLink="/parsers">create a new parser</a> to get started.
+      </p>
+    </div>
+  } @else if (loading()) {
+    <div class="card">
+      <div class="spinner"></div>
+      <p class="loading-text">Loading parser details...</p>
+    </div>
+  } @else {
+    <!-- Validation state (warnings or valid banner) -->
+    @if (validationMessages().length > 0) {
+      <div class="card validation-section">
+        <h3 class="validation-title">
+          <span class="validation-icon" aria-hidden="true">⚠</span>
+          Validation warnings
+        </h3>
+        <ul class="validation-list">
+          @for (msg of validationMessages(); track $index) {
+            <li>{{ msg }}</li>
+          }
+        </ul>
+        <p class="validation-hint">
+          Resolve these before exporting — the generated parser may not behave
+          correctly otherwise.
+        </p>
+      </div>
+    } @else {
+      <div class="card validation-section valid">
+        <div class="valid-banner">
+          <span class="valid-check" aria-hidden="true">✓</span>
+          <span class="valid-text">Valid</span>
+        </div>
+        <p class="valid-detail">
+          This configuration passes all validation checks and is ready to export.
+        </p>
+      </div>
+    }
+
+    <!-- Parser Configuration -->
+    @if (parserDetails()) {
+      <div class="card details-section">
+        <h2>Parser Configuration: {{ selectedParser()?.name }}</h2>
+        <div class="config-details">
+          <div class="config-row">
+            <strong>Entry Point:</strong>
+            <span>{{ parserDetails()!.entry_point || 'Not set' }}</span>
+          </div>
+          <div class="config-row">
+            <strong>Protocol:</strong>
+            <span>
+              @if (parserDetails()!.uses_tcp || parserDetails()!.uses_udp) { TCP/IP }
+              @else if (parserDetails()!.uses_layer_2) { Layer 2 }
+              @else { Not configured }
+            </span>
+          </div>
+          @if (parserDetails()!.uses_tcp || parserDetails()!.uses_udp) {
+            <div class="config-row">
+              <strong>Transport:</strong>
+              <span>
+                @if (parserDetails()!.uses_tcp && parserDetails()!.uses_udp) { TCP, UDP }
+                @else if (parserDetails()!.uses_tcp) { TCP }
+                @else { UDP }
+              </span>
+            </div>
+            @if (portTuples().length > 0) {
+              <div class="config-row">
+                <strong>Ports:</strong>
+                <span>{{ formatPortTuples() }}</span>
+              </div>
+            }
+          } @else if (parserDetails()!.ethernet_protocol_number) {
+            <div class="config-row">
+              <strong>Ethernet Protocol:</strong>
+              <span>{{ parserDetails()!.ethernet_protocol_number }}</span>
+            </div>
+          }
+          @if (scopes().length > 0) {
+            <div class="config-row">
+              <strong>Scopes:</strong>
+              <span>{{ scopes().length }} ({{ formatScopeNames() }})</span>
+            </div>
+          }
+          @if (userTypes().length > 0) {
+            <div class="config-row">
+              <strong>User Types:</strong>
+              <span>{{ userTypes().length }} ({{ formatUserTypeNames() }})</span>
+            </div>
+          }
+          @if (parserDetails()!.conversion_file) {
+            <div class="config-row">
+              <strong>Conversion File:</strong>
+              <span>Uploaded</span>
+            </div>
+          }
+          @if (parserDetails()!.signature_file) {
+            <div class="config-row">
+              <strong>Signature File:</strong>
+              <span>Uploaded</span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Enumerations -->
+    <div class="card details-section" [class.collapsed]="collapsed().enums">
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('enums')" [attr.aria-expanded]="!collapsed().enums">
+          <span class="section-caret" [class.rotated]="collapsed().enums">▾</span>
+          <h2>Enumerations ({{ filteredEnums().length }}@if (filteredEnums().length !== enums().length) {<span class="section-total"> of {{ enums().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().enums && enums().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter enums…"
+            [ngModel]="enumQuery()"
+            (ngModelChange)="enumQuery.set($event)"
+          />
+        }
+      </div>
+      @if (!collapsed().enums) {
+        @if (enums().length === 0) {
+          <p class="empty-text">No enums defined for this parser</p>
+        } @else if (filteredEnums().length === 0) {
+          <p class="empty-text">No enums match "{{ enumQuery() }}"</p>
+        } @else {
+          <div class="items-grid">
+            @for (enumItem of filteredEnums(); track enumItem.enum_id) {
+              <div
+                class="item-card"
+                role="link"
+                tabindex="0"
+                [routerLink]="['/components', selectedParser()?.id, 'enums', enumItem.enum_id]"
+                [attr.aria-label]="'Open enum ' + enumItem.enum_name"
+                (keydown.enter)="goToEnum(enumItem.enum_id)"
+                (keydown.space)="goToEnum(enumItem.enum_id); $event.preventDefault()"
+              >
+                <div class="item-header">
+                  <strong class="item-name" [title]="enumItem.enum_name">{{ enumItem.enum_name }}</strong>
+                  <span class="badge">{{ enumItem.enum_size }} bit</span>
+                </div>
+                <div class="item-details">
+                  <div class="detail-row">
+                    <span class="label">Values:</span>
+                    <span>{{ enumItem.enum_value_ids?.length || 0 }} defined</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <!-- BitFields -->
+    <div class="card details-section" [class.collapsed]="collapsed().bitfields">
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('bitfields')" [attr.aria-expanded]="!collapsed().bitfields">
+          <span class="section-caret" [class.rotated]="collapsed().bitfields">▾</span>
+          <h2>BitFields ({{ filteredBitfields().length }}@if (filteredBitfields().length !== bitfields().length) {<span class="section-total"> of {{ bitfields().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().bitfields && bitfields().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter bitfields…"
+            [ngModel]="bitfieldQuery()"
+            (ngModelChange)="bitfieldQuery.set($event)"
+          />
+        }
+      </div>
+      @if (!collapsed().bitfields) {
+        @if (bitfields().length === 0) {
+          <p class="empty-text">No bitfields defined for this parser</p>
+        } @else if (filteredBitfields().length === 0) {
+          <p class="empty-text">No bitfields match "{{ bitfieldQuery() }}"</p>
+        } @else {
+          <div class="items-grid">
+            @for (bitfield of filteredBitfields(); track bitfield.bitfield_id) {
+              <div class="item-card"
+                role="link"
+                tabindex="0"
+                [routerLink]="['/components', selectedParser()?.id, 'bitfields', bitfield.bitfield_id]"
+                [attr.aria-label]="'Open bitfield ' + bitfield.bitfield_name"
+                (keydown.enter)="goToBitfield(bitfield.bitfield_id)"
+                (keydown.space)="goToBitfield(bitfield.bitfield_id); $event.preventDefault()"
+              >
+                <div class="item-header">
+                  <strong class="item-name" [title]="bitfield.bitfield_name">{{ bitfield.bitfield_name }}</strong>
+                  <span class="badge">{{ bitfield.bitfield_size }} bit</span>
+                </div>
+                <div class="item-details">
+                  <div class="detail-row">
+                    <span class="label">Fields:</span>
+                    <span>{{ bitfield.bitfield_field_ids?.length || 0 }} defined</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Objects -->
+    <div class="card details-section" [class.collapsed]="collapsed().objects">
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('objects')" [attr.aria-expanded]="!collapsed().objects">
+          <span class="section-caret" [class.rotated]="collapsed().objects">▾</span>
+          <h2>Objects ({{ filteredObjects().length }}@if (filteredObjects().length !== objects().length) {<span class="section-total"> of {{ objects().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().objects && objects().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter objects…"
+            [ngModel]="objectQuery()"
+            (ngModelChange)="objectQuery.set($event)"
+          />
+        }
+      </div>
+      @if (!collapsed().objects) {
+        @if (objects().length === 0) {
+          <p class="empty-text">No objects defined for this parser</p>
+        } @else if (filteredObjects().length === 0) {
+          <p class="empty-text">No objects match "{{ objectQuery() }}"</p>
+        } @else {
+          <div class="items-grid">
+            @for (obj of filteredObjects(); track obj.object_id) {
+              <div class="item-card"
+                role="link"
+                tabindex="0"
+                [routerLink]="['/components', selectedParser()?.id, 'objects', obj.object_id]"
+                [attr.aria-label]="'Open object ' + obj.object_name"
+                (keydown.enter)="goToObject(obj.object_id)"
+                (keydown.space)="goToObject(obj.object_id); $event.preventDefault()"
+              >
+                <div class="item-header">
+                  <strong class="item-name" [title]="obj.object_name">{{ obj.object_name }}</strong>
+                </div>
+                <div class="item-details">
+                  <div class="detail-row">
+                    <span class="label">Fields:</span>
+                    <span>{{ obj.object_field_ids?.length || 0 }} defined</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Switches -->
+    <div class="card details-section" [class.collapsed]="collapsed().switches">
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('switches')" [attr.aria-expanded]="!collapsed().switches">
+          <span class="section-caret" [class.rotated]="collapsed().switches">▾</span>
+          <h2>Switches ({{ filteredSwitches().length }}@if (filteredSwitches().length !== switches().length) {<span class="section-total"> of {{ switches().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().switches && switches().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter switches…"
+            [ngModel]="switchQuery()"
+            (ngModelChange)="switchQuery.set($event)"
+          />
+        }
+      </div>
+      @if (!collapsed().switches) {
+        @if (switches().length === 0) {
+          <p class="empty-text">No switches defined for this parser</p>
+        } @else if (filteredSwitches().length === 0) {
+          <p class="empty-text">No switches match "{{ switchQuery() }}"</p>
+        } @else {
+          <div class="items-grid">
+            @for (sw of filteredSwitches(); track sw.switch_id) {
+              <div class="item-card"
+                role="link"
+                tabindex="0"
+                [routerLink]="['/components', selectedParser()?.id, 'switches', sw.switch_id]"
+                [attr.aria-label]="'Open switch ' + sw.switch_name"
+                (keydown.enter)="goToSwitch(sw.switch_id)"
+                (keydown.space)="goToSwitch(sw.switch_id); $event.preventDefault()"
+              >
+                <div class="item-header">
+                  <strong class="item-name" [title]="sw.switch_name">{{ sw.switch_name }}</strong>
+                </div>
+                <div class="item-details">
+                  <div class="detail-row">
+                    <span class="label">Options:</span>
+                    <span>{{ sw.switch_option_ids?.length || 0 }} defined</span>
+                  </div>
+                  @if (sw.default_action_id) {
+                    <div class="detail-row">
+                      <span class="label">Default:</span>
+                      <span>Configured</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Dependencies -->
+    <div class="card details-section" [class.collapsed]="collapsed().dependencies">
+      <div class="section-header">
+        <button type="button" class="section-toggle" (click)="toggleSection('dependencies')" [attr.aria-expanded]="!collapsed().dependencies">
+          <span class="section-caret" [class.rotated]="collapsed().dependencies">▾</span>
+          <h2>Dependencies ({{ filteredDependencies().length }}@if (filteredDependencies().length !== dependencies().length) {<span class="section-total"> of {{ dependencies().length }}</span>})</h2>
+        </button>
+        @if (!collapsed().dependencies && dependencies().length > 0) {
+          <input
+            type="search"
+            class="section-search"
+            placeholder="Filter dependencies…"
+            [ngModel]="dependencyQuery()"
+            (ngModelChange)="dependencyQuery.set($event)"
+          />
+        }
+      </div>
+      @if (!collapsed().dependencies) {
+        @if (dependencies().length === 0) {
+          <p class="empty-text">No dependencies defined</p>
+        } @else if (filteredDependencies().length === 0) {
+          <p class="empty-text">No dependencies match "{{ dependencyQuery() }}"</p>
+        } @else {
+          <div class="items-grid">
+            @for (dep of filteredDependencies(); track dep.dependency_id) {
+              @if (dependencyIsClickable(dep.dependency_id)) {
+                <div class="item-card"
+                  role="link"
+                  tabindex="0"
+                  (click)="goToDependency(dep.dependency_id)"
+                  [attr.aria-label]="'Open owner of dependency ' + dep.name"
+                  (keydown.enter)="goToDependency(dep.dependency_id)"
+                  (keydown.space)="goToDependency(dep.dependency_id); $event.preventDefault()"
+                >
+                  <div class="item-header">
+                    <strong class="item-name" [title]="dep.name">{{ dep.name }}</strong>
+                    <span class="badge">{{ dep.type }}</span>
+                  </div>
+                  <div class="item-details">
+                    @if (dep.reference_type) {
+                      <div class="detail-row">
+                        <span class="label">Reference:</span>
+                        <span>{{ dep.reference_type }}</span>
+                      </div>
+                    }
+                    @if (dep.size) {
+                      <div class="detail-row">
+                        <span class="label">Size:</span>
+                        <span>{{ dep.size }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <div class="item-card">
+                  <div class="item-header">
+                    <strong class="item-name" [title]="dep.name">{{ dep.name }}</strong>
+                    <span class="badge">{{ dep.type }}</span>
+                  </div>
+                  <div class="item-details">
+                    @if (dep.reference_type) {
+                      <div class="detail-row">
+                        <span class="label">Reference:</span>
+                        <span>{{ dep.reference_type }}</span>
+                      </div>
+                    }
+                    @if (dep.size) {
+                      <div class="detail-row">
+                        <span class="label">Size:</span>
+                        <span>{{ dep.size }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="actions-section">
+      <button class="btn btn-secondary" routerLink="/components">
+        ← Back to Components
+      </button>
+      <button class="btn btn-primary" (click)="goToExport()">
+        Export Configuration →
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,246 @@
+.overview-page {
+  .page-header {
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .page-header-title h1 {
+    font-size: 28px;
+    margin-bottom: 4px;
+    color: var(--text-dark);
+  }
+
+  .subtitle {
+    color: var(--text-light);
+    margin: 0;
+    max-width: 720px;
+    line-height: 1.55;
+  }
+
+  .doc-section {
+    background: var(--surface-raised);
+    border-radius: 8px;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+    padding: 24px 28px;
+    margin-bottom: 20px;
+
+    h2 {
+      font-size: 20px;
+      margin: 0 0 12px;
+      color: var(--text-dark);
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 0 0 8px;
+      color: var(--text-dark);
+    }
+
+    p {
+      color: var(--text-dark);
+      line-height: 1.6;
+      margin: 0 0 12px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul,
+    ol {
+      padding-left: 24px;
+      color: var(--text-dark);
+      line-height: 1.6;
+      margin: 0 0 12px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    a {
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .inline-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+    background: var(--surface-sunken);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--text-primary);
+  }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .stack-card {
+    position: relative;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    h3 {
+      margin: 4px 0 10px;
+      text-align: center;
+    }
+
+    p {
+      font-size: 14px;
+      color: var(--text-dark);
+      margin: 0;
+      text-align: left;
+      align-self: stretch;
+    }
+  }
+
+  .stack-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: var(--text-inverse);
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .flow-list {
+    counter-reset: flow;
+    list-style: none;
+    padding-left: 0;
+
+    li {
+      counter-increment: flow;
+      position: relative;
+      padding: 10px 12px 10px 44px;
+      background: var(--surface-sunken);
+      border-left: 3px solid var(--primary-color);
+      border-radius: 4px;
+      margin-bottom: 10px;
+
+      &::before {
+        content: counter(flow);
+        position: absolute;
+        left: 12px;
+        top: 10px;
+        width: 22px;
+        height: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--primary-color);
+        color: var(--text-inverse);
+        font-weight: 600;
+        font-size: 12px;
+      }
+    }
+  }
+
+  /* Entity-types tabbed explorer. Centered heading + tab row, single content
+     panel that fades in whenever the selected tab changes. */
+  .entity-section .entity-heading {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .entity-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 auto 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .entity-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-light);
+    cursor: pointer;
+    border-radius: 999px;
+    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .entity-tab:hover {
+    color: var(--text-dark);
+    background: var(--surface-sunken);
+  }
+
+  .entity-tab.active {
+    color: var(--text-inverse);
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+  }
+
+  .entity-panel {
+    animation: entity-fade-in 220ms ease;
+  }
+
+  /* Re-run the animation every time the active tab changes. The [data-tab]
+     attribute switches on each click, so Angular keys on it and re-applies
+     the keyframes — giving us the fade without any JS timing logic. */
+  @keyframes entity-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .entity-row {
+    padding: 14px 0;
+    border-top: 1px solid var(--border-divider);
+
+    &:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    &:last-of-type {
+      padding-bottom: 0;
+    }
+  }
+
+  .hint {
+    background: var(--state-warning-bg);
+    border-left: 3px solid var(--primary-color);
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+
+  .cta-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+  }
+}

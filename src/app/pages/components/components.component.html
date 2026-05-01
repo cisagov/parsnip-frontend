@@ -1,0 +1,133 @@
+<div class="container">
+  <div class="header">
+    <h1>Components</h1>
+
+    <div>
+      <app-parser-selector
+        [parsers]="parsers()"
+        [selectedParserName]="selectedParserName"
+        (selectedParserNameChange)="selectedParserName = $event; onParserChangeName($event)"
+        (createParser)="goToFiles()"
+      />
+    </div>
+  </div>
+
+  @if (selectedParser()) {
+    <div class="tabs">
+      <button
+        class="tab"
+        [class.active]="activeTab() === 'enums'"
+        (click)="activeTab.set('enums')"
+      >
+        Enums
+      </button>
+
+      <button
+        class="tab"
+        [class.active]="activeTab() === 'bitfields'"
+        (click)="activeTab.set('bitfields')"
+      >
+        BitFields
+      </button>
+
+      <button
+        class="tab"
+        [class.active]="activeTab() === 'objects'"
+        (click)="activeTab.set('objects')"
+      >
+        Objects
+      </button>
+
+      <button
+        class="tab"
+        [class.active]="activeTab() === 'switches'"
+        (click)="activeTab.set('switches')"
+      >
+        Switches
+      </button>
+    </div>
+
+    <!-- keep split inside page flow -->
+    <as-split
+      unit="percent"
+      direction="vertical"
+      [gutterSize]="6"
+      class="components-split"
+    >
+      <!-- Top (List) -->
+      <as-split-area [size]="expandedMode() ? 45 : 100">
+        <div class="tab-content constrained">
+          @switch (activeTab()) {
+            @case ('enums') {
+              <app-enums-list (openDetail)="onOpenDetail($event, 'enums')" />
+            }
+            @case ('bitfields') {
+              <app-bitfields-list (openDetail)="onOpenDetail($event, 'bitfields')" />
+            }
+            @case ('objects') {
+              <app-objects-list (openDetail)="onOpenDetail($event, 'objects')" />
+            }
+            @case ('switches') {
+              <app-switches-list (openDetail)="onOpenDetail($event, 'switches')" />
+            }
+          }
+        </div>
+      </as-split-area>
+
+      <!-- Bottom (Expanded Detail) -->
+      @if (expandedMode()) {
+        <as-split-area [size]="55">
+          <div class="detail-pane-vertical">
+            @switch (expandedTab()) {
+              @case ('enums') {
+                <app-enums-expanded-view
+                  [isOpen]="expandedMode()"
+                  [enum]="expandedEntity()"
+                  [parserName]="selectedParser()?.name || ''"
+                  (close)="onCloseDetail()"
+                />
+              }
+              @case ('bitfields') {
+                <app-bitfields-expanded-view
+                  [isOpen]="expandedMode()"
+                  [bitfield]="expandedEntity()"
+                  [parserName]="selectedParser()?.name || ''"
+                  (close)="onCloseDetail()"
+                />
+              }
+              @case ('objects') {
+                <app-objects-expanded-view
+                  [isOpen]="expandedMode()"
+                  [object]="expandedEntity()"
+                  [parserName]="selectedParser()?.name || ''"
+                  (close)="onCloseDetail()"
+                />
+              }
+              @case ('switches') {
+                <app-switches-expanded-view
+                  [isOpen]="expandedMode()"
+                  [switch]="expandedEntity()"
+                  [parserName]="selectedParser()?.name || ''"
+                  (close)="onCloseDetail()"
+                />
+              }
+            }
+          </div>
+        </as-split-area>
+      }
+    </as-split>
+  } @else {
+    <div class="empty-state">
+      <h2>No Parser Selected</h2>
+      <p>
+        Please select a parser from the dropdown above to manage its components.
+      </p>
+
+      @if (parsers().length === 0) {
+        <button class="btn-primary" (click)="goToFiles()">
+          Create Your First Parser
+        </button>
+      }
+    </div>
+  }
+</div>

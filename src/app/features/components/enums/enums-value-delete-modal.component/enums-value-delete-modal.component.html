@@ -1,0 +1,27 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [heading]="'Delete Enum Value'"
+  (close)="onCancel()"
+>
+    <div class="delete-modal">
+        <div class="delete-body">
+            <p class="delete-message">
+            Are you sure you want to delete 
+            <strong>{{ valueToDelete()?.enum_value_name }}</strong>
+            <span>({{ valueToDelete()?.enum_value }})</span>?
+            </p>
+            <p class="delete-warning">
+                This action cannot be undone.
+            </p>
+        </div>
+
+        <div class="delete-actions">
+            <button class="btn btn-secondary" (click)="onCancel()">
+                ✕ Cancel
+            </button>
+            <button class="btn btn-danger" (click)="onConfirm()">
+                ✓ Delete
+            </button>
+        </div>
+    </div>
+</app-modal>

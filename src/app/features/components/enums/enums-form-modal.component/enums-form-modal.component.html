@@ -1,0 +1,119 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [heading]="enumToEdit() ? 'Edit Enum' : 'Add New Enum'"
+  (close)="onCancel()"
+>
+  <form (ngSubmit)="onSubmit()" #enumForm="ngForm">
+    <div class="form-group">
+      <label for="name">Enum Name *</label>
+      <input
+        type="text"
+        id="name"
+        name="name"
+        [(ngModel)]="formData.name"
+        required
+        class="form-control"
+        placeholder="Enter enum name"
+      />
+      <small class="help-text">
+        PascalCase identifier used when referring to this enum from object
+        fields, switches, and bitfield fields (e.g. MessageType, StatusCode).
+        Required.
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="reference">Enum Reference</label>
+      <input
+        type="text"
+        id="reference"
+        name="reference"
+        [(ngModel)]="formData.reference"
+        class="form-control"
+        placeholder="e.g., msg_type, status_code (short identifier for code generation)"
+      />
+      <small class="help-text">
+        Optional location in the relevant protocol specification where this enum is defined (e.g. a field name like "msg_type" or "status_code"). This is just for human reference and does not affect functionality.
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="note">Enum Note</label>
+      <input
+        type="text"
+        id="note"
+        name="note"
+        [(ngModel)]="formData.note"
+        class="form-control"
+        placeholder="Optional notes about this enum"
+      />
+      <small class="help-text">
+        Optional description of this enum's purpose
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="size">Enum Size *</label>
+      <input
+        type="number"
+        id="size"
+        name="size"
+        [(ngModel)]="formData.size"
+        required
+        min="1"
+        max="64"
+        step="1"
+        class="form-control"
+        placeholder="Bit width (1-64)"
+      />
+      <small class="help-text">
+        Bit width of this enum's encoded value. Enums embedded in bitfields may
+        be narrower than a byte (e.g. 3 bits).
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="endianness">Endianness *</label>
+      <select
+        id="endianness"
+        name="endianness"
+        [(ngModel)]="formData.endianness"
+        required
+        class="form-control"
+      >
+        <option value="big">Big-endian (network byte order)</option>
+        <option value="little">Little-endian</option>
+      </select>
+      <small class="help-text">
+        Byte order used to decode the enum value. Most network protocols use
+        big-endian.
+      </small>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        ✕ Cancel
+      </button>
+
+      @if (!enumToEdit()) {
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          [disabled]="!enumForm.form.valid"
+          (click)="onSaveAndAddAnother(enumForm)"
+          title="Saves current enum and keeps the modal open so you can add another"
+        >
+          ✓ Save + Add Another
+        </button>
+      }
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!enumForm.form.valid"
+      >
+        ✓ {{ enumToEdit() ? 'Update' : 'Save' }}
+      </button>
+    </div>
+  </form>
+</app-modal>

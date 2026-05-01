@@ -1,0 +1,446 @@
+/* =========================
+   HEADER
+   ========================= */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 32px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.page-header-title h1 {
+  margin-bottom: 4px;
+}
+
+.page-header-title .subtitle {
+  margin: 0;
+}
+
+.page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+  color: var(--text-dark);
+}
+
+.subtitle {
+  color: var(--text-light);
+  margin-bottom: 32px;
+}
+
+.btn-export-top {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 10px 20px;
+  font-size: 14px;
+}
+
+
+/* =========================
+   EMPTY STATE
+   ========================= */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+
+  h2 {
+    margin-bottom: 16px;
+    color: var(--text-dark);
+  }
+
+  .hint {
+    margin-top: 16px;
+    color: var(--text-light);
+  }
+
+  a {
+    color: var(--primary-color);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+/* =========================
+   SUMMARY CARDS
+   ========================= */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+
+  &.three-col {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 24px 20px;
+  background: var(--surface-raised);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  transition: box-shadow 0.2s;
+
+  .summary-icon {
+    font-size: 36px;
+  }
+
+  .summary-label {
+    font-size: 14px;
+    color: var(--text-light);
+    font-weight: 500;
+  }
+
+  .summary-count {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--primary-color);
+  }
+
+  &.clickable-card {
+      &:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+      }
+  }
+}
+
+/* =========================
+   DETAILS SECTIONS
+   ========================= */
+.details-section {
+  margin-bottom: 16px;
+  background: var(--surface-raised);
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+
+  h2 {
+    font-size: 20px;
+    margin-bottom: 16px;
+    color: var(--text-dark);
+  }
+
+  &.collapsed h2 {
+    margin-bottom: 0;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  &.collapsed .section-header {
+    margin-bottom: 0;
+  }
+
+  .section-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+    flex: 0 0 auto;
+  }
+
+  .section-toggle h2 {
+    margin: 0;
+  }
+
+  .section-search {
+    flex: 1;
+    max-width: 360px;
+    margin-left: auto;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    background: var(--surface-sunken);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .section-search:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    background: var(--surface-raised);
+  }
+
+  .section-caret {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--primary-color);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    transform-origin: center;
+    transition: transform 0.15s ease;
+  }
+
+  .section-caret.rotated {
+    transform: rotate(-90deg);
+  }
+
+  .section-total {
+    color: var(--text-light);
+    font-weight: 400;
+    font-size: 15px;
+    margin-left: 4px;
+  }
+
+  .config-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .config-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px;
+      background: var(--surface-sunken);
+      border-radius: 4px;
+
+      strong {
+        color: var(--text-dark);
+      }
+
+      span {
+        color: var(--text-light);
+      }
+    }
+  }
+}
+
+/* =========================
+   VALIDATION STATE (shared rules live in styles.scss; .valid extends them)
+   ========================= */
+.validation-section.valid {
+  border-left-color: var(--state-success-fg);
+  background: var(--state-success-bg);
+  text-align: center;
+  padding: 36px 20px;
+}
+
+.valid-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.valid-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--state-success-fg);
+  color: var(--text-inverse);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.valid-text {
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--state-success-fg);
+  letter-spacing: 0.02em;
+}
+
+.valid-detail {
+  margin-top: 12px;
+  margin-bottom: 0;
+  color: var(--state-success-fg);
+  font-size: 14px;
+}
+
+/* =========================
+   ENUMS / BITFIELDS / OBJECTS
+   ========================= */
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.item-card {
+  position: relative;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 16px;
+  background: var(--surface-sunken);
+  transition: all 0.2s ease;
+  overflow: hidden;
+
+  &:hover {
+    background: var(--surface-raised);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+
+  .item-header {
+    position: relative;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+    // Leaves clearance for the absolute-positioned badge so long names fade
+    // into space they don't actually occupy, rather than colliding with it.
+    padding-right: 64px;
+    min-height: 24px;
+
+    .item-name {
+      display: block;
+      font-size: 16px;
+      color: var(--text-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      // Fade the right edge of overly-long names instead of hard-clipping.
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    }
+
+    .badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      padding: 4px 8px;
+      background: var(--primary-color);
+      color: var(--text-inverse);
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      z-index: 2;
+    }
+  }
+
+  .item-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+
+      .label {
+        color: var(--text-light);
+        font-weight: 500;
+      }
+
+      span:last-child {
+        color: var(--text-dark);
+      }
+    }
+  }
+}
+
+/* =========================
+   EMPTY TEXT
+   ========================= */
+.empty-text {
+  color: var(--text-light);
+  font-style: italic;
+  text-align: center;
+  padding: 20px;
+}
+
+/* =========================
+   ACTIONS SECTION
+   ========================= */
+.actions-section {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 32px;
+  padding: 20px;
+  background: var(--surface-raised);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* =========================
+   BUTTONS
+   ========================= */
+.btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &.btn-primary {
+    background-color: var(--primary-color);
+    color: var(--text-inverse);
+
+    &:hover {
+      background-color: var(--primary-hover);
+    }
+  }
+
+  &.btn-secondary {
+    background-color: var(--surface-hover);
+    color: var(--text-dark);
+    border: 1px solid var(--border-color);
+
+    &:hover {
+      background-color: var(--surface-hover);
+    }
+  }
+}
+
+/* =========================
+   SPINNER
+   ========================= */
+.spinner {
+  border: 3px solid var(--border-divider);
+  border-top: 3px solid var(--primary-color);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin: 40px auto;
+}
+
+.loading-text {
+  text-align: center;
+  color: var(--text-light);
+  font-size: 14px;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}

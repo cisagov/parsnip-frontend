@@ -1,133 +1,305 @@
-import { Injectable, signal, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { Injectable, inject } from '@angular/core';
+import { forkJoin, map, Observable, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
+import { ApiService } from './api.service';
+import {
+  SwitchActionCreatePayload,
+  SwitchActionDto,
+  SwitchActionUpdatePayload,
+  SwitchActionsResponseDto,
+  SwitchCreatePayload,
+  SwitchDto,
+  SwitchFormResult,
+  SwitchOptionCreatePayload,
+  SwitchOptionDto,
+  SwitchOptionUpdatePayload,
+  SwitchUpdatePayload,
+  SwitchesResponseDto,
+} from '../models/switch.model';
+import { DependencyDto, InputCreatePayload, InputDto } from '../models/object.model';
+import { ObjectService } from './object.service';
 
-export interface Switch {
-  id?: number;
-  name: string;
-  object_id: number;
-  default_action?: SwitchDefaultAction;
-  until_condition?: any;
-  dependencies?: SwitchDependency[];
-  options?: SwitchOption[];
-}
-
-export interface SwitchDefaultAction {
-  type: string;
-  name: string;
-  description?: string;
-  size?: number;
-  notes?: string;
-  reference_type?: string;
-  element_type?: string;
-  reference_scope?: string;
-  until_condition?: any;
-}
-
-export interface SwitchDependency {
-  id?: number;
-  switch_id: number;
-  name: string;
-  type: string;
-  size?: number;
-  reference_type?: string;
-  reference_scope?: string;
-}
-
-export interface SwitchOption {
-  id?: number;
-  switch_id: number;
-  value: string;
-  action_name: string;
-  action_description?: string;
-  action_type: string;
-  action_size?: number;
-  action_notes?: string;
-  reference_type?: string;
-  element_type?: string;
-  reference_scope?: string;
-  until_condition?: any;
-}
-
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class SwitchService {
-  private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${environment.apiUrl}`;
+  private readonly api = inject(ApiService);
+  private readonly objectService = inject(ObjectService);
 
-  readonly switches = signal<Switch[]>([]);
+  getSwitchesForParser(parserId: number): Observable<SwitchDto[]> {
+    return this.api
+      .get<SwitchesResponseDto>(`/parsers/${parserId}/switches`)
+      .pipe(map((res) => res.switches));
+  }
 
-  // Get all switches for an object
-  getSwitchesForObject(objectId: number): Observable<Switch[]> {
-    return this.http.get<Switch[]>(`${this.apiUrl}/objects/${objectId}/switches`).pipe(
-      tap(switches => {
-        // Could update a signal here if needed
-      })
+  listSwitches(): Observable<SwitchDto[]> {
+    return this.api
+      .get<SwitchesResponseDto>('/switches')
+      .pipe(map((res) => res.switches));
+  }
+
+  getSwitch(switchId: number): Observable<SwitchDto> {
+    return this.api.get<SwitchDto>(`/switches/${switchId}`);
+  }
+
+  createSwitchForParser(
+    parserId: number,
+    payload: SwitchCreatePayload,
+  ): Observable<{ switch_id: number }> {
+    return this.api.post<{ switch_id: number }>(
+      `/parsers/${parserId}/switches`,
+      payload,
     );
   }
 
-  // Get a single switch
-  getSwitch(switchId: number): Observable<Switch> {
-    return this.http.get<Switch>(`${this.apiUrl}/switches/${switchId}`);
+  createSwitch(payload: SwitchCreatePayload): Observable<{ switch_id: number }> {
+    return this.api.post<{ switch_id: number }>('/switches', payload);
   }
 
-  // Create a new switch
-  createSwitch(objectId: number, switchData: Partial<Switch>): Observable<any> {
-    return this.http.post(`${this.apiUrl}/objects/${objectId}/switches`, switchData);
+  updateSwitch(switchId: number, payload: SwitchUpdatePayload): Observable<void> {
+    return this.api.put<void>(`/switches/${switchId}`, payload);
   }
 
-  // Update a switch
-  updateSwitch(switchId: number, switchData: Partial<Switch>): Observable<any> {
-    return this.http.put(`${this.apiUrl}/switches/${switchId}`, switchData);
+  deleteSwitch(switchId: number): Observable<void> {
+    return this.api.delete<void>(`/switches/${switchId}`);
   }
 
-  // Delete a switch
-  deleteSwitch(switchId: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/switches/${switchId}`);
-  }
-
-  // Switch Dependencies
-  getSwitchDependencies(switchId: number): Observable<SwitchDependency[]> {
-    return this.http.get<SwitchDependency[]>(`${this.apiUrl}/switches/${switchId}/dependencies`);
-  }
-
-  createSwitchDependency(switchId: number, depData: Partial<SwitchDependency>): Observable<any> {
-    return this.http.post(`${this.apiUrl}/switches/${switchId}/dependencies`, depData);
-  }
-
-  deleteSwitchDependency(depId: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/switch-dependencies/${depId}`);
-  }
-
-  // Switch Options
-  getSwitchOptions(switchId: number): Observable<SwitchOption[]> {
-    return this.http.get<SwitchOption[]>(`${this.apiUrl}/switches/${switchId}/options`);
-  }
-
-  createSwitchOption(switchId: number, optionData: Partial<SwitchOption>): Observable<any> {
-    return this.http.post(`${this.apiUrl}/switches/${switchId}/options`, optionData);
-  }
-
-  updateSwitchOption(optionId: number, optionData: Partial<SwitchOption>): Observable<any> {
-    return this.http.put(`${this.apiUrl}/switch-options/${optionId}`, optionData);
-  }
-
-  deleteSwitchOption(optionId: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/switch-options/${optionId}`);
-  }
-
-  // Download switches
-  downloadSwitches(): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/switches/download`, {
-      responseType: 'blob'
+  unlinkSwitchFromParser(parserId: number, switchId: number): Observable<void> {
+    return this.api.delete<void>(`/parsers/${parserId}/switches`, {
+      switch_id: switchId,
     });
   }
 
-  // Helper method to get enum values
-  getEnumValues(enumId: number): Observable<any[]> {
-    return this.http.get<any[]>(`${environment.apiUrl}/enums/${enumId}/values`);
+  getSwitchOptions(switchId: number): Observable<SwitchOptionDto[]> {
+    return this.api
+      .get<{ switch_options: SwitchOptionDto[] }>(
+        `/switches/${switchId}/switch_options`,
+      )
+      .pipe(map((res) => res.switch_options ?? []));
   }
-}
 
+  getSwitchOption(optionId: number): Observable<SwitchOptionDto> {
+    return this.api.get<SwitchOptionDto>(`/switch_options/${optionId}`);
+  }
+
+  createSwitchOptionForSwitch(
+    switchId: number,
+    payload: SwitchOptionCreatePayload,
+  ): Observable<{ switch_option_id: number }> {
+    return this.api.post<{ switch_option_id: number }>(
+      `/switches/${switchId}/switch_options`,
+      payload,
+    );
+  }
+
+  updateSwitchOption(
+    optionId: number,
+    payload: SwitchOptionUpdatePayload,
+  ): Observable<void> {
+    return this.api.put<void>(`/switch_options/${optionId}`, payload);
+  }
+
+  deleteSwitchOption(optionId: number): Observable<void> {
+    return this.api.delete<void>(`/switch_options/${optionId}`);
+  }
+
+  getSwitchActionForOption(optionId: number): Observable<SwitchActionDto | null> {
+    return this.api.get<SwitchActionDto | null>(
+      `/switch_options/${optionId}/switch_action`,
+    );
+  }
+
+  linkSwitchActionToOption(optionId: number, actionId: number): Observable<void> {
+    return this.api.put<void>(`/switch_options/${optionId}/switch_action`, {
+      switch_action_id: actionId,
+    });
+  }
+
+  unlinkSwitchActionFromOption(optionId: number): Observable<void> {
+    return this.api.delete<void>(`/switch_options/${optionId}/switch_action`);
+  }
+
+  listSwitchActions(): Observable<SwitchActionDto[]> {
+    return this.api
+      .get<SwitchActionsResponseDto>('/switch_actions')
+      .pipe(map((res) => res.switch_actions));
+  }
+
+  getSwitchAction(actionId: number): Observable<SwitchActionDto> {
+    return this.api.get<SwitchActionDto>(`/switch_actions/${actionId}`);
+  }
+
+  createSwitchAction(
+    payload: SwitchActionCreatePayload,
+  ): Observable<{ switch_action_id: number }> {
+    return this.api.post<{ switch_action_id: number }>(
+      '/switch_actions',
+      payload,
+    );
+  }
+
+  updateSwitchAction(
+    actionId: number,
+    payload: SwitchActionUpdatePayload,
+  ): Observable<void> {
+    return this.api.put<void>(`/switch_actions/${actionId}`, payload);
+  }
+
+  deleteSwitchAction(actionId: number): Observable<void> {
+    return this.api.delete<void>(`/switch_actions/${actionId}`);
+  }
+
+  getDependenciesForSwitch(switchId: number): Observable<DependencyDto[]> {
+    return this.api
+      .get<{ dependencies: DependencyDto[] }>(`/switches/${switchId}/dependencies`)
+      .pipe(map((res) => res.dependencies ?? []));
+  }
+
+  linkDependencyToSwitch(switchId: number, dependencyId: number): Observable<void> {
+    return this.api.put<void>(`/switches/${switchId}/dependencies`, {
+      dependency_id: dependencyId,
+    });
+  }
+
+  unlinkDependencyFromSwitch(switchId: number, dependencyId: number): Observable<void> {
+    return this.api.delete<void>(`/switches/${switchId}/dependencies`, {
+      dependency_id: dependencyId,
+    });
+  }
+
+  getInputsForAction(actionId: number): Observable<InputDto[]> {
+    return this.api
+      .get<{ inputs: InputDto[] }>(`/switch_actions/${actionId}/inputs`)
+      .pipe(map((res) => res.inputs ?? []));
+  }
+
+  createInputForAction(
+    actionId: number,
+    payload: InputCreatePayload,
+  ): Observable<{ input_id: number }> {
+    return this.api.post<{ input_id: number }>(
+      `/switch_actions/${actionId}/inputs`,
+      payload,
+    );
+  }
+
+  /**
+   * Materialize a SwitchFormResult (user-authored switch tree) against the
+   * backend. For edits, delegates to the atomic POST /switches/<id>/upsert-tree
+   * endpoint so a mid-rebuild failure cannot leave the switch partially gutted.
+   * For new switches, creates the parent then builds children client-side.
+   */
+  saveSwitchTree(
+    parserId: number,
+    data: SwitchFormResult,
+    existingSwitchId: number | null = null,
+  ): Observable<number> {
+    if (existingSwitchId != null) {
+      return this.upsertSwitchTree(existingSwitchId, data).pipe(map(() => existingSwitchId));
+    }
+    return this.createSwitchForParser(parserId, {
+      switch_name: data.switch_name,
+      switch_option_ids: [],
+    }).pipe(
+      switchMap(({ switch_id }) => this.buildSwitchChildren(switch_id, data)),
+    );
+  }
+
+  /**
+   * Atomic replacement of a switch's entire child tree. Backend runs the
+   * clear+rebuild inside one SQLAlchemy transaction and rolls back on error,
+   * so authored state can't be destroyed by a routine mid-stream failure.
+   */
+  upsertSwitchTree(switchId: number, data: SwitchFormResult): Observable<unknown> {
+    return this.api.post(`/switches/${switchId}/upsert-tree`, data);
+  }
+
+  private buildSwitchChildren(switch_id: number, data: SwitchFormResult): Observable<number> {
+    const ops: Observable<unknown>[] = [];
+
+    if (data.selected_enum_name) {
+      ops.push(
+        this.objectService.createDependency({
+          name: data.selected_dependency_name || data.selected_enum_name,
+          type: 'enum',
+          reference_type: data.selected_enum_name,
+          scope: 'general',
+        }).pipe(
+          switchMap(({ dependency_id }) => this.linkDependencyToSwitch(switch_id, dependency_id)),
+        ),
+      );
+    }
+
+    for (const dep of data.additional_dependencies) {
+      ops.push(
+        this.objectService.createDependency(dep).pipe(
+          switchMap(({ dependency_id }) => this.linkDependencyToSwitch(switch_id, dependency_id)),
+        ),
+      );
+    }
+
+    const optionChains = data.options.map((opt) =>
+      this.createSwitchAction({
+        switch_action_name: opt.action_name,
+        switch_action_type: opt.action_type,
+        ...(opt.reference_type ? { switch_action_reference_type: opt.reference_type } : {}),
+        ...(opt.reference_type && opt.reference_scope
+          ? { switch_action_scope: opt.reference_scope }
+          : opt.reference_type
+            ? { switch_action_scope: 'general' }
+            : {}),
+        ...(opt.action_size != null ? { switch_action_size: opt.action_size } : {}),
+        ...(opt.element_type ? { switch_action_element_type: opt.element_type } : {}),
+      }).pipe(
+        switchMap(({ switch_action_id }) => {
+          const inputOps = (opt.inputs || [])
+            .filter((i) => i.source?.trim())
+            .map((i) =>
+              this.createInputForAction(switch_action_id, {
+                source: i.source,
+                is_additional: i.is_additional,
+                ...(i.minus != null ? { minus: Number(i.minus) } : {}),
+              }),
+            );
+          const createOption$ = this.createSwitchOptionForSwitch(switch_id, {
+            switch_option_value: opt.switch_option_value,
+            action_id: switch_action_id,
+          });
+          // Serialize inputs so DB-assigned IDs match authoring order (forkJoin is concurrent).
+          const serialInputs$ = inputOps.reduce(
+            (acc, op) => acc.pipe(switchMap(() => op)),
+            of(null as unknown),
+          );
+          return forkJoin([createOption$, serialInputs$]);
+        }),
+      ),
+    );
+    if (optionChains.length > 0) ops.push(forkJoin(optionChains));
+
+    if (data.default_action) {
+      const da = data.default_action;
+      ops.push(
+        this.createSwitchAction({
+          switch_action_name: da.action_name,
+          switch_action_type: da.action_type,
+          ...(da.reference_type
+            ? { switch_action_reference_type: da.reference_type, switch_action_scope: 'general' }
+            : {}),
+          ...(da.action_size != null ? { switch_action_size: da.action_size } : {}),
+          ...(da.element_type ? { switch_action_element_type: da.element_type } : {}),
+          ...(da.until_condition_type ? { switch_action_until_condition_type: da.until_condition_type } : {}),
+          ...(da.until_indicator ? { switch_action_until_indicator: da.until_indicator } : {}),
+          ...(da.until_minus != null ? { switch_action_until_minus: da.until_minus } : {}),
+        }).pipe(
+          switchMap(({ switch_action_id }) =>
+            this.updateSwitch(switch_id, {
+              switch_name: data.switch_name,
+              default_action_id: switch_action_id,
+            }),
+          ),
+        ),
+      );
+    }
+
+    return ops.length > 0 ? forkJoin(ops).pipe(map(() => switch_id)) : of(switch_id);
+  }
+
+}

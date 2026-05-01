@@ -1,0 +1,244 @@
+h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+  color: var(--text-dark);
+}
+
+.subtitle {
+  color: var(--text-light);
+  margin-bottom: 32px;
+}
+
+.drop-zone {
+  text-align: center;
+  padding: 48px 20px;
+  background: var(--surface-raised);
+  border: 2px dashed var(--border-color);
+  border-radius: 12px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.drop-zone.dragging {
+  background: var(--state-warning-bg);
+  border-color: var(--primary-color);
+}
+
+.drop-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.drop-primary {
+  font-size: 18px;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+
+.drop-secondary {
+  color: var(--text-light);
+  margin: 8px 0 16px;
+}
+
+.hint {
+  margin-top: 20px;
+  color: var(--text-light);
+  font-size: 13px;
+}
+
+.card {
+  background: var(--surface-raised);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.file-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.file-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.file-name {
+  font-weight: 600;
+  color: var(--text-dark);
+  font-family: var(--font-mono, monospace);
+}
+
+.file-size {
+  color: var(--text-light);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.option-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-dark);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.option-label input {
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.conflict-options {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.conflict-options legend {
+  font-weight: 500;
+  color: var(--text-dark);
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+.conflict-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dark);
+}
+
+.danger {
+  color: var(--state-danger-fg);
+}
+
+.error-panel {
+  background: var(--state-danger-bg);
+  border: 1px solid var(--state-danger-fg);
+  border-radius: 6px;
+  padding: 12px 16px;
+}
+
+.error-title {
+  color: var(--state-danger-fg);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.error-details {
+  font-size: 12px;
+  color: var(--state-danger-fg);
+  background: var(--surface-raised);
+  padding: 8px;
+  border-radius: 4px;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  color: var(--text-inverse);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+.btn-primary:disabled {
+  background-color: var(--border-strong);
+  cursor: not-allowed;
+}
+
+.btn-large {
+  padding: 14px 28px;
+  font-size: 15px;
+}
+
+.btn-secondary {
+  background: var(--surface-hover);
+  color: var(--text-dark);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+label.btn {
+  display: inline-block;
+}
+
+.result-card {
+  text-align: center;
+}
+
+.result-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.result-card h3 {
+  color: var(--text-dark);
+  margin-bottom: 24px;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  text-align: left;
+  margin-bottom: 24px;
+}
+
+.counts > div {
+  background: var(--surface-sunken);
+  border-left: 3px solid var(--primary-color);
+  border-radius: 4px;
+  padding: 10px 14px;
+}
+
+.counts dt {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 4px;
+}
+
+.counts dd {
+  color: var(--text-dark);
+  font-weight: 600;
+  margin: 0;
+}
+
+.result-card .actions {
+  justify-content: center;
+}

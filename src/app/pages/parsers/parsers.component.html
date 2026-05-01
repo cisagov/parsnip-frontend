@@ -1,0 +1,62 @@
+<div class="container">
+  <div class="page-header">
+    <h1>Parser Configuration</h1>
+
+    <div class="header-actions">
+      <span class="parser-count">
+        Parser count: {{ parsers().length }}
+      </span>
+      <button class="btn-add-primary" data-testid="add-parser-btn" (click)="onAddConfiguration()">
+        <app-icon name="plus-circle" [size]="18"></app-icon>
+        Add Parser
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="spinner"></div>
+  }
+
+  @if (!loading() && parsers().length === 0) {
+    <div class="card">
+      <p class="empty-state">
+        No configurations yet. Click "Add A New Item" to create one.
+      </p>
+    </div>
+  }
+
+  @for (parser of parsers(); track parser.id) {
+    <div class="parser-card">
+      <div class="parser-content">
+        <div class="parser-info">
+          <div class="parser-label">Parser</div>
+          <div class="parser-name">{{ parser.name }}</div>
+        </div>
+        <div class="parser-actions">
+          <button class="icon-btn" (click)="onEdit(parser)" title="Edit">
+            <app-icon name="pencil"></app-icon>
+          </button>
+          <button class="icon-btn" (click)="onDownload(parser)" title="Review & Export">
+            <app-icon name="download"></app-icon>
+          </button>
+          <button class="icon-btn danger" (click)="onDelete(parser)" title="Delete">
+            <app-icon name="trash"></app-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<app-parser-form-modal
+  [isOpen]="showFormModal()"
+  (save)="onSaveParser($event)"
+  (cancel)="onCancelForm()"
+/>
+
+<app-parser-delete-modal
+  [isOpen]="showDeleteModal()"
+  [parserToDelete]="deletingParser()"
+  (confirm)="onConfirmDelete($event)"
+  (cancel)="onCancelDelete()"
+/>

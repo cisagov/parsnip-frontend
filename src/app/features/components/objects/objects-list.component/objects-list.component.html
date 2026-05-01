@@ -1,0 +1,109 @@
+<div class="objects-container">
+  <div class="list-header">
+    <h2>
+      @if (parserName()) {
+        <span class="parser-name">{{ parserName() }}</span> - Objects
+        ({{ objects().length }})
+      } @else {
+        Objects ({{ objects().length }})
+      }
+    </h2>
+
+    <div class="actions">
+      <div class="view-toggle">
+        <button
+          class="btn-toggle"
+          [class.active]="viewMode() === 'list'"
+          (click)="viewMode.set('list')"
+          title="List View"
+        >
+          List
+        </button>
+        <button
+          class="btn-toggle"
+          [class.active]="viewMode() === 'graph'"
+          (click)="viewMode.set('graph')"
+          title="Graph View"
+        >
+          Connections
+        </button>
+      </div>
+
+      <button class="btn-add-primary" data-testid="add-object-btn" (click)="onAdd()">
+        <app-icon name="plus-circle" [size]="18"></app-icon>
+        Add Object
+      </button>
+    </div>
+  </div>
+
+  @if (viewMode() === 'graph') {
+    <div class="card connections-placeholder">
+      <h3>Connections view not supported yet</h3>
+      <p>
+        A blueprint-style visualizer of how objects relate to each other is on
+        the roadmap. For now, switch back to the List view to manage objects.
+      </p>
+    </div>
+  } @else {
+    @if (loading()) {
+      <div class="spinner"></div>
+    }
+
+    @if (!loading() && objects().length === 0) {
+      <div class="card">
+        <p class="empty-state">
+          No objects yet. Click "Add Object" to create one.
+        </p>
+      </div>
+    }
+
+    @for (obj of objects(); track obj.object_id) {
+      <div class="card object-item">
+        <div class="object-header">
+          <div class="object-info">
+            <div class="object-label">Object</div>
+            <h3>{{ obj.object_name }}</h3>
+          </div>
+          <div class="object-actions">
+            <button
+              class="icon-btn"
+              (click)="onEdit(obj.object_id)"
+              title="Edit"
+            >
+              <app-icon name="pencil"></app-icon>
+            </button>
+            <button
+              class="icon-btn"
+              (click)="onExpand(obj.object_id)"
+              title="Expand"
+            >
+              <app-icon name="window-maximize"></app-icon>
+            </button>
+            <button
+              class="icon-btn danger"
+              (click)="onDelete(obj)"
+              title="Delete"
+            >
+              <app-icon name="trash"></app-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  <app-objects-form-modal
+    [isOpen]="showFormModal()"
+    [objectToEdit]="editingObject()"
+    (save)="onSaveObject($event)"
+    (saveAndAddAnother)="onSaveAndAddAnotherObject($event)"
+    (cancel)="onCancelForm()"
+  />
+
+  <app-objects-delete-modal
+    [isOpen]="showDeleteModal()"
+    [objectToDelete]="deletingObject()"
+    (confirm)="onConfirmDelete($event)"
+    (cancel)="onCancelDelete()"
+  />
+</div>

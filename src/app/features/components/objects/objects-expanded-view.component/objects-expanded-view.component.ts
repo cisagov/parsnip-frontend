@@ -1,0 +1,218 @@
+import { Component, input, output, effect, signal, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { concat, forkJoin, Observable, of } from 'rxjs';
+import { catchError, map, switchMap, toArray } from 'rxjs/operators';
+import {
+  ObjectDto,
+  ObjectFieldDto,
+} from '../../../../models/object.model';
+import { ObjectService } from '../../../../services/object.service';
+import {
+  ObjectsFieldFormModalComponent,
+  ObjectFieldFormResult,
+} from '../objects-field-form-modal.component/objects-field-form-modal.component';
+import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-import-modal.component/objects-field-bulk-import-modal.component';
+import { IconComponent } from '../../../../shared/icon/icon.component';
+import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.component/objects-field-delete-modal.component';
+import { ParserContextService } from '../../../../services/parser-context.service';
+import { ToastService } from '../../../../services/toast.services';
+
+@Component({
+  selector: 'app-objects-expanded-view',
+  standalone: true,
+  imports: [
+    CommonModule,
+    IconComponent,
+    ObjectsFieldFormModalComponent,
+    ObjectsFieldDeleteModalComponent,
+    ObjectsFieldsBulkImportModalComponent
+  ],
+  templateUrl: './objects-expanded-view.component.html',
+  styleUrls: ['./objects-expanded-view.component.scss'],
+})
+export class ObjectsExpandedViewComponent implements OnInit {
+  private readonly objectService = inject(ObjectService);
+  readonly parserContext = inject(ParserContextService);
+  private readonly toast = inject(ToastService);
+
+  readonly isOpen = input.required<boolean>();
+  readonly object = input<ObjectDto | null>(null);
+  readonly parserName = input.required<string>();
+  readonly close = output<void>();
+
+  readonly fields = signal<ObjectFieldDto[]>([]);
+  readonly loadingFields = signal(false);
+  readonly showFieldModal = signal(false);
+  readonly showFieldDeleteModal = signal(false);
+  readonly editingField = signal<ObjectFieldDto | null>(null);
+  readonly deletingField = signal<ObjectFieldDto | null>(null);
+  readonly showBulkImportModal = signal(false);
+
+
+  constructor() {
+    effect(() => {
+      if (this.isOpen() && this.object()) {
+        this.loadFields();
+      }
+    });
+  }
+
+  ngOnInit() {
+    if (this.object()) {
+      this.loadFields();
+    }
+  }
+
+  loadFields() {
+    const obj = this.object();
+    if (!obj) return;
+
+    this.loadingFields.set(true);
+    this.objectService.getObjectFields(obj.object_id).subscribe({
+      next: (fields) => {
+        this.fields.set(fields);
+        this.loadingFields.set(false);
+      },
+      error: (err) => {
+        console.error('Error loading object fields:', err);
+        this.loadingFields.set(false);
+      },
+    });
+  }
+
+  onClose() {
+    this.close.emit();
+  }
+
+  onAddField() {
+    this.editingField.set(null);
+    this.showFieldModal.set(true);
+  }
+
+  onEditField(field: ObjectFieldDto) {
+    this.editingField.set(field);
+    this.showFieldModal.set(true);
+  }
+
+  onDeleteField(field: ObjectFieldDto) {
+    this.deletingField.set(field);
+    this.showFieldDeleteModal.set(true);
+  }
+
+  onConfirmDeleteField() {
+    const field = this.deletingField();
+    if (!field) return;
+    this.objectService.deleteObjectField(field.object_field_id).subscribe({
+      next: () => {
+        this.reloadFields();
+        this.showFieldDeleteModal.set(false);
+        this.deletingField.set(null);
+      },
+      error: err => {
+        console.error('Error deleting field:', err);
+        this.toast.error('Failed to delete field.');
+      },
+    });
+  }
+
+  onCancelDeleteField() {
+    this.showFieldDeleteModal.set(false);
+    this.deletingField.set(null);
+  }
+
+  onSaveField(result: ObjectFieldFormResult) {
+    const obj = this.object();
+    if (!obj) {
+      this.toast.error('Cannot save field: missing object');
+      return;
+    }
+
+    const editingField = this.editingField();
+    const req$ = editingField
+      ? this.objectService.updateObjectField(editingField.object_field_id, result.field)
+          .pipe(map(() => editingField.object_field_id))
+      : this.objectService.createObjectFieldForObject(obj.object_id, result.field)
+          .pipe(map((res) => res.object_field_id));
+
+    req$.pipe(
+      switchMap((fieldId) =>
+        this.objectService.upsertObjectFieldAdvanced(fieldId, {
+          inputs: result.inputs,
+          conditional: result.conditionals,
+          until: result.until,
+        }),
+      ),
+    ).subscribe({
+      next: () => {
+        this.showFieldModal.set(false);
+        this.editingField.set(null);
+        this.reloadFields();
+      },
+      error: (err: unknown) => {
+        console.error('Error saving field:', err);
+        this.toast.error('Failed to save field.');
+      },
+    });
+  }
+
+  onCancelFieldForm() {
+    this.showFieldModal.set(false);
+    this.editingField.set(null);
+  }
+
+  onBulkImportFields() {
+    this.showBulkImportModal.set(true);
+  }
+
+  onSaveBulkImportFields(fields: ObjectFieldFormResult[]) {
+    const obj = this.object();
+    if (!obj) {
+      this.toast.error('Cannot import fields: missing object');
+      this.showBulkImportModal.set(false);
+      return;
+    }
+
+    if (!fields.length) {
+      this.showBulkImportModal.set(false);
+      return;
+    }
+
+    this.loadingFields.set(true);
+
+    // Sequential + per-op catchError: one aborted POST must not abandon the queue.
+    const requests = fields.map(result =>
+      this.objectService.createObjectFieldForObject(obj.object_id, result.field).pipe(
+        switchMap(({ object_field_id }) =>
+          this.objectService.upsertObjectFieldAdvanced(object_field_id, {
+            inputs: result.inputs,
+            conditional: result.conditionals,
+            until: result.until,
+          }),
+        ),
+        catchError(() => of(null)),
+      ),
+    );
+
+    concat(...requests).pipe(toArray()).subscribe({
+      next: results => {
+        const succeeded = results.filter(r => r !== null).length;
+        const failed = results.length - succeeded;
+        this.showBulkImportModal.set(false);
+        if (failed === 0) {
+          this.toast.success(`Imported ${succeeded} fields`);
+        } else {
+          this.toast.error(`Imported ${succeeded}/${results.length} fields (${failed} failed — retry to fill gaps)`);
+        }
+        this.reloadFields();
+      },
+    });
+  }
+
+  onCancelBulkImport() {
+    this.showBulkImportModal.set(false);
+  }
+
+  private reloadFields() {
+    this.loadFields();
+  }
+}

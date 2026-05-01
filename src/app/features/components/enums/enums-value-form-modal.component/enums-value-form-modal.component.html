@@ -1,0 +1,88 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [heading]="valueToEdit() ? 'Edit Enum Value' : 'Add Enum Value'"
+  (close)="onCancel()"
+>
+  <form (ngSubmit)="onSubmit()" #valueForm="ngForm">
+    <div class="form-group">
+      <label for="enum_value">Field Value *</label>
+      <input
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        id="enum_value"
+        name="enum_value"
+        [(ngModel)]="formData.enum_value"
+        required
+        class="form-control"
+        placeholder="e.g., 1, 255"
+      />
+      <small class="help-text">
+        The unsigned decimal integer read from the protocol packet
+      </small>
+      @if (formData.enum_value && enumValueError()) {
+        <div class="error-message">{{ enumValueError() }}</div>
+      }
+    </div>
+
+    <div class="form-group">
+      <label for="enum_value_name">Field Name *</label>
+      <input
+        type="text"
+        id="enum_value_name"
+        name="enum_value_name"
+        [(ngModel)]="formData.enum_value_name"
+        required
+        class="form-control"
+        placeholder="e.g., REQUEST, RESPONSE, SYN, ACK"
+      />
+      <small class="help-text">
+        Constant name used in generated code (typically UPPERCASE)
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="enum_log_value">Log Value *</label>
+      <input
+        type="text"
+        id="enum_log_value"
+        name="enum_log_value"
+        [(ngModel)]="formData.enum_log_value"
+        required
+        class="form-control"
+        placeholder="e.g., Request Message, Response, Synchronize"
+      />
+      <small class="help-text">
+        Human-readable text displayed in logs and UI output
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="enum_value_note">Field Note</label>
+      <input
+        type="text"
+        id="enum_value_note"
+        name="enum_value_note"
+        [(ngModel)]="formData.enum_value_note"
+        class="form-control"
+        placeholder="e.g., Sent by client to initiate connection"
+      />
+      <small class="help-text">
+        Optional documentation explaining when/why this value is used
+      </small>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        ✕ Cancel
+      </button>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!valueForm.form.valid || !!enumValueError()"
+      >
+        ✓ Save
+      </button>
+    </div>
+  </form>
+</app-modal>

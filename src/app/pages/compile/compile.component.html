@@ -1,0 +1,207 @@
+<div class="container">
+  <h1>Compile</h1>
+  <p class="subtitle">
+    Run the parsnip compiler against a parser IL bundle. Choose your input source
+    and output format below.
+  </p>
+
+  <!-- ── Mode selectors ─────────────────────────────────────────────── -->
+  <div class="card options-card">
+    <div class="options-row">
+      <div class="option-group">
+        <div class="option-label">Input</div>
+        <div class="btn-toggle-group">
+          <button
+            class="btn-toggle"
+            [class.active]="state.inputMode() === 'parser'"
+            [disabled]="state.compiling()"
+            (click)="state.setInputMode('parser')"
+          >Select Parser</button>
+          <button
+            class="btn-toggle"
+            [class.active]="state.inputMode() === 'upload'"
+            [disabled]="state.compiling()"
+            (click)="state.setInputMode('upload')"
+          >Upload .pil file</button>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <div class="option-label">Output</div>
+        <div class="btn-toggle-group">
+          <button
+            class="btn-toggle"
+            [class.active]="state.compileMode() === 'source'"
+            [disabled]="state.compiling()"
+            (click)="state.compileMode.set('source')"
+          >Parser Source (.zip)</button>
+          <button
+            class="btn-toggle"
+            [class.active]="state.compileMode() === 'full'"
+            [disabled]="state.compiling()"
+            (click)="state.compileMode.set('full')"
+          >Compiled Artifacts (.hlto)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Upload path ────────────────────────────────────────────────── -->
+  @if (state.inputMode() === 'upload') {
+    @if (!state.selectedFile() && !state.result() && !state.errorResult()) {
+      <div
+        class="drop-zone"
+        [class.dragging]="dragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="drop-icon">⚙️</div>
+        <p class="drop-primary">Drop a <code>.pil</code> file here</p>
+        <p class="drop-secondary">or</p>
+        <label class="btn btn-primary">
+          Choose file
+          <input type="file" accept=".pil,.zip" (change)="onFilePicked($event)" hidden />
+        </label>
+        <p class="hint">Use a file produced by the Export page, or any parsnip IL bundle.</p>
+      </div>
+    }
+
+    @if (state.selectedFile() && !state.result() && !state.errorResult()) {
+      <div class="card file-card">
+        <div class="file-row">
+          <div>
+            <div class="file-name">{{ state.selectedFile()!.name }}</div>
+            <div class="file-size">{{ (state.selectedFile()!.size / 1024).toFixed(1) }} KB</div>
+          </div>
+          <button class="btn btn-secondary" (click)="state.clearSelection()" [disabled]="state.compiling()">
+            Change file
+          </button>
+        </div>
+        <ng-container *ngTemplateOutlet="compileActions" />
+      </div>
+    }
+  }
+
+  <!-- ── Parser-select path ─────────────────────────────────────────── -->
+  @if (state.inputMode() === 'parser') {
+    <div class="card file-card">
+      @if (state.parsersLoading()) {
+        <div class="spinner"></div>
+      } @else {
+        <div class="file-row">
+          <div class="select-wrapper">
+            <select
+              class="parser-select"
+              [disabled]="state.compiling()"
+              [ngModel]="state.selectedParserId()"
+              (ngModelChange)="state.selectedParserId.set($event ? +$event : null)"
+            >
+              <option [ngValue]="null">-- Select a Parser --</option>
+              @for (p of state.parsers(); track p.id) {
+                <option [ngValue]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+          <button class="btn btn-secondary" (click)="state.loadParsers()" [disabled]="state.compiling()">
+            Refresh
+          </button>
+        </div>
+      }
+      @if (state.selectedParserId() != null) {
+        <ng-container *ngTemplateOutlet="compileActions" />
+      }
+    </div>
+  }
+
+  <!-- ── Shared compile actions / progress / error (template) ──────── -->
+  <ng-template #compileActions>
+    @if (state.compiling()) {
+      <div class="compile-progress">
+        <div class="spinner"></div>
+        <div class="compile-progress-text">
+          <div class="compile-progress-title">
+            Compiling{{ state.stageLabel() ? ' · ' + state.stageLabel() : '' }}…
+          </div>
+          <div class="compile-progress-detail">
+            @if (state.compileMode() === 'full') {
+              Running the parsnip compiler and <code>spicyz</code> on your parser.
+            } @else {
+              Running the parsnip compiler (source only — skipping <code>spicyz</code>).
+            }
+            Progress streams into the log panel below as it runs.
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (state.errorMessage() && !state.compiling() && !state.errorResult()) {
+      <div class="error-panel">
+        <div class="error-title">{{ state.errorMessage() }}</div>
+      </div>
+    }
+
+    <div class="actions">
+      <button
+        class="btn btn-primary btn-large"
+        (click)="state.startCompile()"
+        [disabled]="state.compiling()"
+      >
+        {{ state.compiling() ? 'Compiling…' : 'Compile' }}
+      </button>
+    </div>
+  </ng-template>
+
+  <!-- ── Success result ─────────────────────────────────────────────── -->
+  @if (state.result(); as r) {
+    <div class="card result-card success">
+      <div class="result-icon">✅</div>
+      <h3>Compiled</h3>
+      @if (state.compileMode() === 'full') {
+        <p class="result-summary">
+          The parsnip compiler produced the source tree and <code>spicyz</code> linked it into
+          a Zeek-loadable <code>.hlto</code>. The artifact bundle has been saved to your Downloads folder.
+        </p>
+      } @else {
+        <p class="result-summary">
+          The parsnip compiler produced the raw source tree. The artifact bundle has been saved
+          to your Downloads folder.
+        </p>
+      }
+      <div class="actions">
+        <button class="btn btn-primary" (click)="state.downloadArtifact()">Download again</button>
+        <button class="btn btn-secondary" (click)="state.clearSelection()">Compile another</button>
+      </div>
+    </div>
+  }
+
+  <!-- ── Error result ───────────────────────────────────────────────── -->
+  @if (state.errorResult(); as r) {
+    <div class="card result-card failure">
+      <div class="result-icon">❌</div>
+      <h3>Compile failed</h3>
+      <p class="result-summary">
+        {{ state.errorMessage() || 'The toolchain reported an error.' }}
+        See the log below for the exact diagnostic.
+      </p>
+      <div class="actions">
+        <button class="btn btn-secondary" (click)="state.clearSelection()">Try again</button>
+      </div>
+    </div>
+  }
+
+  <!-- ── Log panel ──────────────────────────────────────────────────── -->
+  @if (state.compiling() || state.compilerLog() || state.result() || state.errorResult()) {
+    <div class="log-stack">
+      <details class="log-panel" open>
+        <summary>
+          parsnip compiler output
+          @if (state.stage() === 'parsnip-compiler' && state.compiling()) {
+            <span class="stage-badge">running</span>
+          }
+        </summary>
+        <pre data-testid="compiler-log">{{ state.compilerLog() || (state.compiling() ? 'Waiting for output…' : '(no output)') }}</pre>
+      </details>
+    </div>
+  }
+</div>

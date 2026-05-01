@@ -1,0 +1,132 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [heading]="fieldToEdit() ? 'Edit BitField Field' : 'Add BitField Field'"
+  (close)="onCancel()"
+>
+    <form (ngSubmit)="onSubmit()" #fieldForm="ngForm">
+        <div class="form-row">
+        <div class="form-group">
+            <label for="starting_bit">Starting Bit *</label>
+            <input
+            type="number"
+            id="starting_bit"
+            name="starting_bit"
+            [(ngModel)]="formData.starting_bit"
+            required
+            min="0"
+            class="form-control"
+            placeholder="e.g., 0, 4, 7"
+            />
+            <small class="help-text">First bit position (0-indexed, bit 0 is LSB)</small>
+        </div>
+
+        <div class="form-group">
+            <label for="ending_bit">Ending Bit *</label>
+            <input
+            type="number"
+            id="ending_bit"
+            name="ending_bit"
+            [(ngModel)]="formData.ending_bit"
+            required
+            min="0"
+            class="form-control"
+            placeholder="e.g., 3, 6, 15"
+            />
+            <small class="help-text">Last bit position (inclusive)</small>
+        </div>
+        </div>
+
+        <div class="form-group">
+        <label for="field_name">Field Name *</label>
+        <input
+            type="text"
+            id="field_name"
+            name="field_name"
+            [(ngModel)]="formData.field_name"
+            required
+            class="form-control"
+            placeholder="e.g., enabled, priority, mode"
+        />
+        <small class="help-text">Name of this bit field within the bitfield structure</small>
+        </div>
+
+        <div class="form-group">
+        <label for="field_description">Field Description</label>
+        <input
+            type="text"
+            id="field_description"
+            name="field_description"
+            [(ngModel)]="formData.field_description"
+            class="form-control"
+            placeholder="e.g., Enable/disable flag for this feature"
+        />
+        <small class="help-text">Short description of what this field represents</small>
+        </div>
+
+        <div class="form-group">
+        <label for="field_note">Field Note</label>
+        <input
+            type="text"
+            id="field_note"
+            name="field_note"
+            [(ngModel)]="formData.field_note"
+            class="form-control"
+            placeholder="e.g., Set to 1 to enable, 0 to disable"
+        />
+        <small class="help-text">Additional notes or usage instructions</small>
+        </div>
+
+        <div class="form-group">
+        <label for="field_type">Field Type *</label>
+        <select
+            id="field_type"
+            name="field_type"
+            [(ngModel)]="formData.field_type"
+            required
+            class="form-control"
+            (change)="onFieldTypeChange()"
+        >
+            <option value="">Select type</option>
+            <option value="uint">uint</option>
+            <option value="bool">bool</option>
+            <option value="void">void</option>
+            <option value="enum">enum</option>
+        </select>
+        <small class="help-text">
+            Determines how this field is interpreted during parsing.
+        </small>
+        </div>
+
+        @if (formData.field_type === 'enum') {
+        <div class="form-group">
+            <label for="reference_type">Reference Type *</label>
+            <select
+            id="reference_type"
+            name="reference_type"
+            [(ngModel)]="formData.reference_type"
+            [required]="formData.field_type === 'enum'"
+            class="form-control"
+            >
+            <option value="">-- Select enum --</option>
+            @for (enumName of availableEnums(); track enumName) {
+                <option [value]="enumName">{{ enumName }}</option>
+            }
+            </select>
+            <small class="help-text">Name of the enum this field references</small>
+        </div>
+        }
+
+        <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="onCancel()">
+            <span>✕</span> Cancel
+        </button>
+        <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="!fieldForm.form.valid"
+        >
+            <span>✓</span> Save
+        </button>
+        </div>
+    </form>
+</app-modal>

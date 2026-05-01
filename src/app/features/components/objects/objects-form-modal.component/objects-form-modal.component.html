@@ -1,0 +1,129 @@
+@if (isOpen()) {
+  <div class="modal-overlay" (click)="onCancel()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ objectToEdit() ? 'Edit Object' : 'Add Object' }}</h2>
+        <button class="close-btn" (click)="onCancel()">×</button>
+      </div>
+
+      <form (ngSubmit)="onSubmit()" #objectForm="ngForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="name">Object Name *</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              [(ngModel)]="formData.name"
+              required
+              class="form-control"
+              placeholder="Enter object name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reference">Object Reference <span class="optional-hint">(recommended)</span></label>
+            <input
+              type="text"
+              id="reference"
+              name="reference"
+              [(ngModel)]="formData.reference"
+              class="form-control"
+              placeholder="e.g., message_header, read_request"
+            />
+            <small class="help-text">
+              Optional location in the relevant protocol spec where this object is found. Helps with organization and readability but does not affect functionality.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="note">Object Note</label>
+            <input
+              type="text"
+              id="note"
+              name="note"
+              [(ngModel)]="formData.note"
+              class="form-control"
+              placeholder="e.g., Top-level request wrapper"
+            />
+            <small class="help-text">
+              Optional description of this object's purpose
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="scope">Object Scope *</label>
+            <select
+              id="scope"
+              name="scope_id"
+              [(ngModel)]="formData.scope_id"
+              required
+              class="form-control"
+            >
+              <option [ngValue]="null">Select scope</option>
+              @for (scope of getAvailableScopes(); track scope.scope_id) {
+                <option [ngValue]="scope.scope_id">{{ scope.name }}</option>
+              }
+              @if (getAvailableScopes().length === 0) {
+                <option disabled>No scopes defined in parser</option>
+              }
+            </select>
+            <small class="help-text">
+              Scope for organizing related objects. Manage scopes in the parser settings.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>Logging Options</label>
+            <div class="checkbox-group">
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  name="log_independently"
+                  [(ngModel)]="formData.log_independently"
+                />
+                Log Independently
+              </label>
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  name="log_with_parent"
+                  [(ngModel)]="formData.log_with_parent"
+                />
+                Log With Parent
+              </label>
+            </div>
+            <small class="help-text">
+              Controls how this object is included in logging output.
+            </small>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="onCancel()">
+            <span>✕</span> Cancel
+          </button>
+
+          @if (!objectToEdit()) {
+            <button
+              type="button"
+              class="btn btn-outline-primary"
+              [disabled]="!objectForm.form.valid"
+              (click)="onSaveAndAddAnother(objectForm)"
+            >
+              ✓ Save + Add Another
+            </button>
+          }
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="!objectForm.form.valid"
+          >
+            <span>✓</span> {{ objectToEdit() ? 'Update' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

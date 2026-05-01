@@ -1,0 +1,121 @@
+@if (isOpen() && enum()) {
+  <div class="expanded-pane">
+
+    <div class="expanded-header">
+      <div class="name">
+        <h1>{{ enum()!.enum_name }}</h1>
+         <span>Enum</span>
+      </div>
+      <div class="actions">
+        <button class="btn-back" (click)="onClose()">
+            <app-icon name="arrow-left"></app-icon>
+            Back
+        </button>
+      </div>
+    </div>
+
+    <div class="expanded-body">
+      <div>
+        Parser
+      </div>
+      <div class="enum-info">
+        <div class="info-item">
+          <h3>Reference:</h3>
+          <div class="info-label">{{ enum()!.enum_reference }}</div>
+        </div>
+        <div class="info-item">
+          <h3>Size:</h3>
+          <div class="info-label">{{ enum()!.enum_size }} bit</div>
+        </div>
+        @if (enum()!.enum_notes) {
+          <div class="info-item">
+            <h3>Note:</h3>
+            <div class="info-label">{{ enum()!.enum_notes }}</div>
+          </div>
+        }
+      </div>
+
+      <div class="values-section">
+        <div class="section-header">
+          <h3>Enum Values ({{ values().length }})</h3>
+          <div class="header-actions">
+            <button class="icon-btn" data-testid="bulk-import-enum-values-btn" (click)="onBulkImport()" title="Bulk Import">
+                <app-icon name="upload" [size]="20"></app-icon>
+              </button>
+
+              <button class="btn-add" data-testid="add-enum-value-btn" (click)="onAddValue()" title="Add Value">
+                <app-icon name="plus-circle" [size]="20"></app-icon>
+              </button>
+          </div>
+        </div>
+
+        @if (loading()) {
+          <div class="spinner"></div>
+        }
+
+        @if (!loading() && values().length === 0) {
+          <p class="empty-state">No enum values yet. Click "Add Value" to create one.</p>
+        }
+
+        @if (values().length > 0) {
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Value</th>
+                  <th>Name</th>
+                  <th>Log Value</th>
+                  <th>Note</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (value of values(); track value.enum_value_id) {
+                  <tr>
+                    <td class="muted" [title]="enumValuePrecisionTitle(value.enum_value) || ''">{{ value.enum_value }}</td>
+                    <td class="name-cell">{{ value.enum_value_name }}</td>
+                    <td>{{ value.enum_log_value }}</td>
+                    <td class="muted">{{ value.enum_value_note || '—' }}</td>
+                    <td class="actions-col">
+                      <div class="action-buttons">
+                        <button class="icon-btn" (click)="onEditValue(value)" title="Edit value">
+                          <app-icon name="pencil"></app-icon>
+                        </button>
+                        <button class="icon-btn danger" (click)="onDeleteValue(value)" title="Delete value">
+                          <app-icon name="trash"></app-icon>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <app-enums-value-form-modal
+        [isOpen]="showValueFormModal()"
+        [enumId]="enum()?.enum_id || 0"
+        [enumSize]="enum()?.enum_size ?? null"
+        [valueToEdit]="editingValue()"
+        (save)="onSaveValue($event)"
+        (cancel)="onCancelValueForm()"
+      />
+
+      <app-enums-value-delete-modal
+        [isOpen]="showDeleteModal()"
+        [valueToDelete]="deletingValue()"
+        (confirm)="onConfirmDelete()"
+        (cancel)="onCancelDelete()"
+      />
+
+      <app-enums-bulk-import-modal
+        [isOpen]="showBulkImportModal()"
+        [enumSize]="enum()?.enum_size ?? null"
+        (save)="onSaveBulkImport($event)"
+        (cancel)="onCancelBulkImport()"
+      />
+    </div>
+  </div>
+}

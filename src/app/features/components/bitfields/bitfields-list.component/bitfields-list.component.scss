@@ -1,0 +1,127 @@
+.bitfields-container {
+    .list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+
+        h2 {
+            font-size: 15px;
+            color: var(--text-light);
+            
+            span.parser-name {
+                font-size: 20px;
+                font-weight: 700;
+                color: var(--text-dark);
+            }
+        }
+
+        .actions {
+        display: flex;
+        gap: 8px;
+        }
+    }
+
+    .bitfield-item {
+        transition: transform 0.2s;
+
+        &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+    }
+
+    .bitfield-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .bitfield-info {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        .bitfield-label {
+        font-size: 11px;
+        color: var(--text-light);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 500;
+        }
+
+        h3 {
+        font-size: 18px;
+        color: var(--text-dark);
+        margin-bottom: 4px;
+        }
+
+        .reference {
+        font-size: 12px;
+        color: var(--text-light);
+        }
+    }
+
+    .bitfield-meta {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+
+        .size-badge {
+        background-color: var(--primary-color);
+        color: var(--text-inverse);
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 500;
+        }
+
+        .fields-count {
+        color: var(--text-light);
+        font-size: 14px;
+        }
+    }
+
+    .bitfield-actions {
+        display: flex;
+        gap: 4px;
+    }
+
+    .btn-add {
+        color: var(--primary-color);
+        border: none;
+        background: transparent;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s;
+
+        &:hover {
+        transform: scale(1.1);
+        }
+
+        span {
+        font-size: 18px;
+        }
+    }
+
+    .bitfield-note {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-color);
+        color: var(--text-light);
+        font-size: 14px;
+    }
+
+    .empty-state {
+        text-align: center;
+        color: var(--text-light);
+        padding: 40px;
+    }
+}

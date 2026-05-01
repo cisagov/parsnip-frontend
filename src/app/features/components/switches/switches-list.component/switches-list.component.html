@@ -1,0 +1,86 @@
+<div class="switches-container">
+  <div class="list-header">
+    <h2>
+      @if (parserName()) {
+        <span class="parser-name">{{ parserName() }}</span> -
+        Switches ({{ switches().length }})
+      } @else {
+        Switches ({{ switches().length }})
+      }
+    </h2>
+    <div class="actions">
+      <button class="btn-add-primary" data-testid="add-switch-list-btn" (click)="onAdd()">
+        <app-icon name="plus-circle" [size]="18"></app-icon>
+        Add Switch
+      </button>
+    </div>
+  </div>
+
+  @if (!loading() && switches().length > 0) {
+    <p class="list-note">
+      The <span class="default-badge inline">default</span> tag marks switches
+      that have a fallback action for values not listed in their options.
+    </p>
+  }
+
+  @if (loading()) {
+    <div class="spinner"></div>
+  }
+
+  @if (!loading() && switches().length === 0) {
+    <div class="card">
+      <p class="empty-state">No switches yet. Click "Add Switch" to create one.</p>
+    </div>
+  }
+
+  @for (sw of switches(); track sw.switch_id) {
+    <div class="card switch-item">
+      <div class="switch-header">
+        <div class="switch-info">
+          <div class="switch-label">Switch</div>
+          <h3>{{ sw.switch_name }}</h3>
+        </div>
+
+        <div class="switch-meta">
+          @if (sw.default_action_id != null) {
+            <span class="default-badge" title="A default action is configured — runs when no option value matches">default</span>
+          }
+          <span class="options-count">{{ sw.switch_option_ids.length }} {{ sw.switch_option_ids.length === 1 ? 'option' : 'options' }}</span>
+        </div>
+
+        <div class="switch-actions">
+          <button class="icon-btn" (click)="onEdit(sw)" title="Edit">
+            <app-icon name="pencil"></app-icon>
+          </button>
+          <button class="icon-btn" (click)="onExpand(sw)" title="Expand">
+            <app-icon name="window-maximize"></app-icon>
+          </button>
+          <button class="icon-btn danger" (click)="onDelete(sw)" title="Delete">
+            <app-icon name="trash"></app-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <app-switch-form-modal
+    [isOpen]="showFormModal()"
+    [switchToEdit]="editingSwitch()"
+    [parserId]="parserContext.getParserId() || 0"
+    (save)="onSaveSwitch($event)"
+    (cancel)="onCancelForm()"
+  />
+
+  <app-switches-bulk-import-modal
+    [isOpen]="showBulkImportModal()"
+    (save)="onBulkImportSave($event)"
+    (cancel)="onCancelBulkImport()"
+  />
+
+  <app-switch-delete-modal
+    [isOpen]="showDeleteModal()"
+    [switchToDelete]="deletingSwitch()"
+    (confirm)="onConfirmDelete()"
+    (cancel)="onCancelDelete()"
+  />
+</div>

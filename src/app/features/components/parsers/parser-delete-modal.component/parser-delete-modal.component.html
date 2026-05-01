@@ -1,0 +1,27 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [heading]="'Delete Parser'"
+  (close)="onCancel()"
+>
+  <div class="delete-modal">
+    <div class="delete-body">
+      <p class="delete-message">
+        Are you sure you want to delete
+        <strong>{{ parserToDelete()?.name }}</strong>?
+      </p>
+      <p class="delete-warning">
+        This action cannot be undone and all related components
+        (objects, enums, bitfields, etc.) for this parser may be removed or become inaccessible.
+      </p>
+    </div>
+
+    <div class="delete-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">
+        ✕ Cancel
+      </button>
+      <button type="button" class="btn btn-danger" (click)="onConfirmDelete()">
+        ✓ Delete
+      </button>
+    </div>
+  </div>
+</app-modal>

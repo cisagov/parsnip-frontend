@@ -1,0 +1,218 @@
+<div class="detail-page">
+  @if (object()) {
+    <div class="expanded-pane">
+      <div class="expanded-header">
+        <div class="name">
+            @if (parserContext.selectedParser()?.name; as name) {
+              <span class="current-parser">Parser - {{ name }}</span>
+            }
+            <h1>
+              {{ object()!.object_name }}
+              <span>Object</span>
+            </h1>
+        </div>
+        <div class="actions">
+            <button class="btn-back" (click)="goBack()">
+                <app-icon name="arrow-left"></app-icon>
+                Back
+            </button>
+            <div class="actions-secondary">
+                <button class="icon-btn" (click)="onEditObject()" title="Edit object">
+                    <app-icon name="pencil"></app-icon>
+                </button>
+                <button class="icon-btn danger" (click)="onDeleteObject()" title="Delete object">
+                    <app-icon name="trash"></app-icon>
+                </button>
+            </div>
+        </div>
+      </div>
+
+      <div class="expanded-body">
+        <!-- Object Info -->
+        <div class="object-info">
+          <div class="info-item">
+            <h3>Reference</h3>
+            <div class="info-label">{{ object()!.object_reference || 'N/A' }}</div>
+          </div>
+
+          @if (object()!.object_note) {
+            <div class="info-item">
+              <h3>Note</h3>
+              <div class="info-label">{{ object()!.object_note }}</div>
+            </div>
+          }
+
+          <div class="info-item">
+            <h3>Log Independently</h3>
+            <div class="info-label">{{ object()!.log_independently ? 'Yes' : 'No' }}</div>
+          </div>
+          <div class="info-item">
+            <h3>Log With Parent</h3>
+            <div class="info-label">{{ object()!.log_with_parent ? 'Yes' : 'No' }}</div>
+          </div>
+        </div>
+
+        <!-- Fields Section -->
+        <div class="fields-section">
+          <div class="section-header">
+            <h3>Object Fields ({{ fields().length }})</h3>
+            <div class="header-actions">
+              <button class="icon-btn" data-testid="bulk-import-object-fields-btn" (click)="onBulkImportFields()" title="Bulk Import">
+                <app-icon name="upload" [size]="20"></app-icon>
+              </button>
+
+              <button class="btn-add" data-testid="add-object-field-btn" (click)="onAddField()" title="Add Field">
+                <app-icon name="plus-circle" [size]="20"></app-icon>
+              </button>
+            </div>
+          </div>
+
+          <app-objects-field-form-modal
+            [isOpen]="showFieldModal()"
+            [fieldToEdit]="editingField()"
+            [currentObjectName]="object()?.object_name || ''"
+            (save)="onSaveField($event)"
+            (cancel)="onCancelFieldForm()"
+          />
+
+          <app-objects-field-delete-modal
+            [isOpen]="showFieldDeleteModal()"
+            [fieldToDelete]="deletingField()"
+            (confirm)="onConfirmDeleteField()"
+            (cancel)="onCancelDeleteField()"
+          />
+
+          <app-objects-field-bulk-import-modal
+            [isOpen]="showBulkImportModal()"
+            (save)="onSaveBulkImportFields($event)"
+            (cancel)="onCancelBulkImport()"
+          />
+
+          @if (loadingFields()) {
+            <div class="spinner"></div>
+          } @else if (fields().length === 0) {
+            <p class="empty-state">
+              No fields defined yet. Click "Add Field" to create one.
+            </p>
+          } @else {
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Offset</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th class="num-cell">Size</th>
+                    <th>Element Type</th>
+                    <th>Reference Type</th>
+                    <th>Ref Type Scope</th>
+                    <th>Description</th>
+                    <th>Notes</th>
+                    <th class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (field of fields(); track field.object_field_id) {
+                    <tr>
+                      <td class="muted">{{ field.object_field_offset }}</td>
+                      <td class="name-cell">{{ field.object_field_name }}</td>
+                      <td><code class="type-pill">{{ field.object_field_type }}</code></td>
+                      <td class="muted num-cell">{{ field.object_field_size ?? '—' }}</td>
+                      <td class="muted">{{ field.object_field_element_type || '—' }}</td>
+                      <td>{{ field.object_field_reference_type || '—' }}</td>
+                      <td class="muted">{{ field.object_field_reference_scope || '—' }}</td>
+                      <td class="muted wrap-cell">{{ field.object_field_description || '—' }}</td>
+                      <td class="muted wrap-cell">{{ field.object_field_notes || '—' }}</td>
+                      <td class="actions-col">
+                        <div class="action-buttons">
+                          <button class="icon-btn" (click)="onEditField(field)" title="Edit field">
+                            <app-icon name="pencil"></app-icon>
+                          </button>
+                          <button class="icon-btn danger" (click)="onDeleteField(field)" title="Delete field">
+                            <app-icon name="trash"></app-icon>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <!-- Dependencies Section -->
+        <div class="dependencies-section">
+          <div class="section-header">
+            <h3>Dependencies ({{ objectDependencies().length }})</h3>
+            <button class="btn-add" data-testid="add-dependency-btn" (click)="onAddDependency()" title="Add Dependency">
+              <app-icon name="plus-circle" [size]="20"></app-icon>
+            </button>
+          </div>
+          @if (objectDependencies().length === 0) {
+            <p class="empty-state">No dependencies defined.</p>
+          } @else {
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th class="num-cell">Size</th>
+                    <th>Reference</th>
+                    <th>Scope</th>
+                    <th class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (dep of objectDependencies(); track dep.dependency_id) {
+                    <tr>
+                      <td class="name-cell">{{ dep.name }}</td>
+                      <td><code class="type-pill">{{ dep.type }}</code></td>
+                      <td class="muted num-cell">{{ dep.size ?? '—' }}</td>
+                      <td>{{ dep.reference_type ?? '—' }}</td>
+                      <td class="muted">{{ dep.scope ?? '—' }}</td>
+                      <td class="actions-col">
+                        <div class="action-buttons">
+                          <button class="icon-btn" (click)="onEditDependency(dep)" title="Edit dependency">
+                            <app-icon name="pencil"></app-icon>
+                          </button>
+                          <button class="icon-btn danger" (click)="onRemoveDependency(dep.dependency_id)" title="Remove dependency">
+                            <app-icon name="trash"></app-icon>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+
+        <app-dependency-form-modal
+          [isOpen]="showDependencyModal()"
+          [dependencyToEdit]="editingDependency()"
+          (save)="onSaveDependency($event)"
+          (cancel)="onCancelDependencyForm()"
+        />
+      </div>
+    </div>
+  } @else {
+    <div class="error">Object not found</div>
+  }
+
+  <app-objects-form-modal
+    [isOpen]="showObjectFormModal()"
+    [objectToEdit]="object()"
+    (save)="onSaveObject($event)"
+    (cancel)="onCancelObjectForm()"
+  />
+
+  <app-objects-delete-modal
+    [isOpen]="showObjectDeleteModal()"
+    [objectToDelete]="object()"
+    (confirm)="onConfirmDeleteObject($event)"
+    (cancel)="onCancelDeleteObject()"
+  />
+</div>

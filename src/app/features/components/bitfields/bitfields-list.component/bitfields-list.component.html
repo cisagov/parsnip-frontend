@@ -1,0 +1,78 @@
+<div class="bitfields-container">
+  <div class="list-header">
+    <h2>
+        @if (parserName()) {
+        <span class="parser-name">{{ parserName() }}</span> - BitFields ({{ bitfields().length }})
+        } @else {
+        BitFields ({{ bitfields().length }})
+        }
+    </h2>
+    <div class="actions">
+      <button class="btn-add-primary" data-testid="add-bitfield-btn" (click)="onAdd()">
+        <app-icon name="plus-circle" [size]="18"></app-icon>
+        Add BitField
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="spinner"></div>
+  }
+
+  @if (!loading() && bitfields().length === 0) {
+    <div class="card">
+      <p class="empty-state">No bitfields yet. Click "Add BitField" to create one.</p>
+    </div>
+  }
+
+  @for (bitfield of bitfields(); track bitfield.bitfield_id) {
+    <div class="card bitfield-item">
+      <div class="bitfield-header">
+        <div class="bitfield-info">
+          <div class="bitfield-label">BitField</div>
+          <h3>{{ bitfield.bitfield_name }}</h3>
+          @if (bitfield.bitfield_reference) {
+            <p class="reference">{{ bitfield.bitfield_reference }}</p>
+          }
+        </div>
+        <div class="bitfield-meta">
+          <span class="size-badge">{{ bitfield.bitfield_size }} bit</span>
+          <span class="fields-count">{{ bitfield.bitfield_field_ids?.length || 0 }} fields</span>
+        </div>
+        <div class="bitfield-actions">
+          <button class="icon-btn" (click)="onEdit(bitfield)" title="Edit">
+             <app-icon name="pencil"></app-icon>
+          </button>
+          <button
+            class="icon-btn"
+            (click)="onExpand(bitfield)"
+            title="Expand"
+          >
+             <app-icon name="window-maximize"></app-icon>
+          </button>
+          <button class="icon-btn danger" (click)="onDelete(bitfield)" title="Delete">
+            <app-icon name="trash"></app-icon>
+          </button>
+        </div>
+      </div>
+      @if (bitfield.bitfield_note) {
+        <p class="bitfield-note">{{ bitfield.bitfield_note }}</p>
+      }
+    </div>
+  }
+</div>
+
+<app-bitfields-form-modal
+  [isOpen]="showFormModal()"
+  [bitfieldToEdit]="editingBitfield()"
+  (save)="onSaveBitfield($event)"
+  (saveAndAddAnother)="onSaveAndAddAnotherBitfield($event)"
+  (cancel)="onCancelForm()"
+/>
+
+<app-bitfields-delete-modal
+  [isOpen]="showDeleteModal()"
+  [bitfieldToDelete]="deletingBitfield()"
+  (confirm)="onConfirmDelete($event)"
+  (cancel)="onCancelDelete()"
+/>

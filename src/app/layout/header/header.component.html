@@ -1,0 +1,43 @@
+<header class="app-header">
+    <div class="app-logo">
+        <a routerLink="/" class="app-name">{{ appName }}</a>
+    </div>
+
+    <nav class="nav-links">
+        <a routerLink="/overview" routerLinkActive="active" class="nav-link">
+        Overview
+        </a>
+        <a routerLink="/walkthrough" routerLinkActive="active" class="nav-link">
+        Example
+        </a>
+        <a routerLink="/import" routerLinkActive="active" class="nav-link">
+        Import
+        </a>
+        <a routerLink="/parsers" routerLinkActive="active" class="nav-link">
+        Parsers
+        </a>
+        <a routerLink="/components" routerLinkActive="active" class="nav-link">
+        Components
+        </a>
+        <a routerLink="/review" routerLinkActive="active" class="nav-link">
+        Review
+        </a>
+        <a routerLink="/export" routerLinkActive="active" class="nav-link">
+        Export
+        </a>
+        <a routerLink="/compile" routerLinkActive="active" class="nav-link nav-link-right">
+        Compile
+        </a>
+    </nav>
+
+    <button
+      type="button"
+      class="theme-toggle"
+      [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      [attr.title]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+      data-testid="theme-toggle"
+      (click)="theme.toggleTheme()"
+    >
+      <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="18"></app-icon>
+    </button>
+</header>

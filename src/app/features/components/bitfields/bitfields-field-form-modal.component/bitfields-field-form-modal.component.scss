@@ -1,0 +1,6 @@
+/* Form + button styling comes from src/styles.scss globals. */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}

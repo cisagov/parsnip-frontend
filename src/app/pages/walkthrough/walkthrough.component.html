@@ -1,0 +1,122 @@
+<div class="container walkthrough-page">
+   <div class="page-header">
+        <div class="page-header-title">
+            <h1>Walk Through: MySimpleProtocol</h1>
+            <p class="subtitle">
+            This example shows how to implement a simple protocol using Parsnip.
+            </p>
+        </div>
+    </div>
+  <section class="doc-section">
+    <h2>Protocol Information</h2>
+    <p>
+      The MySimpleProtocol protocol runs over TCP port 8888.
+    </p>
+    <p>
+      A protocol message for our simple protocol consists of a two byte header and a variable length body. The first byte of the header consists of two 4-bit bitfields. The first four bits represent the protocol version. The last four bits represent the message type. A message type of 0 represents a message for the server. A message type of 1 represents a message for the client. The second byte of the header consists of the length of the packet as an unsigned 8-bit integer. The body consists of a series a bytes where the length of the body is specified by the length field.
+    </p>
+    <p>
+      A test PCAP of MySimpleProtocol is available in the docs/traces folder of this repository.
+    </p>
+  </section>
+
+  <section class="doc-section">
+    <h2>Constructing the Protocol in Parsnip</h2>
+    <p>When users navigate to the Parsnip frontend using a browser, they will be greeted by the following page:</p>
+    <img src="assets/images/front.png" alt="Parsnip front page">
+    <h2>Protocol Configuration</h2>
+    <p>Begin by going to the Parsers Page:</p>
+    <p><img src="assets/images/empty_parsers.png" alt="Parser configuration page"></p>
+    <p>Press the "Add Parser" button and enter the information shown:</p>
+    <p><img src="assets/images/partial_config.png" alt="Parser configuration partial"></p>
+    <p>Users will need to return to this screen later to specify the Entry Point Structure. After users press the "Save" button, they will see the new protocol listed:</p>
+    <p><img src="assets/images/added_parser.png" alt="Parser listing"></p>
+  
+
+    <h2>Adding Structures</h2>
+    <p>When working within the frontend, it is best to take a bottom-up approach to defining structures.</p>
+    <p>For MySimpleProtocol, start by defining the message type enumeration.</p>
+    <p>First, navigate to the "Components":</p>
+    <p><img src="assets/images/components_page.png" alt="Components Page"></p>
+    <p>Select a parser:</p>
+    <p><img src="assets/images/parser_selection.png" alt="Parser Selection"></p>
+    <p>Start with the "Add Enum" button and enter the information shown in the next image and press "Save":</p>
+    <p><img src="assets/images/enum_info_1.png" alt="messageType enum information part 1"></p>
+    <p>Click the expand button on the newly created enum:</p>
+    <p><img src="assets/images/enum_expansion.png" alt="messageType enum expansion"></p>
+    <p>Click the small yellow plus button to add an enum value:</p>
+    <p><img src="assets/images/adding_enum_value.png" alt="Adding Enum Value"></p>
+    <p>Enter the information shown in the next two image and press "Save" after each:</p>
+    <p><img src="assets/images/enum_value_0.png" alt="Adding Enum Value 0"></p>
+    <p><img src="assets/images/enum_value_1.png" alt="Adding Enum Value 1"></p>
+    <p>After adding the enum values, the updated enum should look like this. Select the "Back" button to return to the main enum page:</p>
+    <p><img src="assets/images/updated_enum.png" alt="Updated Enum Information"></p>
+    <p>Next, navigate to the Bitfields page as shown:</p>
+    <p><img src="assets/images/bitfields_navigation.png" alt="BitField Navigation"></p>
+    <p>Press the "Add BitField" button and enter the information shown in the next image and press "Save":</p>
+    <p><img src="assets/images/headerBits_info_1.png" alt="headerBits information part 1"></p>
+    <p>Click the expand button on the newly created bitfield:</p>
+    <p><img src="assets/images/bitfield_expansion.png" alt="headerBits expansion"></p>
+    <p>Click the small yellow plus button to add a bitfield field:</p>
+    <p><img src="assets/images/adding_bitfield_field.png" alt="Adding BitField Field"></p>
+    <p>Enter the information shown in the next two image and press "Save" after each:</p>
+    <p><img src="assets/images/bitfield_field_0.png" alt="Adding BitField Value 0"></p>
+    <p><img src="assets/images/bitfield_field_1.png" alt="Adding BitField Value 1"></p>
+    <p>After adding the bitfield values, the updated bitfield should look like this. Select the "Back" button to return to the main bitfield page:</p>
+    <p><img src="assets/images/updated_bitfield.png" alt="Updated BitField Information"></p>
+    
+    <p>Finally, build the "Object" structures. Navigate to the Objects page as shown:</p>
+    <p><img src="assets/images/objects_navigation.png" alt="Objects Navigation"></p>
+    <p>First, press the "Add Object" button and enter the information shown:</p>
+    <p><img src="assets/images/body_info.png" alt="Body Information"></p>
+    <p>Press the "Save" button to save the object. Next, expand the Body object (using the same icon used in enums and bitfields). Then press the yellow plus button on the row with "Dependencies":</p>
+    <p><img src="assets/images/body_dependency.png" alt="Body Field Information"></p>
+    <p>Press the "Save" button to save the dependency.  Then press the yellow button on the row with "Object Fields" and enter the information shown in the next two images:</p>
+    <p><img src="assets/images/body_data_info.png" alt="Body Field Information"></p>
+    <p><img src="assets/images/body_data_info_2.png" alt="Body Field Information Part 2"></p>
+    <p>Scroll down to the "Save Field" button to save the information. The updated information should appear as shown:</p>
+    <p><img src="assets/images/updated_body_fields.png" alt="Updated Body Information"></p>
+    <p>Navigate back to the Objects page again. Press the "Add Object" button on the Object page again and enter the information shown:</p>
+    <p><img src="assets/images/header_info.png" alt="Header Information"></p>
+    <p>Press the "Save" button to save the object. Next, expand the Body object (using the same icon used in enums and bitfields). Then press the yellow plus button on the row with "Object Fields":</p>
+    <p><img src="assets/images/header_headerBits_info.png" alt="Header Bits Information"></p>
+    <p>Press the "Save" button to save the information. Press the yellow plus button button again on the expanded header page and enter the information shown:</p>
+    <p><img src="assets/images/header_length_info.png" alt="Header Length Information"></p>
+    <p>Press the "Save" button to save the information. The updated information should appear as shown:</p>
+    <p><img src="assets/images/updated_header_fields.png" alt="Updated Body Information"></p>
+    <p>Navigate back to the Objects page again. Press the "Add Object" button on the Object page again and enter the information shown:</p>
+    <p><img src="assets/images/message_info.png" alt="Message Information"></p>
+    <p>Press the "Add Object" button to save the object. The updated information should appear as shown:</p>
+    <p><img src="assets/images/updated_objects_page.png" alt="Updated Objects"></p>
+    <p>Next, press the expand link for the Message object. Then press the yellow plus button on the row with "Object Fields" and enter the information shown:</p>
+    <p><img src="assets/images/message_header_info.png" alt="Message Header Information"></p>
+    <p>Press the "Save Field" button to save the information. Press the yellow plus button on the row with "Object Fields" and enter the information shown in the next two images:</p>
+    <p><img src="assets/images/message_body_info.png" alt="Message Body Information"></p>
+    <p><img src="assets/images/message_body_info_2.png" alt="Message Body Information Part 2"></p>
+    <p>Press the "Save Field" button to save the information. The updated information should appear as shown:</p>
+    <p><img src="assets/images/updated_message_fields.png" alt="Updated Message"></p>
+    <p>That is the end of adding structures. Next users should update the configuration with the entry point.</p>
+
+    <h2>Update Configuration</h2>
+    <p>Now that the entry point object is defined, return to the Parsers page as shown and click edit to expand the parser:</p>
+    <p><img src="assets/images/config_before_update.png" alt="Configuration update"></p>
+    <p>Press the "Edit" button again and set the Parser Entry Point value to the "Message" object as shown:</p>
+    <p><img src="assets/images/finalize_config.png" alt="Updating Entry Point"></p>
+    <p>Press the "Save" button to save the updated configuration.</p>
+
+    <h2>Review</h2>
+    <p>Use the frontend to review the parser and look for potential issues. Navigate to the Review page. The page automatically runs checks when loaded. The output should appear as shown:</p>
+    <p><img src="assets/images/review_page.png" alt="Review Results"></p>
+    <h2>Download the .pil file</h2>
+    <p>Navigate to the "Export" page to download a zip file with the Parsnip Intermediate Language files.</p>
+    <p><img src="assets/images/export_page.png" alt="Export Page"></p>
+    </section>
+
+  <section class="doc-section">
+    <h2>Compiling the Parser in Parsnip</h2>
+    <p>You can compile the parser by navigating to the Compile page. Select the parser or upload an exported .pil file.</p>
+    <p><img src="assets/images/compile_page.png" alt="Compile Page"></p>
+    <p>Click the "Compile" button to generate and download the compiled parser.</p>
+    <p></p>
+  </section>
+</div>

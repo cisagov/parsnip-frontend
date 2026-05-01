@@ -1,0 +1,479 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [heading]="switchToEdit() ? 'Edit Switch' : 'Add Switch'"
+  [tall]="true"
+  (close)="onCancel()"
+>
+  <div class="switch-form">
+    <div class="form-group name-field">
+      <label for="switch_name">Name *</label>
+      <input
+        id="switch_name"
+        type="text"
+        [(ngModel)]="formData.switch_name"
+        required
+        class="form-control"
+        placeholder="e.g., ProtocolTypeSwitch"
+      />
+    </div>
+
+    <div class="tab-bar">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'dependencies'"
+        (click)="activeTab.set('dependencies')"
+      >Dependencies</button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'options'"
+        (click)="activeTab.set('options')"
+      >Options</button>
+    </div>
+
+    @if (hydrating()) {
+      <div class="hydrating-state">Loading existing switch data…</div>
+    } @else {
+    @if (activeTab() === 'dependencies') {
+      <div class="form-section">
+        <p class="section-description">
+          A <strong>dependency</strong> is a previously-parsed field this switch reads from
+          the parse context — think of them as the switch's parameter-arguments. The
+          <strong>primary</strong> dependency's enum value selects which option branch
+          runs; <strong>additional</strong> dependencies are extra fields the chosen
+          branch's action can consume (e.g. a byte-count for a variable-length read).
+        </p>
+
+        <div class="options-toolbar">
+          <button type="button" class="link-btn" (click)="setAllDepsCollapsed(false)">Expand all</button>
+          <span class="toolbar-sep">·</span>
+          <button type="button" class="link-btn" (click)="setAllDepsCollapsed(true)">Collapse all</button>
+        </div>
+
+        <div class="dependencies-list">
+          <!-- Primary dependency -->
+          <div class="dep-card primary" [class.collapsed]="isPrimaryDepCollapsed()">
+            <div
+              class="dep-card-header clickable"
+              (click)="togglePrimaryDepCollapsed()"
+              [attr.aria-expanded]="!isPrimaryDepCollapsed()"
+            >
+              <span class="dep-role-badge primary">Primary</span>
+              <span class="dep-role-help">
+                @if (isPrimaryDepCollapsed()) {
+                  {{ dependencyName || '(unnamed)' }} · enum
+                  @if (selectedDependencyEnum) { · {{ selectedDependencyEnum }} }
+                } @else {
+                  Determines which option branch runs
+                }
+              </span>
+              <button
+                type="button"
+                class="collapse-btn"
+                (click)="$event.stopPropagation(); togglePrimaryDepCollapsed()"
+                [title]="isPrimaryDepCollapsed() ? 'Expand' : 'Collapse'"
+                [attr.aria-label]="isPrimaryDepCollapsed() ? 'Expand' : 'Collapse'"
+              >{{ isPrimaryDepCollapsed() ? '+' : '−' }}</button>
+            </div>
+            @if (!isPrimaryDepCollapsed()) {
+              <div class="dep-card-body">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="dep_name">Name *</label>
+                    <input
+                      id="dep_name"
+                      type="text"
+                      [(ngModel)]="dependencyName"
+                      class="form-control"
+                      placeholder="e.g., messageType"
+                    />
+                  </div>
+                  <div class="form-group">
+                    <label>Type</label>
+                    <input class="form-control locked" value="enum" disabled />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="dep_enum">Reference Enum *</label>
+                    <select
+                      id="dep_enum"
+                      [(ngModel)]="selectedDependencyEnum"
+                      (change)="onDependencyEnumChange()"
+                      class="form-control"
+                    >
+                      <option value="">-- Select Enum --</option>
+                      @for (enum of availableEnums(); track enum.enum_id) {
+                        <option [value]="enum.enum_name">{{ enum.enum_name }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Scope</label>
+                    <input class="form-control locked" value="general" disabled />
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Additional dependencies -->
+          @for (dep of additionalDependencies; track dep) {
+            <div class="dep-card" [class.collapsed]="isDepCollapsed(dep)">
+              <div
+                class="dep-card-header clickable"
+                (click)="toggleDepCollapsed(dep)"
+                [attr.aria-expanded]="!isDepCollapsed(dep)"
+              >
+                <span class="dep-role-badge">Additional</span>
+                <span class="dep-role-help">
+                  @if (isDepCollapsed(dep)) {
+                    {{ dep.name || '(unnamed)' }} · {{ dep.type || '?' }}
+                    @if (dep.reference_type) { · {{ dep.reference_type }} }
+                  }
+                </span>
+                <button
+                  type="button"
+                  class="collapse-btn"
+                  (click)="$event.stopPropagation(); toggleDepCollapsed(dep)"
+                  [title]="isDepCollapsed(dep) ? 'Expand' : 'Collapse'"
+                  [attr.aria-label]="isDepCollapsed(dep) ? 'Expand' : 'Collapse'"
+                >{{ isDepCollapsed(dep) ? '+' : '−' }}</button>
+                <button
+                  type="button"
+                  class="btn-remove-dep"
+                  (click)="$event.stopPropagation(); removeAdditionalDependency($index)"
+                  title="Remove dependency"
+                  aria-label="Remove dependency"
+                >×</button>
+              </div>
+              @if (!isDepCollapsed(dep)) {
+                <div class="dep-card-body">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Name *</label>
+                      <input
+                        type="text"
+                        [(ngModel)]="dep.name"
+                        class="form-control"
+                        placeholder="e.g., byteCount"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label>Type *</label>
+                      <select [(ngModel)]="dep.type" class="form-control">
+                        <option value="uint">uint</option>
+                        <option value="int">int</option>
+                        <option value="enum">enum</option>
+                        <option value="bitfield">bitfield</option>
+                        <option value="object">object</option>
+                        <option value="bytes">bytes</option>
+                        <option value="string">string</option>
+                      </select>
+                    </div>
+                    @if (dep.type === 'uint' || dep.type === 'int' || dep.type === 'bytes') {
+                      <div class="form-group">
+                        <label>Size</label>
+                        <input
+                          type="number"
+                          [(ngModel)]="dep.size"
+                          class="form-control"
+                          min="1"
+                        />
+                      </div>
+                    }
+                  </div>
+
+                  @if (needsReference(dep.type)) {
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label>Reference {{ getReferenceLabel(dep.type) }}</label>
+                        <select [(ngModel)]="dep.reference_type" class="form-control">
+                          <option value="">-- Select Reference --</option>
+                          @for (ref of getReferenceOptions(dep.type); track ref) {
+                            <option [value]="ref">{{ ref }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label>Scope</label>
+                        <input
+                          type="text"
+                          [(ngModel)]="dep.scope"
+                          class="form-control"
+                          placeholder="general"
+                        />
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <button type="button" class="btn btn-secondary add-dep-btn" (click)="addAdditionalDependency()">
+          + Add dependency
+        </button>
+      </div>
+    }
+
+    @if (activeTab() === 'options') {
+      <div class="form-section">
+        <p class="section-description">Define what to parse for each enum value</p>
+
+        @if (selectedDependencyEnum && enumValues().length > 0) {
+          <div class="options-toolbar">
+            <button type="button" class="link-btn" (click)="setAllOptionsCollapsed(false)">Expand all</button>
+            <span class="toolbar-sep">·</span>
+            <button type="button" class="link-btn" (click)="setAllOptionsCollapsed(true)">Collapse all</button>
+          </div>
+          <div class="options-list">
+            @for (enumValue of enumValues(); track enumValue) {
+              <div class="option-card" [class.collapsed]="isOptionCollapsed(enumValue)">
+                <div
+                  class="option-header clickable"
+                  (click)="toggleOptionCollapsed(enumValue)"
+                  [attr.aria-expanded]="!isOptionCollapsed(enumValue)"
+                >
+                  <strong>When value = {{ enumValue }}</strong>
+                  <span class="option-summary">
+                    @if (getOption(enumValue).action_type) {
+                      {{ getOption(enumValue).action_type }}{{ getOption(enumValue).action_name ? ' · ' + getOption(enumValue).action_name : '' }}
+                    } @else {
+                      <em>no action</em>
+                    }
+                  </span>
+                  <button
+                    type="button"
+                    class="collapse-btn"
+                    (click)="$event.stopPropagation(); toggleOptionCollapsed(enumValue)"
+                    [title]="isOptionCollapsed(enumValue) ? 'Expand' : 'Collapse'"
+                    [attr.aria-label]="isOptionCollapsed(enumValue) ? 'Expand' : 'Collapse'"
+                  >{{ isOptionCollapsed(enumValue) ? '+' : '−' }}</button>
+                </div>
+                @if (!isOptionCollapsed(enumValue)) {
+                <div class="option-body">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Action Type *</label>
+                      <select
+                        [(ngModel)]="getOption(enumValue).action_type"
+                        (change)="onActionTypeChange(enumValue)"
+                        class="form-control"
+                      >
+                        <option value="">-- Select Type --</option>
+                        <option value="object">Parse Object</option>
+                        <option value="enum">Read Enum</option>
+                        <option value="bitfield">Read Bitfield</option>
+                        <option value="uint">Read Unsigned Int</option>
+                        <option value="int">Read Integer</option>
+                        <option value="bytes">Read Bytes</option>
+                        <option value="string">Read String</option>
+                        <option value="list">Read List</option>
+                        <option value="void">Void (no action)</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label>Action Name *</label>
+                      <input
+                        type="text"
+                        [(ngModel)]="getOption(enumValue).action_name"
+                        class="form-control"
+                        placeholder="e.g., payload, header, body"
+                      />
+                    </div>
+                  </div>
+
+                  @if (needsReference(getOption(enumValue).action_type)) {
+                    <div class="form-group">
+                      <label>{{ getOption(enumValue).action_type === 'list' ? 'Element Type' : 'Reference ' + getReferenceLabel(getOption(enumValue).action_type) }}</label>
+                      <select
+                        [(ngModel)]="getOption(enumValue).reference_type"
+                        class="form-control"
+                      >
+                        <option value="">-- Select --</option>
+                        @for (ref of getReferenceOptions(getOption(enumValue).action_type); track ref) {
+                          <option [value]="ref">{{ ref }}</option>
+                        }
+                      </select>
+                    </div>
+                  }
+
+                  @if (needsSize(getOption(enumValue).action_type)) {
+                    <div class="form-group">
+                      <label>Size (bytes)</label>
+                      <input
+                        type="number"
+                        [(ngModel)]="getOption(enumValue).action_size"
+                        class="form-control"
+                        min="1"
+                      />
+                    </div>
+                  }
+
+                  <div class="form-group">
+                    <label>Scope</label>
+                    <input
+                      type="text"
+                      [(ngModel)]="getOption(enumValue).reference_scope"
+                      class="form-control"
+                      placeholder="general"
+                    />
+                  </div>
+
+                  <!-- Action Inputs -->
+                  <div class="inputs-section">
+                    <div class="inputs-header">
+                      <label>Inputs</label>
+                      <button type="button" class="btn btn-sm btn-secondary" (click)="addOptionInput(enumValue)">+ Input</button>
+                    </div>
+                    @for (inp of getOption(enumValue).inputs; track $index) {
+                      <div class="input-row">
+                        <input
+                          type="text"
+                          [(ngModel)]="inp.source"
+                          class="form-control"
+                          placeholder="e.g. commandNumber"
+                        />
+                        <input
+                          type="number"
+                          [(ngModel)]="inp.minus"
+                          class="form-control input-minus"
+                          placeholder="minus"
+                          title="Subtract from source value"
+                        />
+                        <label class="checkbox-label">
+                          <input type="checkbox" [(ngModel)]="inp.is_additional" /> Additional
+                        </label>
+                        <button type="button" class="btn btn-sm btn-danger" (click)="removeOptionInput(enumValue, $index)">×</button>
+                      </div>
+                    }
+                  </div>
+                </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="default-action-section">
+            <div class="option-header">
+              <strong>Default Action</strong>
+              <span class="help-text">What to parse if no option matches</span>
+            </div>
+            <div class="option-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Action Type *</label>
+                  <select
+                    [(ngModel)]="defaultAction.type"
+                    (change)="onDefaultActionTypeChange()"
+                    class="form-control"
+                  >
+                    <option value="">-- None (Skip) --</option>
+                    <option value="object">Parse Object</option>
+                    <option value="enum">Read Enum</option>
+                    <option value="bitfield">Read Bitfield</option>
+                    <option value="uint">Read Unsigned Int</option>
+                    <option value="int">Read Integer</option>
+                    <option value="bytes">Read Bytes</option>
+                    <option value="string">Read String</option>
+                    <option value="list">Read List</option>
+                    <option value="void">Void (no action)</option>
+                  </select>
+                </div>
+
+                @if (defaultAction.type) {
+                  <div class="form-group">
+                    <label>Action Name *</label>
+                    <input
+                      type="text"
+                      [(ngModel)]="defaultAction.name"
+                      class="form-control"
+                      placeholder="e.g., payload, header, body"
+                    />
+                  </div>
+                }
+              </div>
+
+              @if (defaultAction.type && needsReference(defaultAction.type)) {
+                <div class="form-group">
+                  <label>{{ defaultAction.type === 'list' ? 'Element Type' : 'Reference ' + getReferenceLabel(defaultAction.type) }}</label>
+                  <select
+                    [(ngModel)]="defaultAction.reference_type"
+                    class="form-control"
+                  >
+                    <option value="">-- Select --</option>
+                    @for (ref of getReferenceOptions(defaultAction.type); track ref) {
+                      <option [value]="ref">{{ ref }}</option>
+                    }
+                  </select>
+                </div>
+              }
+
+              @if (defaultAction.type && needsSize(defaultAction.type)) {
+                <div class="form-group">
+                  <label>Size (bytes)</label>
+                  <input
+                    type="number"
+                    [(ngModel)]="defaultAction.action_size"
+                    class="form-control"
+                    min="1"
+                  />
+                </div>
+              }
+
+              @if (defaultAction.type) {
+                <div class="until-section">
+                  <h5>Until Condition (optional)</h5>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Condition Type</label>
+                      <select [(ngModel)]="defaultAction.until_condition_type" class="form-control">
+                        <option value="">-- None --</option>
+                        <option value="COUNT">COUNT</option>
+                        <option value="BYTECOUNT">BYTECOUNT</option>
+                      </select>
+                    </div>
+                    @if (defaultAction.until_condition_type) {
+                      <div class="form-group">
+                        <label>Indicator</label>
+                        <input type="text" [(ngModel)]="defaultAction.until_indicator" class="form-control" placeholder="e.g. byteCount" />
+                      </div>
+                      <div class="form-group">
+                        <label>Minus (optional)</label>
+                        <input type="number" [(ngModel)]="defaultAction.until_minus" class="form-control" />
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="empty-state">
+            <p>Select an enum on the Dependencies tab to define options.</p>
+          </div>
+        }
+      </div>
+    }
+    }
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+      <div class="navigation-buttons">
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="onSubmit()"
+          [disabled]="!isValid()"
+          [title]="isValid() ? '' : 'Select a reference enum and fill at least one option (Action Type + Action Name)'"
+        >
+          {{ switchToEdit() ? 'Update' : 'Create' }} Switch
+        </button>
+      </div>
+    </div>
+  </div>
+</app-modal>

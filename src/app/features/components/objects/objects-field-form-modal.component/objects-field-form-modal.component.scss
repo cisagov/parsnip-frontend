@@ -1,0 +1,384 @@
+.modal-body {
+    /* Modal body content */
+}
+
+:host ::ng-deep form {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.form-section {
+    margin-bottom: 25px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-divider);
+}
+
+.form-section:last-of-type {
+    border-bottom: none;
+}
+
+.form-section h3 {
+    font-size: 16px;
+    color: var(--text-dark);
+    margin-top: 0;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group.nested {
+    margin-left: 20px;
+    padding-left: 15px;
+    border-left: 3px solid var(--primary-color);
+    background-color: var(--state-warning-bg);
+    padding: 15px;
+    border-radius: 4px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text-dark);
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    font-size: 14px;
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(255, 153, 51, 0.2);
+}
+
+.form-control.monospace {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+}
+
+select.form-control {
+    cursor: pointer;
+}
+
+textarea.form-control {
+    resize: vertical;
+    min-height: 60px;
+}
+
+.help-text {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--text-light);
+    font-style: italic;
+}
+
+.help-text .warning {
+    color: var(--state-warning-border);
+    font-weight: 500;
+}
+
+.scope-info {
+    background-color: var(--surface-sunken);
+    padding: 15px;
+    border-radius: 5px;
+    border: 1px solid var(--border-subtle);
+}
+
+.scope-info label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.scope-info input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+}
+
+.inherited-scope {
+    padding: 10px;
+    background-color: var(--state-success-bg);
+    border-radius: 4px;
+    border-left: 3px solid var(--success-color);
+}
+
+.advanced-section {
+    margin: 20px 0;
+    padding: 15px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 5px;
+    background-color: var(--surface-sunken);
+}
+
+.advanced-section summary {
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--text-dark);
+    padding: 5px;
+    user-select: none;
+}
+
+.advanced-section summary:hover {
+    color: var(--primary-color);
+}
+
+.advanced-section[open] summary {
+    margin-bottom: 15px;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 10px;
+}
+
+optgroup {
+    font-weight: 600;
+    font-style: normal;
+}
+
+option {
+    font-weight: normal;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-divider);
+    margin-top: auto;
+}
+
+.btn {
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+}
+
+.btn span {
+    font-size: 16px;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    color: var(--text-inverse);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+    background-color: var(--border-strong);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.btn-secondary {
+    background-color: var(--surface-hover);
+    color: var(--text-dark);
+    border: 1px solid var(--border-strong);
+}
+
+.btn-secondary:hover {
+    background-color: var(--surface-hover);
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s;
+}
+
+.btn-icon:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.btn-icon.danger:hover {
+    background-color: rgba(244, 67, 54, 0.1);
+    color: var(--error-color);
+}
+
+.btn-add {
+    color: var(--primary-color);
+    border: none;
+    background: transparent;
+    /* padding: 10px 20px; */
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+
+.btn-add:hover {
+    transform: scale(1.1);
+}
+
+.btn-add span {
+    font-size: 18px;
+}
+
+/* Advanced features styling */
+.subsection {
+    margin-bottom: 24px;
+    padding: 16px;
+    background-color: var(--text-inverse);
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+}
+
+.subsection h4 {
+    margin-top: 0;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.subsection-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.input-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.input-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.input-item .form-control {
+    flex: 1;
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.checkbox-group input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    cursor: pointer;
+}
+
+.checkbox-group label {
+    margin: 0;
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--text-dark);
+}
+
+.until-condition-form {
+    margin-top: 16px;
+    padding: 16px;
+    background-color: var(--surface-sunken);
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+}
+
+.conditional-form {
+    margin-top: 16px;
+    padding: 16px;
+    background-color: var(--surface-sunken);
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+}
+
+.radio-group-inline {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.radio-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.radio-option input[type="radio"] {
+    width: auto;
+    margin: 0;
+    cursor: pointer;
+}
+
+.radio-option label {
+    margin: 0;
+    cursor: pointer;
+    font-weight: normal;
+    font-size: 14px;
+}
+
+.conditions-list {
+    margin-top: 16px;
+}
+
+.conditions-list > label {
+    display: block;
+    margin-bottom: 12px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.condition-item {
+    margin-bottom: 8px;
+}
+
+.condition-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 1fr 40px;
+    gap: 8px;
+    align-items: center;
+}

@@ -1,0 +1,25 @@
+<app-modal [isOpen]="isOpen()" [heading]="userTypeToEdit() ? 'Edit User Type' : 'Add User Type'" (close)="onCancel()">
+  <div class="modal-body">
+    <div class="form-group">
+      <label for="type_name">Type Name</label>
+      <input id="type_name" type="text" [(ngModel)]="formData.type_name" placeholder="e.g. latin-1" />
+    </div>
+
+    <div class="form-group">
+      <label for="function_name">Function Name</label>
+      <input id="function_name" type="text" [(ngModel)]="formData.function_name" placeholder="e.g. latin1Conversion" />
+    </div>
+
+    <div class="form-group">
+      <label for="return_type">Return Type</label>
+      <input id="return_type" type="text" [(ngModel)]="formData.return_type" placeholder="e.g. string" />
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+    <button class="btn btn-primary" [disabled]="!isValid()" (click)="onSubmit()">
+      {{ userTypeToEdit() ? 'Update' : 'Create' }}
+    </button>
+  </div>
+</app-modal>

@@ -1,0 +1,112 @@
+
+@if (isOpen() && bitfield()) {
+
+  <div class="expanded-pane">
+
+    <div class="expanded-header">
+      <h2>{{ bitfield()!.bitfield_name }}</h2>        
+      <button class="icon-btn" (click)="onClose()" title="Close">
+        <app-icon name="chevron-down"></app-icon>
+      </button>
+    </div>
+
+    <div class="expanded-body">
+      <div class="bitfield-info">
+        <div class="info-item">
+          <h3>Reference:</h3>
+          <div class="info-label">{{ bitfield()!.bitfield_reference }}</div>
+        </div>
+        <div class="info-item">
+          <h3>Size:</h3>
+          <div class="info-label">{{ bitfield()!.bitfield_size }} bit</div>
+        </div>
+        <div class="info-item">
+          <h3>Endianness:</h3>
+          <div class="info-label">{{ bitfield()!.bitfield_endianness }}</div>
+        </div>
+        @if (bitfield()!.bitfield_note) {
+          <div class="info-item">
+            <h3>Note:</h3>
+            <div class="info-label">{{ bitfield()!.bitfield_note }}</div>
+          </div>
+        }
+      </div>
+  
+      <div class="fields-section">
+        <div class="section-header">
+          <h3>BitField Fields ({{ fields().length }})</h3>
+          <div class="header-actions">
+              <button class="btn-add" data-testid="add-bitfield-field-btn" (click)="onAddField()" title="Add Field">
+                <app-icon name="plus-circle" [size]="20"></app-icon>
+              </button>
+          </div>
+        </div>
+  
+        @if (loading()) {
+          <div class="spinner"></div>
+        }
+  
+        @if (!loading() && fields().length === 0) {
+          <p class="empty-state">
+            No bitfield fields yet. Click "Add Field" to create one.
+          </p>
+        }
+  
+        @if (fields().length > 0) {
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Start</th>
+                  <th>End</th>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Reference Type</th>
+                  <th>Description</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (field of fields(); track field.bitfield_field_id) {
+                  <tr>
+                    <td class="muted">{{ field.bitfield_field_starting_bit }}</td>
+                    <td class="muted">{{ field.bitfield_field_ending_bit }}</td>
+                    <td class="name-cell">{{ field.bitfield_field_name }}</td>
+                    <td><code class="type-pill">{{ field.bitfield_field_type }}</code></td>
+                    <td>{{ field.bitfield_field_reference_type || '—' }}</td>
+                    <td class="muted">{{ field.bitfield_field_description || '—' }}</td>
+                    <td class="actions-col">
+                      <div class="action-buttons">
+                        <button class="icon-btn" (click)="onEditField(field)" title="Edit field">
+                          <app-icon name="pencil"></app-icon>
+                        </button>
+                        <button class="icon-btn danger" (click)="onDeleteField(field)" title="Delete field">
+                          <app-icon name="trash"></app-icon>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<app-bitfield-field-form-modal
+  [isOpen]="showFieldFormModal()"
+  [bitfieldId]="bitfield()?.bitfield_id || 0"
+  [fieldToEdit]="editingField()"
+  (save)="onSaveField($event)"
+  (cancel)="onCancelFieldForm()"
+/>
+
+<app-bitfield-field-delete-modal
+  [isOpen]="showDeleteModal()"
+  [fieldToDelete]="deletingField()"
+  (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()"
+/>

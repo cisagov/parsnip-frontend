@@ -1,0 +1,119 @@
+<app-modal
+    [isOpen]="isOpen()"
+    [heading]="'Bulk Import Bitfield Fields'"
+    (close)="onCancel()"
+    [wide]="true">
+    <div class="bulk-import-container">
+    <div class="instructions">
+        <h3>📋 Import Format</h3>
+        <p>
+          Paste the bitfield's <code>fields</code> array as JSON or YAML.
+          Ranges like <code>"5..7"</code> and single bits like <code>"0"</code> are both accepted.
+        </p>
+
+        <div class="format-tabs">
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'json'" (click)="activeFormatTab.set('json')">JSON (Parsnip IL)</button>
+          <button type="button" class="format-tab" [class.active]="activeFormatTab() === 'yaml'" (click)="activeFormatTab.set('yaml')">YAML</button>
+        </div>
+        <div class="format-tab-panel">
+          @switch (activeFormatTab()) {
+            @case ('json') {
+              <pre class="example">[
+{{"{"}} "name": "DEVICE_CONFIGURATION_LOCK", "type": "bool", "bits": "7", "description": "", "notes": "" {{"}"}},
+{{"{"}} "name": "UNDEFINED_BITS", "type": "uint", "bits": "5..7" {{"}"}},
+{{"{"}} "name": "SEVERITY", "type": "enum", "referenceType": "SeverityCodes", "bits": "0..3" {{"}"}}
+]</pre>
+            }
+            @case ('yaml') {
+              <pre class="example">- name: DEVICE_CONFIGURATION_LOCK
+  type: bool
+  bits: "7"
+- name: UNDEFINED_BITS
+  type: uint
+  bits: "5..7"
+- name: SEVERITY
+  type: enum
+  referenceType: SeverityCodes
+  bits: "0..3"</pre>
+            }
+          }
+        </div>
+    </div>
+
+    <div class="input-section">
+        <label for="bulkBitfieldFieldData">Paste Your Data:</label>
+        <textarea
+        id="bulkBitfieldFieldData"
+        [(ngModel)]="inputText"
+        (ngModelChange)="onInputChange()"
+        class="bulk-textarea"
+        placeholder="Paste JSON or YAML — we auto-detect."
+        rows="10"></textarea>
+
+        <div class="parse-controls">
+        <button type="button" class="btn btn-secondary" (click)="parseInput()">
+            🔍 Parse & Preview
+        </button>
+        @if (parsedFields().length > 0) {
+            <span class="parse-info">
+            Found {{ parsedFields().length }} fields
+            ({{ validCount() }} valid, {{ invalidCount() }} invalid)
+            </span>
+        }
+        </div>
+    </div>
+
+    @if (parseError()) {
+        <div class="error-message">
+        ⚠️ {{ parseError() }}
+        </div>
+    }
+
+    @if (parsedFields().length > 0) {
+        <div class="preview-section">
+        <h4>Preview</h4>
+        <table class="preview-table">
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Bits</th>
+                <th>Ref</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            @for (f of parsedFields(); track $index) {
+                <tr [class.invalid]="!f.valid">
+                <td>{{ $index + 1 }}</td>
+                <td>{{ f.field_name }}</td>
+                <td>{{ f.field_type }}</td>
+                <td>{{ f.bits_display }}</td>
+                <td>{{ f.reference_type || '-' }}</td>
+                <td>
+                    @if (f.valid) {
+                    ✅
+                    } @else {
+                    ❌ {{ f.error }}
+                    }
+                </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="onCancel()">Cancel</button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!canImport()"
+        (click)="onImport()">
+        Import {{ validCount() }} Fields
+      </button>
+    </div>
+    </div>
+</app-modal>

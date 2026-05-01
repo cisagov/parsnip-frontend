@@ -1,0 +1,158 @@
+.container {
+  height: -webkit-fill-available;
+  transition: max-width 0.3s ease;
+  
+  &.expanded {
+    max-width: 100%;
+  }
+}
+
+/* =========================
+   HEADER
+   ========================= */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  padding-bottom: 15px;
+}
+
+h1 {
+  font-size: 28px;
+  margin: 0;
+  color: var(--text-dark);
+}
+
+/* =========================
+   TABS
+   ========================= */
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid var(--border-color);
+}
+
+.tab {
+  padding: 12px 24px;
+  border: none;
+  background: none;
+  font-size: 16px;
+  color: var(--text-light);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+  margin-bottom: -2px;
+
+  &:hover {
+    color: var(--text-dark);
+    background-color: rgba(0, 0, 0, 0.02);
+  }
+
+  &.active {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+    font-weight: 500;
+  }
+}
+
+.tab-content {
+  min-height: 400px;
+}
+
+/* =========================
+   EMPTY STATE
+   ========================= */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  background: var(--surface-sunken);
+  border-radius: 8px;
+  margin-top: 40px;
+
+  h2 {
+    font-size: 24px;
+    color: var(--text-dark);
+    margin-bottom: 12px;
+  }
+
+  p {
+    font-size: 16px;
+    color: var(--text-light);
+    margin-bottom: 24px;
+  }
+
+  .btn-primary {
+    padding: 12px 32px;
+    border-radius: 6px;
+    border: none;
+    background: var(--primary-color);
+    color: var(--text-inverse);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(255, 153, 51, 0.3);
+    }
+  }
+}
+
+
+/* prevent multiple scrollbars */
+html, body, .app-container, .main-content {
+  overflow: hidden;
+}
+
+/* main container scrolls only once */
+.container {
+  // position: relative;
+  // max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  overflow: hidden; /* prevent horizontal scroll bleed */
+}
+
+/* the split fills the view, but the page scroll is disabled */
+.components-split {
+  width: 100%;
+  height: calc(100vh - 180px); /* adjust if header height differs */
+  overflow: hidden; /* remove nested scrollbars */
+  padding-bottom: 60px;
+}
+
+/* keep top tab area scroll-free */
+.tab-content.constrained {
+  max-width: 1200px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+/* bottom detail scrolls internally */
+.detail-pane-vertical {
+  background: var(--surface-raised);
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-top: 1px solid var(--border-strong);
+  box-shadow: 0 -3px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* lock split gutter alignment */
+.as-split-gutter {
+  background-color: var(--surface-hover);
+  cursor: row-resize;
+}
+
+.as-split-gutter:hover {
+  background-color: var(--border-strong);
+}
+
+.as-split-gutter[style*="column"] {
+  cursor: col-resize;
+}

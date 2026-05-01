@@ -1,0 +1,26 @@
+<app-modal
+  [isOpen]="isOpen()"
+  [heading]="'Delete Bitfield Field'"
+  (close)="onCancel()"
+>
+    <div class="delete-modal">
+        <div class="delete-body">
+            <p class="delete-message">
+            Are you sure you want to delete 
+            <strong>{{ fieldToDelete()?.bitfield_field_name }}</strong>?
+            </p>
+            <p class="delete-warning">
+                This action cannot be undone.
+            </p>
+        </div>
+
+        <div class="delete-actions">
+            <button class="btn btn-secondary" (click)="onCancel()">
+                ✕ Cancel
+            </button>
+            <button class="btn btn-danger" (click)="onConfirm()">
+                ✓ Delete
+            </button>
+        </div>
+    </div>
+</app-modal>
