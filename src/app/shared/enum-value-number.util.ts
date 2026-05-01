@@ -16,24 +16,24 @@ export function parseEnumValueNumber(
   const text = String(raw ?? '').trim();
   if (!text) return { error: 'Enum value is required' };
   if (!/^\d+$/.test(text)) {
-    return { error: 'Enum value must be an unsigned decimal integer' };
+    return { error: '🚨 Enum value must be an unsigned decimal integer 🚨' };
   }
 
   const value = BigInt(text);
   if (value > MAX_UINT64) {
-    return { error: `Enum value must be 0 through ${MAX_UINT64_TEXT}` };
+    return { error: '🚨 Enum value must be 0 through ${MAX_UINT64_TEXT} 🚨' };
   }
 
   const enumMax = enumSizeMax(enumSize);
   if (enumMax != null && value > enumMax) {
     return {
-      error: `Enum value must be 0 through ${enumMax.toString()} for this enum's ${enumSize}-bit size`,
+      error: '🚨 Enum value must be 0 through ${enumMax.toString()} for this enum\'s ${enumSize}-bit size 🚨',
     };
   }
 
   if (value > MAX_SAFE_ENUM_VALUE_BIGINT) {
     return {
-      error: `Enum values above ${MAX_SAFE_ENUM_VALUE} cannot be safely edited in this browser`,
+      error: '🚨 Enum values above ${MAX_SAFE_ENUM_VALUE} cannot be safely edited in this browser 🚨',
     };
   }
 
@@ -43,7 +43,7 @@ export function parseEnumValueNumber(
 export function enumValuePrecisionTitle(value: number): string | null {
   return Number.isSafeInteger(value)
     ? null
-    : 'This value exceeds Number.MAX_SAFE_INTEGER and may have been rounded by browser JSON parsing.';
+    : '🚨 This value exceeds Number.MAX_SAFE_INTEGER and may have been rounded by browser JSON parsing. 🚨';
 }
 
 function enumSizeMax(enumSize?: number | null): bigint | null {
