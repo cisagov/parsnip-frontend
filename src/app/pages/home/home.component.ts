@@ -17,4 +17,8 @@ export class HomeComponent {
   viewFiles() {
     this.router.navigate(['/parsers']);
   }
+
+  viewWalkthrough() {
+    this.router.navigate(['/walkthrough']);
+  }
 }

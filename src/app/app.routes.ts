@@ -12,6 +12,11 @@ export const routes: Routes = [
       .then(m => m.OverviewComponent)
   },
   {
+    path: 'walkthrough',
+    loadComponent: () => import('./pages/walkthrough/walkthrough.component')
+      .then(m => m.WalkthroughComponent)
+  },
+  {
     path: 'parsers',
     loadComponent: () => import('./pages/parsers/parsers.component')
       .then(m => m.ParsersComponent)
