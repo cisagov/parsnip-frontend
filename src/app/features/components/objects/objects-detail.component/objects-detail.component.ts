@@ -34,6 +34,7 @@ import { SwitchesBulkImportModalComponent } from '../../switches/switches-bulk-i
 import { DependencyFormModalComponent } from '../../../../shared/dependency-form-modal/dependency-form-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { ToastService } from '../../../../services/toast.services';
+import { apiErrorMessage } from '../../../../shared/api-error.util';
 
 @Component({
   selector: 'app-objects-detail',
@@ -222,7 +223,7 @@ export class ObjectsDetailComponent implements OnInit {
       },
       error: (err: unknown) => {
         console.error('Error saving field:', err);
-        this.toast.error('Failed to save field.');
+        this.toast.error(apiErrorMessage(err, 'Failed to update enum value.'));
       },
     });
   }
