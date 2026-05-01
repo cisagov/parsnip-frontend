@@ -289,7 +289,7 @@
 
 /* In dark mode the orange gradient hero clashes with the rest of the app's
    dark surfaces. Flip the landing hero + CTA to the shared dark surface and
-   repaint all the text in orange so the brand colour still anchors the page. */
+   repaint all the text in orange so the brand color still anchors the page. */
 :host-context([data-theme="dark"]) {
     .landing-page,
     .hero-section,
