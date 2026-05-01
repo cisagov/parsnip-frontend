@@ -12,16 +12,8 @@ import {
   ObjectFieldFormResult,
 } from '../objects-field-form-modal.component/objects-field-form-modal.component';
 import { ObjectsFieldsBulkImportModalComponent } from '../objects-field-bulk-import-modal.component/objects-field-bulk-import-modal.component';
-import { SwitchService } from '../../../../services/switch.service';
-import { SwitchDto } from '../../../../models/switch.model';
-import {
-  SwitchFormModalComponent,
-  SwitchFormResult,
-} from '../../switches/switch-form-modal.component/switch-form-modal.component';
-import { SwitchesBulkImportModalComponent } from '../../switches/switches-bulk-import-modal.component/switches-bulk-import-modal.component';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { ObjectsFieldDeleteModalComponent } from '../objects-field-delete-modal.component/objects-field-delete-modal.component';
-import { SwitchDeleteModalComponent } from '../../switches/switch-delete-modal.component/switch-delete-modal.component';
 import { ParserContextService } from '../../../../services/parser-context.service';
 import { ToastService } from '../../../../services/toast.services';
 
@@ -33,17 +25,13 @@ import { ToastService } from '../../../../services/toast.services';
     IconComponent,
     ObjectsFieldFormModalComponent,
     ObjectsFieldDeleteModalComponent,
-    ObjectsFieldsBulkImportModalComponent,
-    SwitchFormModalComponent,
-    SwitchesBulkImportModalComponent,
-    SwitchDeleteModalComponent
+    ObjectsFieldsBulkImportModalComponent
   ],
   templateUrl: './objects-expanded-view.component.html',
   styleUrls: ['./objects-expanded-view.component.scss'],
 })
 export class ObjectsExpandedViewComponent implements OnInit {
   private readonly objectService = inject(ObjectService);
-  private readonly switchService = inject(SwitchService);
   readonly parserContext = inject(ParserContextService);
   private readonly toast = inject(ToastService);
 
@@ -60,19 +48,11 @@ export class ObjectsExpandedViewComponent implements OnInit {
   readonly deletingField = signal<ObjectFieldDto | null>(null);
   readonly showBulkImportModal = signal(false);
 
-  readonly switches = signal<SwitchDto[]>([]);
-  readonly loadingSwitches = signal(false);
-  readonly showSwitchModal = signal(false);
-  readonly showSwitchBulkImportModal = signal(false);
-  readonly showSwitchDeleteModal = signal(false);
-  readonly editingSwitch = signal<SwitchDto | null>(null);
-  readonly deletingSwitch = signal<SwitchDto | null>(null);
 
   constructor() {
     effect(() => {
       if (this.isOpen() && this.object()) {
         this.loadFields();
-        this.loadSwitches();
       }
     });
   }
@@ -80,7 +60,6 @@ export class ObjectsExpandedViewComponent implements OnInit {
   ngOnInit() {
     if (this.object()) {
       this.loadFields();
-      this.loadSwitches();
     }
   }
 
@@ -235,122 +214,5 @@ export class ObjectsExpandedViewComponent implements OnInit {
 
   private reloadFields() {
     this.loadFields();
-  }
-
-  loadSwitches() {
-    const parserId = this.parserContext.getParserId();
-    if (parserId == null) {
-      this.switches.set([]);
-      this.loadingSwitches.set(false);
-      return;
-    }
-    this.loadingSwitches.set(true);
-    this.switchService.getSwitchesForParser(parserId).subscribe({
-      next: (switches) => {
-        this.switches.set(switches);
-        this.loadingSwitches.set(false);
-      },
-      error: () => this.loadingSwitches.set(false),
-    });
-  }
-
-  onAddSwitch() {
-    this.editingSwitch.set(null);
-    this.showSwitchModal.set(true);
-  }
-
-  onBulkImportSwitches() {
-    this.showSwitchBulkImportModal.set(true);
-  }
-
-  onCancelSwitchBulkImport() {
-    this.showSwitchBulkImportModal.set(false);
-  }
-
-  onBulkImportSwitchesSave(switches: SwitchFormResult[]) {
-    const parserId = this.parserContext.getParserId();
-    if (parserId == null) {
-      this.toast.error('No parser selected.');
-      return;
-    }
-    if (switches.length === 0) {
-      this.showSwitchBulkImportModal.set(false);
-      return;
-    }
-
-    const chain = switches.reduce<Observable<unknown>>(
-      (acc, data) => acc.pipe(switchMap(() => this.switchService.saveSwitchTree(parserId, data))),
-      of(null),
-    );
-
-    chain.subscribe({
-      next: () => {
-        this.loadSwitches();
-        this.showSwitchBulkImportModal.set(false);
-        this.toast.success(`Imported ${switches.length} switch(es).`);
-      },
-      error: (err: unknown) => {
-        console.error('Bulk switch import failed:', err);
-        this.loadSwitches();
-        this.toast.error('Bulk switch import failed; some switches may not have persisted.');
-      },
-    });
-  }
-
-  onEditSwitch(sw: SwitchDto) {
-    this.editingSwitch.set(sw);
-    this.showSwitchModal.set(true);
-  }
-
-  onDeleteSwitch(sw: SwitchDto) {
-    this.deletingSwitch.set(sw);
-    this.showSwitchDeleteModal.set(true);
-  }
-
-  onConfirmDeleteSwitch() {
-    const sw = this.deletingSwitch();
-    if (!sw) return;
-    this.switchService.deleteSwitch(sw.switch_id).subscribe({
-      next: () => {
-        this.loadSwitches();
-        this.showSwitchDeleteModal.set(false);
-        this.deletingSwitch.set(null);
-      },
-      error: err => {
-        console.error('Error deleting switch:', err);
-        this.toast.error('Failed to delete switch.');
-      },
-    });
-  }
-
-  onCancelDeleteSwitch() {
-    this.showSwitchDeleteModal.set(false);
-    this.deletingSwitch.set(null);
-  }
-
-  onSaveSwitch(data: SwitchFormResult) {
-    const parserId = this.parserContext.getParserId();
-    if (parserId == null) {
-      this.toast.error('No parser selected.');
-      return;
-    }
-
-    const editing = this.editingSwitch();
-    this.switchService.saveSwitchTree(parserId, data, editing?.switch_id ?? null).subscribe({
-      next: () => {
-        this.loadSwitches();
-        this.showSwitchModal.set(false);
-        this.editingSwitch.set(null);
-      },
-      error: (err: unknown) => {
-        console.error('Failed to save switch:', err);
-        this.toast.error('Failed to save switch.');
-      },
-    });
-  }
-
-  onCancelSwitchForm() {
-    this.showSwitchModal.set(false);
-    this.editingSwitch.set(null);
   }
 }

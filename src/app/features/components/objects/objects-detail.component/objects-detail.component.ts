@@ -119,7 +119,6 @@ export class ObjectsDetailComponent implements OnInit {
       next: (obj) => {
         this.object.set(obj);
         this.loadFields();
-        this.loadSwitches();
         this.loadDependencies();
       },
       error: (err) => {
@@ -295,123 +294,6 @@ export class ObjectsDetailComponent implements OnInit {
       },
       error: err => console.error('Error reloading object:', err),
     });
-  }
-
-  loadSwitches() {
-    const parserId = this.parserContext.getParserId();
-    if (parserId == null) {
-      this.switches.set([]);
-      this.loadingSwitches.set(false);
-      return;
-    }
-    this.loadingSwitches.set(true);
-    this.switchService.getSwitchesForParser(parserId).subscribe({
-      next: (switches) => {
-        this.switches.set(switches);
-        this.loadingSwitches.set(false);
-      },
-      error: () => this.loadingSwitches.set(false),
-    });
-  }
-
-  onAddSwitch() {
-    this.editingSwitch.set(null);
-    this.showSwitchModal.set(true);
-  }
-
-  onBulkImportSwitches() {
-    this.showSwitchBulkImportModal.set(true);
-  }
-
-  onCancelSwitchBulkImport() {
-    this.showSwitchBulkImportModal.set(false);
-  }
-
-  onBulkImportSwitchesSave(switches: SwitchFormResult[]) {
-    const parserId = this.parserContext.getParserId();
-    if (parserId == null) {
-      this.toast.error('No parser selected.');
-      return;
-    }
-    if (switches.length === 0) {
-      this.showSwitchBulkImportModal.set(false);
-      return;
-    }
-
-    const chain = switches.reduce<Observable<unknown>>(
-      (acc, data) => acc.pipe(switchMap(() => this.switchService.saveSwitchTree(parserId, data))),
-      of(null),
-    );
-
-    chain.subscribe({
-      next: () => {
-        this.loadSwitches();
-        this.showSwitchBulkImportModal.set(false);
-        this.toast.success(`Imported ${switches.length} switch(es).`);
-      },
-      error: (err: unknown) => {
-        console.error('Bulk switch import failed:', err);
-        this.loadSwitches();
-        this.toast.error('Bulk switch import failed; some switches may not have persisted.');
-      },
-    });
-  }
-
-  onEditSwitch(sw: SwitchDto) {
-    this.editingSwitch.set(sw);
-    this.showSwitchModal.set(true);
-  }
-
-  onDeleteSwitch(sw: SwitchDto) {
-    this.deletingSwitch.set(sw);
-    this.showSwitchDeleteModal.set(true);
-  }
-
-  onConfirmDeleteSwitch() {
-    const sw = this.deletingSwitch();
-    if (!sw) return;
-    this.switchService.deleteSwitch(sw.switch_id).subscribe({
-      next: () => {
-        this.loadSwitches();
-        this.showSwitchDeleteModal.set(false);
-        this.deletingSwitch.set(null);
-      },
-      error: err => {
-        console.error('Error deleting switch:', err);
-        this.toast.error('Failed to delete switch.');
-      },
-    });
-  }
-
-  onCancelDeleteSwitch() {
-    this.showSwitchDeleteModal.set(false);
-    this.editingSwitch.set(null);
-  }
-
-  onSaveSwitch(data: SwitchFormResult) {
-    const parserId = this.parserContext.getParserId();
-    if (parserId == null) {
-      this.toast.error('No parser selected.');
-      return;
-    }
-
-    const editing = this.editingSwitch();
-    this.switchService.saveSwitchTree(parserId, data, editing?.switch_id ?? null).subscribe({
-      next: () => {
-        this.loadSwitches();
-        this.showSwitchModal.set(false);
-        this.editingSwitch.set(null);
-      },
-      error: (err: unknown) => {
-        console.error('Failed to save switch:', err);
-        this.toast.error('Failed to save switch.');
-      },
-    });
-  }
-
-  onCancelSwitchForm() {
-    this.showSwitchModal.set(false);
-    this.editingSwitch.set(null);
   }
 
   loadDependencies() {

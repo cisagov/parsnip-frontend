@@ -82,45 +82,6 @@
     background-color: var(--state-danger-bg);
 }
 
-/*
-.actions {
-    display: flex;
-    gap: 10px;
-}
-
-.btn-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 4px;
-    border: 1px solid var(--border-color);
-    background: var(--surface-raised);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-}
-
-.btn-icon:hover {
-    background: var(--surface-bg);
-    border-color: var(--primary-color);
-}
-
-.btn-icon.btn-delete:hover {
-    background: var(--state-danger-bg);
-    border-color: var(--state-danger-strong);
-}
-
-.btn-icon.btn-edit {
-    background: var(--primary-color);
-    color: var(--text-inverse);
-    border-color: var(--primary-color);
-}
-
-.btn-icon.btn-edit:hover {
-    background: var(--primary-hover);
-} */
-
 .btn-save {
     padding: 8px 16px;
     border-radius: 4px;
